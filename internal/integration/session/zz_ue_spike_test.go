@@ -59,28 +59,28 @@ func TestUESpikeServe(t *testing.T) {
 	// The record-reader suite's setup, verbatim in shape.
 	h := newAcceptanceHarnessWithDice(t, alwaysTheLowestFace{})
 	projector := dungeonstest.ProjectorFor(h.manager.Manager)
-	raw, err := os.ReadFile(dungeonstest.SitePath(t, hashSiteKey)) //nolint:gosec // repository fixture
-	if err != nil {
-		t.Fatal(err)
+	raw, readErr := os.ReadFile(dungeonstest.SitePath(t, hashSiteKey)) //nolint:gosec // repository fixture
+	if readErr != nil {
+		t.Fatal(readErr)
 	}
 	dir := t.TempDir()
 	if writeErr := os.WriteFile(filepath.Join(dir, dungeons.DefaultKey+".yaml"),
 		dungeonstest.AsKey(t, raw, hashSiteKey, dungeons.DefaultKey), 0o600); writeErr != nil {
 		t.Fatal(writeErr)
 	}
-	shipped, err := dungeons.NewFileRegistry(dir, projector)
-	if err != nil {
-		t.Fatal(err)
+	shipped, registryErr := dungeons.NewFileRegistry(dir, projector)
+	if registryErr != nil {
+		t.Fatal(registryErr)
 	}
 	lobbies := lobbyrepo.NewInMemory()
-	lobby, err := lobbyorch.New(&lobbyorch.Config{
+	lobby, lobbyErr := lobbyorch.New(&lobbyorch.Config{
 		LobbyRepo: lobbies, LobbyBroker: lobbyorch.NewBroker(), CharacterRepo: h.charRepo,
 		LobbyIDGenerator: idgen.NewSequential("lobby"), JoinRefGenerator: idgen.NewSequential("ref"),
 		EncounterIDGenerator: idgen.NewSequential("enc"), SessionManager: h.manager.Manager,
 		Dungeons: dungeonstest.Join(t, shipped, false),
 	})
-	if err != nil {
-		t.Fatal(err)
+	if lobbyErr != nil {
+		t.Fatal(lobbyErr)
 	}
 	member, host := "reader-alice", "player-reader-alice"
 	if _, createErr := h.charRepo.Create(context.Background(), characterrepo.CreateInput{
@@ -95,11 +95,11 @@ func TestUESpikeServe(t *testing.T) {
 	}); saveErr != nil {
 		t.Fatal(saveErr)
 	}
-	out, err := lobby.StartEncounter(context.Background(), &lobbyorch.StartEncounterInput{
+	out, launchErr := lobby.StartEncounter(context.Background(), &lobbyorch.StartEncounterInput{
 		WorldID: dungeonstest.Caller.WorldID, PlayerID: host, LobbyID: "lobby-reader",
 	})
-	if err != nil {
-		t.Fatal(err)
+	if launchErr != nil {
+		t.Fatal(launchErr)
 	}
 	run := out.EncounterID
 
@@ -107,60 +107,60 @@ func TestUESpikeServe(t *testing.T) {
 	// does it: the castle. Its atlas is what the Unreal scene is built from.
 	castleDir := t.TempDir()
 	castleSrc := dungeonstest.FixtureContentDir(t)
-	entries, err := os.ReadDir(castleSrc)
-	if err != nil {
-		t.Fatal(err)
+	entries, listErr := os.ReadDir(castleSrc)
+	if listErr != nil {
+		t.Fatal(listErr)
 	}
 	for _, entry := range entries {
 		if entry.IsDir() || filepath.Ext(entry.Name()) != ".yaml" {
 			continue
 		}
-		raw, err := os.ReadFile(filepath.Join(castleSrc, entry.Name())) //nolint:gosec // a fixture entry under the repo
-		if err != nil {
-			t.Fatal(err)
+		raw, readErr := os.ReadFile(filepath.Join(castleSrc, entry.Name())) //nolint:gosec // a fixture entry under the repo
+		if readErr != nil {
+			t.Fatal(readErr)
 		}
 		if err := os.WriteFile(filepath.Join(castleDir, entry.Name()), raw, 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
-	shippedCastle, err := dungeons.NewFileRegistry(castleDir, projector)
-	if err != nil {
-		t.Fatal(err)
+	shippedCastle, castleRegistryErr := dungeons.NewFileRegistry(castleDir, projector)
+	if castleRegistryErr != nil {
+		t.Fatal(castleRegistryErr)
 	}
 	castleLobbies := lobbyrepo.NewInMemory()
-	castleLobby, err := lobbyorch.New(&lobbyorch.Config{
+	castleLobby, castleLobbyErr := lobbyorch.New(&lobbyorch.Config{
 		LobbyRepo: castleLobbies, LobbyBroker: lobbyorch.NewBroker(), CharacterRepo: h.charRepo,
 		LobbyIDGenerator: idgen.NewSequential("castle-lobby"), JoinRefGenerator: idgen.NewSequential("castle-ref"),
 		EncounterIDGenerator: idgen.NewSequential("castle"), SessionManager: h.manager.Manager,
 		Dungeons: dungeonstest.Join(t, shippedCastle, false),
 	})
-	if err != nil {
-		t.Fatal(err)
+	if castleLobbyErr != nil {
+		t.Fatal(castleLobbyErr)
 	}
 	castleMember, castleHost := "alice", "player-alice"
-	if _, err := h.charRepo.Create(context.Background(), characterrepo.CreateInput{
+	if _, createErr := h.charRepo.Create(context.Background(), characterrepo.CreateInput{
 		Character: &entities.Character{Data: armedFighter(castleMember, castleHost)},
-	}); err != nil {
-		t.Fatal(err)
+	}); createErr != nil {
+		t.Fatal(createErr)
 	}
-	if err := castleLobbies.Save(context.Background(), &lobbyrepo.Data{
+	if saveErr := castleLobbies.Save(context.Background(), &lobbyrepo.Data{
 		ID: "lobby-castle", HostPlayerID: castleHost, Status: lobbyrepo.StatusWaiting,
 		Members:     map[string]*lobbyrepo.Member{castleHost: {PlayerID: castleHost, CharacterID: castleMember, IsHost: true, IsReady: true}},
 		MemberOrder: []string{castleHost},
-	}); err != nil {
-		t.Fatal(err)
+	}); saveErr != nil {
+		t.Fatal(saveErr)
 	}
-	castleOut, err := castleLobby.StartEncounter(context.Background(), &lobbyorch.StartEncounterInput{
+	castleOut, castleLaunchErr := castleLobby.StartEncounter(context.Background(), &lobbyorch.StartEncounterInput{
 		WorldID: dungeonstest.Caller.WorldID, PlayerID: castleHost, LobbyID: "lobby-castle", DungeonKey: "the-mad-king",
 	})
-	if err != nil {
-		t.Fatalf("castle launch: %v", err)
+	if castleLaunchErr != nil {
+		t.Fatalf("castle launch: %v", castleLaunchErr)
 	}
 	castle := castleOut.EncounterID
-	atlas, err := h.handler.GetAtlas(auth.WithPlayerID(context.Background(), castleHost),
+	atlas, atlasErr := h.handler.GetAtlas(auth.WithPlayerID(context.Background(), castleHost),
 		&sessionpb.GetAtlasRequest{Session: castle, Member: castleMember})
-	if err != nil {
-		t.Fatalf("castle atlas: %v", err)
+	if atlasErr != nil {
+		t.Fatalf("castle atlas: %v", atlasErr)
 	}
 	t.Logf("CASTLE %s atlas: grid=%s cells=%d regions=%d boundaries=%d doorways=%d props=%d placed=%d structural walls=%d structural doors=%d exits=%d segments=%d",
 		castle, atlas.GetGrid(), len(atlas.GetCells()), len(atlas.GetRegions()), len(atlas.GetBoundaries()),
@@ -213,9 +213,9 @@ func TestUESpikeServe(t *testing.T) {
 	go func() { _ = srv.Serve(lis) }()
 	t.Cleanup(srv.Stop)
 
-	tcp, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", addr)
-	if err != nil {
-		t.Fatal(err)
+	tcp, listenErr := (&net.ListenConfig{}).Listen(context.Background(), "tcp", addr)
+	if listenErr != nil {
+		t.Fatal(listenErr)
 	}
 	t.Cleanup(func() { _ = tcp.Close() })
 	go func() {
