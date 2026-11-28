@@ -1,22 +1,15 @@
 package session_test
 
-// The engine side of the Unreal-client spike. It is not part of any build:
-// it lives here as the recipe (see ../README.md), and ran once as
-// internal/integration/session/zz_ue_spike_test.go in a worktree of rpg-api
-// (`dev` at ed4bfc65), approved by Kirk 2026-11-23.
+// The engine side of the Unreal-client spike. To run it in an rpg-api worktree:
 //
-// To re-run, copy it there, inside a worktree of rpg-api:
-//
-//	cp <this file> internal/integration/session/zz_ue_spike_test.go
 //	UE_SPIKE_ADDR=127.0.0.1:50151 UE_SPIKE_INFO=<spike>/run/engine.json \
-//	  go test -vet=off -count=1 -v -run '^TestUESpikeServe$' \
+//	  go test -count=1 -v -run '^TestUESpikeServe$' \
 //	  ./internal/integration/session -timeout 3h
 //
-// Skipped unless UE_SPIKE_ADDR and UE_SPIKE_INFO are set. When set, it stands
-// up the record-reader suite's run (same fixture, same launch) and serves
-// RecordService + SessionService on a real TCP listener, behind the PRODUCTION
-// auth interceptors with the Dev scheme allowed, until the test is killed.
-// The TCP listener forwards to the suite's in-process bufconn listener.
+// Skipped unless UE_SPIKE_ADDR and UE_SPIKE_INFO are set. When set, it serves
+// RecordService, SessionService and StoryService on a real TCP listener behind
+// the production auth interceptors with the Dev scheme allowed. The listener
+// forwards to the suite's in-process bufconn listener.
 //
 // Teardown note: `go test` spawns the test binary (session.test); killing the
 // `go test` pid alone leaves that binary serving the port. Kill by port:
@@ -32,7 +25,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/test/bufconn"
 	"google.golang.org/protobuf/encoding/protojson"
 
@@ -68,9 +64,9 @@ func TestUESpikeServe(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, dungeons.DefaultKey+".yaml"),
-		dungeonstest.AsKey(t, raw, hashSiteKey, dungeons.DefaultKey), 0o600); err != nil {
-		t.Fatal(err)
+	if writeErr := os.WriteFile(filepath.Join(dir, dungeons.DefaultKey+".yaml"),
+		dungeonstest.AsKey(t, raw, hashSiteKey, dungeons.DefaultKey), 0o600); writeErr != nil {
+		t.Fatal(writeErr)
 	}
 	shipped, err := dungeons.NewFileRegistry(dir, projector)
 	if err != nil {
@@ -87,17 +83,17 @@ func TestUESpikeServe(t *testing.T) {
 		t.Fatal(err)
 	}
 	member, host := "reader-alice", "player-reader-alice"
-	if _, err := h.charRepo.Create(context.Background(), characterrepo.CreateInput{
+	if _, createErr := h.charRepo.Create(context.Background(), characterrepo.CreateInput{
 		Character: &entities.Character{Data: armedFighter(member, host)},
-	}); err != nil {
-		t.Fatal(err)
+	}); createErr != nil {
+		t.Fatal(createErr)
 	}
-	if err := lobbies.Save(context.Background(), &lobbyrepo.Data{
+	if saveErr := lobbies.Save(context.Background(), &lobbyrepo.Data{
 		ID: "lobby-reader", HostPlayerID: host, Status: lobbyrepo.StatusWaiting,
 		Members:     map[string]*lobbyrepo.Member{host: {PlayerID: host, CharacterID: member, IsHost: true, IsReady: true}},
 		MemberOrder: []string{host},
-	}); err != nil {
-		t.Fatal(err)
+	}); saveErr != nil {
+		t.Fatal(saveErr)
 	}
 	out, err := lobby.StartEncounter(context.Background(), &lobbyorch.StartEncounterInput{
 		WorldID: dungeonstest.Caller.WorldID, PlayerID: host, LobbyID: "lobby-reader",
@@ -183,7 +179,7 @@ func TestUESpikeServe(t *testing.T) {
 
 	// Three runs for the Unreal client's verb tests (ideas/unreal-client/spike/
 	// round-verbs.md, Task 1), launched the way the acceptance suite launches
-	// because this server registers Session and Record only, no lobby. Each
+	// because this server does not register the Lobby service. Each
 	// holds exactly the geometry one test needs, and no test ends a turn in a
 	// run another test reads, so no test depends on another's leftovers:
 	//   ue-tomb   a fighter with a skeleton beside it: a swing that the engine
@@ -211,27 +207,13 @@ func TestUESpikeServe(t *testing.T) {
 		seatAt("ue-archer", 1, 1))
 	h.launch(t, "ue-walk", buildThreeRoomTomb(t), seatAt("ue-walker", 1, 1))
 
-	// The production auth boundary, Dev scheme allowed: a client must send
-	// `authorization: Dev <player_id>`.
-	authCfg := &auth.InterceptorConfig{DevMode: true}
-	srv := grpc.NewServer(
-		grpc.ChainUnaryInterceptor(auth.UnaryAuthInterceptor(nil, nil, authCfg)),
-		grpc.ChainStreamInterceptor(auth.StreamAuthInterceptor(nil, nil, authCfg)),
-	)
-	record, err := recordhandler.New(&recordhandler.HandlerConfig{
-		Manager: h.manager.Manager, Broker: h.manager.RecordBroker, Enabled: true,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	recordpb.RegisterRecordServiceServer(srv, record)
-	sessionpb.RegisterSessionServiceServer(srv, h.handler)
+	srv := newUESpikeServer(t, h)
 
 	lis := bufconn.Listen(1 << 20)
 	go func() { _ = srv.Serve(lis) }()
 	t.Cleanup(srv.Stop)
 
-	tcp, err := net.Listen("tcp", addr)
+	tcp, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", addr)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -303,4 +285,62 @@ func TestUESpikeServe(t *testing.T) {
 	t.Logf("UE SPIKE READY %s", info)
 
 	time.Sleep(2 * time.Hour)
+}
+
+func newUESpikeServer(t *testing.T, h *acceptanceHarness) *grpc.Server {
+	t.Helper()
+	// The production auth boundary, Dev scheme allowed: a client must send
+	// `authorization: Dev <player_id>`.
+	authCfg := &auth.InterceptorConfig{DevMode: true}
+	srv := grpc.NewServer(
+		grpc.ChainUnaryInterceptor(auth.UnaryAuthInterceptor(nil, nil, authCfg)),
+		grpc.ChainStreamInterceptor(auth.StreamAuthInterceptor(nil, nil, authCfg)),
+	)
+	record, err := recordhandler.New(&recordhandler.HandlerConfig{
+		Manager: h.manager.Manager, Broker: h.manager.RecordBroker, Enabled: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	recordpb.RegisterRecordServiceServer(srv, record)
+	sessionpb.RegisterSessionServiceServer(srv, h.handler)
+	// The acceptance harness builds this handler with the production seat gate
+	// and its own manager and act broker (see newStoryHandler).
+	recordpb.RegisterStoryServiceServer(srv, h.story)
+
+	return srv
+}
+
+func TestUESpikeStreamsStoryToSeatedMember(t *testing.T) {
+	h := newAcceptanceHarnessWithDice(t, alwaysTheLowestFace{})
+	const member, player, run = "alice", "player-alice", "ue-story"
+	_, err := h.charRepo.Create(context.Background(), characterrepo.CreateInput{
+		Character: &entities.Character{Data: armedFighter(member, player)},
+	})
+	require.NoError(t, err)
+	h.launch(t, run, buildThreeRoomTomb(t), seatAt(member, 1, 1))
+
+	lis := bufconn.Listen(1 << 20)
+	srv := newUESpikeServer(t, h)
+	go func() { _ = srv.Serve(lis) }()
+	t.Cleanup(srv.Stop)
+	conn, err := grpc.NewClient("passthrough:///bufnet",
+		grpc.WithContextDialer(func(ctx context.Context, _ string) (net.Conn, error) { return lis.DialContext(ctx) }),
+		grpc.WithTransportCredentials(insecure.NewCredentials()))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = conn.Close() })
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	ctx = metadata.AppendToOutgoingContext(ctx, "authorization", "Dev "+player)
+	stream, err := recordpb.NewStoryServiceClient(conn).StreamEvents(ctx, &recordpb.StreamEventsRequest{
+		Session: run, Member: member,
+	})
+	require.NoError(t, err)
+	message, err := stream.Recv()
+	require.NoError(t, err)
+	act := message.GetAct()
+	require.NotNil(t, act)
+	require.Equal(t, run, act.GetSession())
+	require.NotEmpty(t, act.GetId())
 }
