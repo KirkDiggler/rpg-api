@@ -64,6 +64,9 @@ jobs:
         make generate
         git diff --exit-code -- ':(glob)**/mock/*.go'
     
+    - name: Short tests do not need Docker; integration failures stay red
+      run: make test-mode-check
+
     # A bare run: step is `bash -e {0}`, without pipefail: the pipe below
     # would exit with the log filter's 0 and a failing test would go green.
     # `shell: bash` runs it as `bash --noprofile --norc -eo pipefail {0}`.
