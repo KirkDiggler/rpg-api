@@ -39,7 +39,7 @@ func TestSceneryWireSuite(t *testing.T) {
 func (s *SceneryWireSuite) SetupTest() {
 	s.ctx = worldCtx("alice")
 
-	registry, _ := dungeonstest.Scratch(s.T())
+	registry := dungeonstest.Join(s.T(), dungeonstest.ShippedStore(s.T()), true)
 	orch, err := authoringorch.New(&authoringorch.Config{Dungeons: registry})
 	s.Require().NoError(err)
 	h, err := authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: orch})

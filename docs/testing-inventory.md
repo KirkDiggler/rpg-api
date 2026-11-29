@@ -1,9 +1,10 @@
 # API test inventory — S1 working map
 
 [Story](https://github.com/KirkDiggler/rpg-project/issues/1353) ·
-[S1](https://github.com/KirkDiggler/rpg-project/issues/1358)
+[S1](https://github.com/KirkDiggler/rpg-project/issues/1358) ·
+[S2](https://github.com/KirkDiggler/rpg-project/issues/1360)
 
-Snapshot of `fce3cd81` plus S1's Docker-startup fix. This is a map for choosing
+Snapshot of `fce3cd81` plus S1's Docker-startup fix and S2's authoring fixtures. This is a map for choosing
 the next slice, not a new test policy or a per-assertion audit. Mixed suites
 need closer reading before anything is removed.
 
@@ -44,7 +45,7 @@ package they cover.
 | `internal/converters/customization` | Appearance mapping, including absent vs present-empty — contract | Supplied proto/toolkit values |
 | `internal/handlers/api/composition/v1alpha1` | Request/response and ownership mapping plus Redis round-trip — contract/infrastructure | Mocks and miniredis |
 | `internal/handlers/api/v1alpha1` | Dice RPC validation/mapping — contract | Mock orchestrator |
-| `internal/handlers/dnd5e/authoring/v1alpha1` | Auth, errors, catalogs, file grading and read-back — contract/content | Mocked boundary tests mixed with real registries/compiler; repeated scratch-shelf compilation |
+| `internal/handlers/dnd5e/authoring/v1alpha1` | Auth, errors, catalogs, file grading and read-back — contract/content | Mocked boundary tests mixed with real registries/compiler; reference shelves reused, writable world stores kept per-test |
 | `internal/handlers/dnd5e/lobby/v1alpha1` | Lobby identity, ownership, status mapping, stream lifecycle — contract/infrastructure/gameplay | Real session manager/miniredis remain in handler setup; content cost even for small handler cases |
 | `internal/handlers/dnd5e/sdkerr` | SDK sentinel → gRPC status — contract | No world setup |
 | `internal/handlers/dnd5e/session/v1alpha1` | Intent forwarding, caller/seat ownership, returned facts and errors — contract | Mostly mock Manager; local transport and supplied projections. `cast_test.go` is a useful narrow-boundary example |
@@ -92,9 +93,10 @@ go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}}{{end}}' ./...
 - `integration/character`: `CharacterCreationSuite`, `LevelUpClassesSuite`
   and `SandboxSeedSuite` use the full harness. `knowledge_test.go` even calls
   toolkit skill-modifier arithmetic after its useful RPC round-trip checks.
-- Authoring `ValidateOnlyWireSuite`, `TwoStoresWireSuite` and scenery/template
-  suites rebuild broad shelves for narrow questions. `ReadBackWireSuite` and
-  `dungeonstest.ShippedStore` already show reusable read-only setup patterns.
+- Authoring-handler `ValidateOnlyWireSuite`, `TwoStoresWireSuite` and the
+  scenery/geometry suites reuse read-only shelves in S2. Authoring-orchestrator
+  scenery/template suites still rebuild broad shelves for narrow questions.
+  `ReadBackWireSuite` and `dungeonstest.ShippedStore` show reusable setup patterns.
 - Lobby `SessionStackSuite` and handler setup mix launch-contract proof with
   real world behavior. Avoid replacing storage/stream assurance with mocks
   just to make the package faster.
@@ -114,9 +116,10 @@ API `15b55b3e`, predates this snapshot. Full race+atomic coverage: 12m38s job,
 | `internal/dungeons` | 64.7s |
 | `internal/orchestrators/authoring` | 57.7s |
 
-Packages overlap; do not sum these into wall time. S1 fixes Docker dependence,
-not the major gameplay/compile cost. Its verification and timing evidence live
-on the slice/PR; no speed target is inferred from these older numbers.
+Packages overlap; do not sum these into wall time. S1 fixes Docker dependence;
+S2 reduces authoring-handler setup cost. Their verification and comparable timing
+evidence live on the slices/PRs; no speed target is inferred from these older
+numbers. Session gameplay and the other packages' compile costs remain.
 
 ## Checks outside the ordinary Go run
 
