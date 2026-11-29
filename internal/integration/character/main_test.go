@@ -5,6 +5,7 @@ package characterintegration
 
 import (
 	"context"
+	"flag"
 	"log"
 	"os"
 	"testing"
@@ -31,6 +32,13 @@ import (
 var sharedRedis *harness.RedisContainer
 
 func TestMain(m *testing.M) {
+	// TestMain runs before testing parses flags. Let the tests report their
+	// short-mode skips without constructing their Docker-backed fixture.
+	flag.Parse()
+	if testing.Short() {
+		os.Exit(m.Run())
+	}
+
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	rc, err := harness.StartRedis(ctx)
 	cancel()

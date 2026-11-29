@@ -24,7 +24,7 @@ func TestStructuralLayoutWireSuite(t *testing.T) { suite.Run(t, new(StructuralLa
 
 func (s *StructuralLayoutWireSuite) TestRealRegistryAndSDKCarryAuthoredLayoutToTheWire() {
 	ctx := worldCtx("structural-author")
-	registry, _ := dungeonstest.Scratch(s.T())
+	registry := dungeonstest.Join(s.T(), dungeonstest.ShippedStore(s.T()), true)
 	orch, err := authoringorch.New(&authoringorch.Config{Dungeons: registry})
 	s.Require().NoError(err)
 	handler, err := authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: orch})
