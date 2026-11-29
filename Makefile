@@ -4,10 +4,10 @@ help: ## Display this help message
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-20s %s\n", $$1, $$2}'
 
 .PHONY: pre-commit
-pre-commit: release-pin-check ci-safety-test fmt-check tidy-check eof-check lint test ## Run check-only pre-commit validation
+pre-commit: release-pin-check ci-safety-test test-mode-check fmt-check tidy-check eof-check lint test ## Run check-only pre-commit validation
 
 .PHONY: ci-check
-ci-check: release-pin-check ci-safety-test ## Run comprehensive non-mutating CI checks
+ci-check: release-pin-check ci-safety-test test-mode-check ## Run comprehensive non-mutating CI checks
 	@./scripts/ci-checks.sh
 
 .PHONY: ci-safety-test
@@ -63,12 +63,16 @@ lint: ## Run the installed linter without installing tools
 	@echo "==> Running linter..."
 	@golangci-lint run
 
+.PHONY: test-mode-check
+test-mode-check: ## Check short-mode Docker independence and integration command behavior
+	@./scripts/test-modes.test.sh
+
 .PHONY: test
-test: test-unit ## Run all tests (alias for test-unit by default)
+test: test-unit ## Run the Docker-free short suite (includes in-process integration tests)
 
 .PHONY: test-unit
-test-unit: ## Run unit tests without overwriting a repository coverage file
-	@echo "==> Running unit tests..."
+test-unit: ## Run short tests with race/coverage and no repository-side artifacts
+	@echo "==> Running short tests (no Docker required)..."
 	@coverage=$$(mktemp "$${TMPDIR:-/tmp}/rpg-api-unit-coverage.XXXXXX"); \
 	trap 'rm -f "$$coverage"' EXIT; \
 	go test -v -short -race -coverprofile="$$coverage" ./...
@@ -83,13 +87,9 @@ test-ci: ## Run tests exactly as CI does without repository-side artifacts
 	@echo "✅ CI tests passed"
 
 .PHONY: test-integration
-test-integration: ## Run integration tests (requires Redis)
+test-integration: ## Run integration packages (Docker required; harness owns Redis)
 	@echo "==> Running integration tests..."
-	@echo "→ Ensuring Redis is available..."
-	@docker run -d --name test-redis -p 6379:6379 redis:alpine || true
-	@sleep 2
-	@go test -v -race -tags=integration ./...
-	@docker stop test-redis && docker rm test-redis || true
+	@go test -v -race ./internal/integration/...
 
 .PHONY: test-all
 test-all: test-unit test-integration ## Run all tests including integration
