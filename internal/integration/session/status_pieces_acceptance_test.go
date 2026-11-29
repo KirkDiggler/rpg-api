@@ -118,11 +118,11 @@ func TestAcceptance_TheMarchIsToldPieceByPiece(t *testing.T) {
 	require.Len(t, storedSheetOf(t, h.charRepo, "alice").Conditions, before, "the status holds nothing on her sheet")
 }
 
-// TestAcceptance_AMisspeltRegionIsRefusedAtTheSave: the site with the
-// status's region misspelt is refused on validate-only and on save at
+// TestAcceptance_AMisspelledRegionIsRefusedAtTheSave: the site with the
+// status's region misspelled is refused on validate-only and on save at
 // statuses.<id>, naming the region, and nothing is stored (the content check
 // the same way status_check_test.go asks it).
-func TestAcceptance_AMisspeltRegionIsRefusedAtTheSave(t *testing.T) {
+func TestAcceptance_AMisspelledRegionIsRefusedAtTheSave(t *testing.T) {
 	h := newAcceptanceHarness(t)
 	projector := dungeonstest.ProjectorFor(h.manager.Manager)
 	dir := t.TempDir()
