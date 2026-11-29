@@ -11,25 +11,24 @@ import (
 	"testing"
 	"time"
 
+	"github.com/KirkDiggler/rpg-api/internal/dungeons"
+	"github.com/KirkDiggler/rpg-api/internal/dungeons/dungeonstest"
 	"github.com/KirkDiggler/rpg-api/internal/integration/harness"
 )
 
-// sharedRedis is the single Redis testcontainer shared by every test in
-// this package's process (rpg-api#699 — see
-// docs/how-to/run-integration-tests.md). internal/integration/character is
-// its own Go test binary/process, separate from internal/integration and
-// internal/integration/harness, so it owns its own single container — it
-// cannot literally share the container object across process boundaries,
-// only the *pattern* (one container per process, started once, terminated
-// once) is shared with those other packages.
-//
-// Started once here in TestMain before any test runs, terminated exactly
-// once after m.Run() returns. Every individual test still gets its own
-// fresh TestServer (gRPC server, bufconn listener, repos, brokers, proto
-// clients) via harness.NewWithRedis(ctx, cfg, sharedRedis.Addr) in
-// CharacterCreationSuite.SetupTest — only the Redis container/connection
-// endpoint is shared, and SetupTest flushes it before each test runs.
-var sharedRedis *harness.RedisContainer
+// TestMain owns these fixtures for the whole non-short run. Each test still
+// leases/flushes Redis and constructs a fresh server, repositories and clients.
+// Only compiled read-only content and the Redis endpoint outlive a test.
+var (
+	sharedRedis *harness.RedisContainer
+	sharedShelf *dungeons.FileRegistry
+)
+
+func characterServerConfig() *harness.Config {
+	cfg := harness.DefaultConfig()
+	cfg.ShippedStore = sharedShelf
+	return cfg
+}
 
 func TestMain(m *testing.M) {
 	// TestMain runs before testing parses flags. Let the tests report their
@@ -39,16 +38,33 @@ func TestMain(m *testing.M) {
 		os.Exit(m.Run())
 	}
 
+	wd, err := os.Getwd()
+	if err != nil {
+		log.Fatalf("character_integration TestMain: getwd: %v", err)
+	}
+	contentDir, err := dungeons.FindContentDir(wd)
+	if err != nil {
+		log.Fatalf("character_integration TestMain: content directory: %v", err)
+	}
+	var closeShelf func()
+	sharedShelf, closeShelf, err = dungeonstest.CompileShelf(contentDir)
+	if err != nil {
+		log.Fatalf("character_integration TestMain: compile shared content: %v", err)
+	}
+	log.Printf("character_integration TestMain: shared content %s", sharedShelf.LoadReport())
+
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	rc, err := harness.StartRedis(ctx)
 	cancel()
 	if err != nil {
+		closeShelf()
 		log.Fatalf("character_integration TestMain: failed to start shared redis container: %v", err)
 	}
 	sharedRedis = rc
 	log.Printf("character_integration TestMain: shared redis container STARTED (addr=%s)", rc.Addr)
 
 	code := m.Run()
+	closeShelf()
 
 	termCtx, termCancel := context.WithTimeout(context.Background(), 30*time.Second)
 	if err := rc.Terminate(termCtx); err != nil {
