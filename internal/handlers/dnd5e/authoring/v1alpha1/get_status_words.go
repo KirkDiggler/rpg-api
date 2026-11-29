@@ -43,16 +43,17 @@ func statusWordsToProto(words []status.Word, version string) *authoringpb.GetSta
 	}
 	for _, w := range words {
 		word := &authoringpb.StatusWord{
-			Word:      w.Word,
-			Place:     string(w.Place),
-			Shape:     string(w.Shape),
-			Values:    make([]*authoringpb.StatusWordValue, 0, len(w.Values)),
-			Label:     w.Label,
-			WrittenIn: string(w.WrittenIn),
-			Holds:     string(w.Holds),
-			Required:  w.Required,
-			Narrows:   w.Narrows,
-			When:      slices.Clone(w.When),
+			Word:         w.Word,
+			Place:        string(w.Place),
+			Shape:        string(w.Shape),
+			Values:       make([]*authoringpb.StatusWordValue, 0, len(w.Values)),
+			Label:        w.Label,
+			WrittenIn:    string(w.WrittenIn),
+			Holds:        string(w.Holds),
+			Required:     w.Required,
+			RequiredWith: w.RequiredWith,
+			Narrows:      w.Narrows,
+			When:         slices.Clone(w.When),
 		}
 		for _, v := range w.Values {
 			word.Values = append(word.Values, &authoringpb.StatusWordValue{

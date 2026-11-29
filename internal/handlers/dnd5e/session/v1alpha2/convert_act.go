@@ -112,6 +112,10 @@ func setBody(out *sessionpb.Act, body sdk.ActBody) error {
 		var v *sessionpb.RelocateAct
 		v, err = relocateToProto(b)
 		out.Body = &sessionpb.Act_Relocate{Relocate: v}
+	case sdk.ShowAct:
+		var v *sessionpb.ShowAct
+		v, err = showToProto(b)
+		out.Body = &sessionpb.Act_Show{Show: v}
 	case sdk.InteractAct:
 		var v *sessionpb.InteractAct
 		v, err = interactToProto(b)
@@ -247,6 +251,15 @@ var relocateEndToProto = map[sdk.RelocateEnd]sessionpb.RelocateEnd{
 	sdk.RelocateBoth:    sessionpb.RelocateEnd_RELOCATE_END_BOTH,
 	sdk.RelocateLeft:    sessionpb.RelocateEnd_RELOCATE_END_LEFT,
 	sdk.RelocateArrived: sessionpb.RelocateEnd_RELOCATE_END_ARRIVED,
+}
+
+// showKindToProto is what a member's own screen is shown (rpg-project#989,
+// slice 6f); a kind this table does not know refuses the act, never
+// UNSPECIFIED.
+var showKindToProto = map[sdk.ShowKind]sessionpb.ShowKind{
+	sdk.ShowFadeOut: sessionpb.ShowKind_SHOW_KIND_FADE_OUT,
+	sdk.ShowWords:   sessionpb.ShowKind_SHOW_KIND_WORDS,
+	sdk.ShowFadeIn:  sessionpb.ShowKind_SHOW_KIND_FADE_IN,
 }
 
 var senseToProto = map[sdk.Sense]sessionpb.Sense{
@@ -776,6 +789,19 @@ func relocateToProto(b sdk.RelocateAct) (*sessionpb.RelocateAct, error) {
 	if b.To != nil {
 		out.To = positionToProto(*b.To)
 	}
+	return out, p.err
+}
+
+// showToProto spells what one member's own screen is shown (rpg-project#989,
+// slice 6f) part for part: the words as the author wrote them (a fade carries
+// none) and the cause as a full ref.
+func showToProto(b sdk.ShowAct) (*sessionpb.ShowAct, error) {
+	kind, err := lookup(showKindToProto, b.Show, "show kind")
+	if err != nil {
+		return nil, err
+	}
+	var p parties
+	out := &sessionpb.ShowAct{Member: p.one(b.Member), Show: kind, Words: b.Words, Cause: b.Cause}
 	return out, p.err
 }
 
