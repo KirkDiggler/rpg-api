@@ -111,6 +111,8 @@ func act(family sessionpb.Family, body any) *sessionpb.Act {
 		out.Body = &sessionpb.Act_Speech{Speech: b}
 	case *sessionpb.RelocateAct:
 		out.Body = &sessionpb.Act_Relocate{Relocate: b}
+	case *sessionpb.ShowAct:
+		out.Body = &sessionpb.Act_Show{Show: b}
 	case *sessionpb.ArrestAct:
 		out.Body = &sessionpb.Act_Arrest{Arrest: b}
 	case *sessionpb.InteractAct:
@@ -216,6 +218,10 @@ func everyBody() map[string]bodyCase {
 			sdk.RelocateAct{Mover: alice, From: &cell, To: &spatial.Position{X: 4, Y: -2}, Cause: "site:interactions:front-gate", Words: "Come along.", End: sdk.RelocateBoth},
 			act(sessionpb.Family_FAMILY_ACT, &sessionpb.RelocateAct{Mover: aliceP, From: cellP, To: &sessionpb.Position{X: 4, Y: -2},
 				Cause: "site:interactions:front-gate", Words: "Come along.", End: sessionpb.RelocateEnd_RELOCATE_END_BOTH})},
+		"show": {sdk.FamilyAct,
+			sdk.ShowAct{Member: alice, Show: sdk.ShowWords, Words: "The guards march you to the cells.", Cause: "site:statuses:marched-to-the-cells"},
+			act(sessionpb.Family_FAMILY_ACT, &sessionpb.ShowAct{Member: aliceP, Show: sessionpb.ShowKind_SHOW_KIND_WORDS,
+				Words: "The guards march you to the cells.", Cause: "site:statuses:marched-to-the-cells"})},
 		"interact": {sdk.FamilyAct,
 			sdk.InteractAct{Actor: alice, Prop: chest, Option: "to-chapel", Words: "You lift the grate.", Place: &cell,
 				Beaten: &beatenTrue, Skill: "investigation", Roll: d20},
@@ -905,6 +911,34 @@ func (s *ConvertActSuite) TestRelocateToProtoKeepsAnAbsentEndAbsent() {
 	s.True(proto.Equal(cellP, arrived.GetRelocate().GetTo()))
 
 	refused, err := actToProto(sdk.Act{ID: "id-3", Family: sdk.FamilyAct, Body: sdk.RelocateAct{Mover: alice, End: "teleported"}})
+	s.Require().ErrorIs(err, errUnknownValue)
+	s.True(refused.GetRefused())
+}
+
+// TestShowToProtoSpellsEachKind pins rpg-project#989 slice 6f: each of the
+// three things a member's screen is shown crosses as its own kind, the fades
+// carrying no words, and a kind this build cannot spell refuses the act
+// (never UNSPECIFIED).
+func (s *ConvertActSuite) TestShowToProtoSpellsEachKind() {
+	const cause = "site:statuses:marched-to-the-cells"
+	for _, c := range []struct {
+		kind  sdk.ShowKind
+		words string
+		want  sessionpb.ShowKind
+	}{
+		{sdk.ShowFadeOut, "", sessionpb.ShowKind_SHOW_KIND_FADE_OUT},
+		{sdk.ShowWords, "The guards march you to the cells.", sessionpb.ShowKind_SHOW_KIND_WORDS},
+		{sdk.ShowFadeIn, "", sessionpb.ShowKind_SHOW_KIND_FADE_IN},
+	} {
+		got, err := actToProto(sdk.Act{ID: "id-1", Family: sdk.FamilyAct, Body: sdk.ShowAct{Member: alice, Show: c.kind, Words: c.words, Cause: cause}})
+		s.Require().NoError(err, string(c.kind))
+		s.Equal(c.want, got.GetShow().GetShow(), string(c.kind))
+		s.Equal(c.words, got.GetShow().GetWords(), string(c.kind))
+		s.Equal(cause, got.GetShow().GetCause(), string(c.kind))
+		s.True(proto.Equal(aliceP, got.GetShow().GetMember()), string(c.kind))
+	}
+
+	refused, err := actToProto(sdk.Act{ID: "id-2", Family: sdk.FamilyAct, Body: sdk.ShowAct{Member: alice, Show: "blink", Cause: cause}})
 	s.Require().ErrorIs(err, errUnknownValue)
 	s.True(refused.GetRefused())
 }
