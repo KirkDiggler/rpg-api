@@ -95,8 +95,13 @@ func TestAcceptance_TheMarchIsToldPieceByPiece(t *testing.T) {
 	require.NotNil(t, r.GetTo(), "she is set down somewhere")
 	require.Empty(t, r.GetWords(), "the relocation has no words of its own")
 	require.Equal(t, storypb.ShowKind_SHOW_KIND_FADE_IN, mine[3].GetShow().GetShow())
+	pieceIDs := map[string]bool{}
+	for _, a := range mine {
+		pieceIDs[a.GetId()] = true
+	}
+	require.Len(t, pieceIDs, 4, "each piece is its own act: four different ids")
 	for i, a := range mine {
-		require.Equal(t, mine[0].GetAct(), a.GetAct(), "piece %d is one run with the first", i)
+		require.Equal(t, mine[0].GetAct(), a.GetAct(), "piece %d shares the act tag of the first", i)
 		if a.GetShow() != nil {
 			require.Equal(t, "alice", a.GetShow().GetMember().GetId(), "piece %d is shown to her", i)
 			require.Equal(t, marchStatusRef, a.GetShow().GetCause(), "piece %d is the status's", i)
