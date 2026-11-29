@@ -46,6 +46,7 @@ type TwoStoresWireSuite struct {
 	suite.Suite
 
 	dir       string
+	shipped   *dungeons.FileRegistry
 	authoring *authoringhandler.Handler
 	lobby     *lobbyhandler.Handler
 	kitchen   []byte
@@ -58,6 +59,16 @@ func TestTwoStoresWireSuite(t *testing.T) { suite.Run(t, new(TwoStoresWireSuite)
 
 func memberOf(worldID, playerID string) context.Context {
 	return worldcontext.With(auth.WithPlayerID(context.Background(), playerID), worldcontext.Value{WorldID: worldID})
+}
+
+func (s *TwoStoresWireSuite) SetupSuite() {
+	// Only the read-only references outlive a test. Their projector belongs
+	// to the suite too; no per-test Redis client is retained by the shelf.
+	s.dir = dungeonstest.ScratchDir(s.T())
+	s.kitchen = dungeonstest.StageCastleKitchen(s.T(), s.dir)
+	var err error
+	s.shipped, err = dungeons.NewFileRegistry(s.dir, dungeonstest.Projector(s.T()))
+	s.Require().NoError(err)
 }
 
 func (s *TwoStoresWireSuite) SetupTest() {
@@ -74,15 +85,11 @@ func (s *TwoStoresWireSuite) SetupTest() {
 	s.Require().NoError(err)
 	projector := dungeonstest.ProjectorFor(sessOrch.Manager)
 
-	s.dir = dungeonstest.ScratchDir(s.T())
-	s.kitchen = dungeonstest.StageCastleKitchen(s.T(), s.dir)
-	shipped, err := dungeons.NewFileRegistry(s.dir, projector)
-	s.Require().NoError(err)
 	world, err := worlddungeons.NewRedis(&worlddungeons.RedisConfig{Client: client})
 	s.Require().NoError(err)
 	s.world = world
 	registry, err := dungeons.NewRegistry(&dungeons.RegistryConfig{
-		Shipped: shipped, World: world, Authoring: true, Projector: projector,
+		Shipped: s.shipped, World: world, Authoring: true, Projector: projector,
 	})
 	s.Require().NoError(err)
 

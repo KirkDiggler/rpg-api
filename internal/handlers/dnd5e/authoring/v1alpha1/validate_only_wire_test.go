@@ -56,14 +56,14 @@ func TestValidateOnlyWireSuite(t *testing.T) {
 func (s *ValidateOnlyWireSuite) SetupTest() {
 	s.ctx = worldCtx("alice")
 
-	registry, dir := dungeonstest.ScratchReadOnly(s.T())
+	registry := dungeonstest.Shipped(s.T())
 	orch, err := authoringorch.New(&authoringorch.Config{Dungeons: registry})
 	s.Require().NoError(err)
 	h, err := authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: orch})
 	s.Require().NoError(err)
 	s.handler = h
 
-	raw, err := os.ReadFile(filepath.Join(dir, frontRoomKey+".yaml")) //nolint:gosec // dir is t.TempDir()
+	raw, err := os.ReadFile(dungeonstest.SitePath(s.T(), frontRoomKey)) //nolint:gosec // unchanged reference fixture
 	s.Require().NoError(err)
 	s.yaml = string(dungeonstest.AsKey(s.T(), raw, frontRoomKey, frontRoomCopyKey))
 }
