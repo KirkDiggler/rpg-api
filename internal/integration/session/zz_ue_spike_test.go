@@ -7,7 +7,7 @@ package session_test
 //	  ./internal/integration/session -timeout 3h
 //
 // Skipped unless UE_SPIKE_ADDR and UE_SPIKE_INFO are set. When set, it serves
-// RecordService, SessionService and StoryService on a real TCP listener behind
+// Record, Session, Story, Lobby and Character on a real TCP listener behind
 // the production auth interceptors with the Dev scheme allowed. The listener
 // forwards to the suite's in-process bufconn listener.
 //
@@ -22,13 +22,16 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
 	"google.golang.org/grpc/test/bufconn"
 	"google.golang.org/protobuf/encoding/protojson"
 
@@ -36,16 +39,23 @@ import (
 	"github.com/KirkDiggler/rpg-api/internal/dungeons"
 	"github.com/KirkDiggler/rpg-api/internal/dungeons/dungeonstest"
 	"github.com/KirkDiggler/rpg-api/internal/entities"
+	lobbyhandler "github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/lobby/v1alpha1"
 	recordhandler "github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/session/v1alpha2"
+	characterhandler "github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/v1alpha1/character"
 	lobbyorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/lobby"
 	"github.com/KirkDiggler/rpg-api/internal/pkg/idgen"
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 	lobbyrepo "github.com/KirkDiggler/rpg-api/internal/repositories/lobby"
 
+	lobbypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/lobby/v1alpha1"
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 	recordpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
+	characterpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/v1alpha1"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character/choices"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 )
+
+const ueSpikeCastleKey = "the-mad-king"
 
 func TestUESpikeServe(t *testing.T) {
 	addr, infoPath := os.Getenv("UE_SPIKE_ADDR"), os.Getenv("UE_SPIKE_INFO")
@@ -105,53 +115,22 @@ func TestUESpikeServe(t *testing.T) {
 
 	// A second run, from a shipped dungeon, launched by key the way the lobby
 	// does it: the castle. Its atlas is what the Unreal scene is built from.
-	castleDir := t.TempDir()
-	castleSrc := dungeonstest.FixtureContentDir(t)
-	entries, listErr := os.ReadDir(castleSrc)
-	if listErr != nil {
-		t.Fatal(listErr)
-	}
-	for _, entry := range entries {
-		if entry.IsDir() || filepath.Ext(entry.Name()) != ".yaml" {
-			continue
-		}
-		raw, readErr := os.ReadFile(filepath.Join(castleSrc, entry.Name())) //nolint:gosec // a fixture entry under the repo
-		if readErr != nil {
-			t.Fatal(readErr)
-		}
-		if err := os.WriteFile(filepath.Join(castleDir, entry.Name()), raw, 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	shippedCastle, castleRegistryErr := dungeons.NewFileRegistry(castleDir, projector)
-	if castleRegistryErr != nil {
-		t.Fatal(castleRegistryErr)
-	}
-	castleLobbies := lobbyrepo.NewInMemory()
-	castleLobby, castleLobbyErr := lobbyorch.New(&lobbyorch.Config{
-		LobbyRepo: castleLobbies, LobbyBroker: lobbyorch.NewBroker(), CharacterRepo: h.charRepo,
-		LobbyIDGenerator: idgen.NewSequential("castle-lobby"), JoinRefGenerator: idgen.NewSequential("castle-ref"),
-		EncounterIDGenerator: idgen.NewSequential("castle"), SessionManager: h.manager.Manager,
-		Dungeons: dungeonstest.Join(t, shippedCastle, false),
-	})
-	if castleLobbyErr != nil {
-		t.Fatal(castleLobbyErr)
-	}
+	castleLobby := newUESpikeCastleLobby(t, h)
 	castleMember, castleHost := "alice", "player-alice"
 	if _, createErr := h.charRepo.Create(context.Background(), characterrepo.CreateInput{
 		Character: &entities.Character{Data: armedFighter(castleMember, castleHost)},
 	}); createErr != nil {
 		t.Fatal(createErr)
 	}
-	if saveErr := castleLobbies.Save(context.Background(), &lobbyrepo.Data{
+	if saveErr := castleLobby.repo.Save(context.Background(), &lobbyrepo.Data{
 		ID: "lobby-castle", HostPlayerID: castleHost, Status: lobbyrepo.StatusWaiting,
 		Members:     map[string]*lobbyrepo.Member{castleHost: {PlayerID: castleHost, CharacterID: castleMember, IsHost: true, IsReady: true}},
 		MemberOrder: []string{castleHost},
 	}); saveErr != nil {
 		t.Fatal(saveErr)
 	}
-	castleOut, castleLaunchErr := castleLobby.StartEncounter(context.Background(), &lobbyorch.StartEncounterInput{
-		WorldID: dungeonstest.Caller.WorldID, PlayerID: castleHost, LobbyID: "lobby-castle", DungeonKey: "the-mad-king",
+	castleOut, castleLaunchErr := castleLobby.orch.StartEncounter(context.Background(), &lobbyorch.StartEncounterInput{
+		WorldID: dungeonstest.Caller.WorldID, PlayerID: castleHost, LobbyID: "lobby-castle", DungeonKey: ueSpikeCastleKey,
 	})
 	if castleLaunchErr != nil {
 		t.Fatalf("castle launch: %v", castleLaunchErr)
@@ -178,8 +157,7 @@ func TestUESpikeServe(t *testing.T) {
 	}
 
 	// Three runs for the Unreal client's verb tests (ideas/unreal-client/spike/
-	// round-verbs.md, Task 1), launched the way the acceptance suite launches
-	// because this server does not register the Lobby service. Each
+	// round-verbs.md, Task 1), launched directly with controlled layouts. Each
 	// holds exactly the geometry one test needs, and no test ends a turn in a
 	// run another test reads, so no test depends on another's leftovers:
 	//   ue-tomb   a fighter with a skeleton beside it: a swing that the engine
@@ -207,7 +185,7 @@ func TestUESpikeServe(t *testing.T) {
 		seatAt("ue-archer", 1, 1))
 	h.launch(t, "ue-walk", buildThreeRoomTomb(t), seatAt("ue-walker", 1, 1))
 
-	srv := newUESpikeServer(t, h)
+	srv := newUESpikeServer(t, h, castleLobby)
 
 	lis := bufconn.Listen(1 << 20)
 	go func() { _ = srv.Serve(lis) }()
@@ -287,13 +265,43 @@ func TestUESpikeServe(t *testing.T) {
 	time.Sleep(2 * time.Hour)
 }
 
-func newUESpikeServer(t *testing.T, h *acceptanceHarness) *grpc.Server {
+type ueSpikeLobby struct {
+	orch   *lobbyorch.Orchestrator
+	repo   lobbyrepo.Repository
+	broker *lobbyorch.Broker
+}
+
+func newUESpikeCastleLobby(t *testing.T, h *acceptanceHarness) *ueSpikeLobby {
+	t.Helper()
+	shipped, err := dungeons.NewFileRegistry(dungeonstest.FixtureContentDir(t), dungeonstest.ProjectorFor(h.manager.Manager))
+	require.NoError(t, err)
+	repo, broker := lobbyrepo.NewInMemory(), lobbyorch.NewBroker()
+	orch, err := lobbyorch.New(&lobbyorch.Config{
+		LobbyRepo: repo, LobbyBroker: broker, CharacterRepo: h.charRepo,
+		LobbyIDGenerator: idgen.NewSequential("castle-lobby"), JoinRefGenerator: idgen.NewSequential("castle-ref"),
+		EncounterIDGenerator: idgen.NewSequential("castle"), SessionManager: h.manager.Manager,
+		Dungeons: dungeonstest.Join(t, shipped, false),
+	})
+	require.NoError(t, err)
+	return &ueSpikeLobby{orch: orch, repo: repo, broker: broker}
+}
+
+func newUESpikeServer(t *testing.T, h *acceptanceHarness, lobby *ueSpikeLobby) *grpc.Server {
 	t.Helper()
 	// The production auth boundary, Dev scheme allowed: a client must send
 	// `authorization: Dev <player_id>`.
 	authCfg := &auth.InterceptorConfig{DevMode: true}
+	memberships, err := auth.NewMembershipCache(&auth.MembershipCacheConfig{
+		TTL: 30 * time.Second, MaxEntries: 1024, Now: time.Now,
+	})
+	require.NoError(t, err)
+	worlds, err := auth.NewWorldResolver(&auth.WorldResolverConfig{
+		MembershipVerifier: auth.NewDiscordClient(), IdentityCache: auth.NewTokenCache(5 * time.Minute),
+		MembershipCache: memberships, DevWorldID: dungeonstest.Caller.WorldID,
+	})
+	require.NoError(t, err)
 	srv := grpc.NewServer(
-		grpc.ChainUnaryInterceptor(auth.UnaryAuthInterceptor(nil, nil, authCfg)),
+		grpc.ChainUnaryInterceptor(auth.UnaryAuthInterceptor(nil, nil, authCfg), auth.UnaryWorldContextInterceptor(worlds)),
 		grpc.ChainStreamInterceptor(auth.StreamAuthInterceptor(nil, nil, authCfg)),
 	)
 	record, err := recordhandler.New(&recordhandler.HandlerConfig{
@@ -307,6 +315,15 @@ func newUESpikeServer(t *testing.T, h *acceptanceHarness) *grpc.Server {
 	// The acceptance harness builds this handler with the production seat gate
 	// and its own manager and act broker (see newStoryHandler).
 	recordpb.RegisterStoryServiceServer(srv, h.story)
+	characters, err := characterhandler.NewHandler(&characterhandler.HandlerConfig{
+		CharacterService: newAcceptanceCharacterService(t, h),
+		Sessions:         h.manager.Manager, Preferences: h.manager.Preferences,
+	})
+	require.NoError(t, err)
+	characterpb.RegisterCharacterServiceServer(srv, characters)
+	lobbies, err := lobbyhandler.New(&lobbyhandler.HandlerConfig{Orchestrator: lobby.orch, Broker: lobby.broker})
+	require.NoError(t, err)
+	lobbypb.RegisterLobbyServiceServer(srv, lobbies)
 
 	return srv
 }
@@ -321,7 +338,7 @@ func TestUESpikeStreamsStoryToSeatedMember(t *testing.T) {
 	h.launch(t, run, buildThreeRoomTomb(t), seatAt(member, 1, 1))
 
 	lis := bufconn.Listen(1 << 20)
-	srv := newUESpikeServer(t, h)
+	srv := newUESpikeServer(t, h, newUESpikeCastleLobby(t, h))
 	go func() { _ = srv.Serve(lis) }()
 	t.Cleanup(srv.Stop)
 	conn, err := grpc.NewClient("passthrough:///bufnet",
@@ -343,4 +360,145 @@ func TestUESpikeStreamsStoryToSeatedMember(t *testing.T) {
 	require.NotNil(t, act)
 	require.Equal(t, run, act.GetSession())
 	require.NotEmpty(t, act.GetId())
+}
+
+func TestUESpikeServesLobbyAndCharacters(t *testing.T) {
+	h := newAcceptanceHarnessWithDice(t, alwaysTheLowestFace{})
+	srv := newUESpikeServer(t, h, newUESpikeCastleLobby(t, h))
+	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = listener.Close() })
+	go func() { _ = srv.Serve(listener) }()
+	t.Cleanup(srv.Stop)
+	conn, err := grpc.NewClient(listener.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = conn.Close() })
+	checkUESpikeLobbyAndCharacters(t, conn)
+}
+
+func checkUESpikeLobbyAndCharacters(t *testing.T, conn *grpc.ClientConn) {
+	t.Helper()
+	const player, name = "player-alice", "Alice"
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	characters := characterpb.NewCharacterServiceClient(conn)
+	_, err := characters.ListCharacters(ctx, &characterpb.ListCharactersRequest{})
+	require.Equal(t, codes.Unauthenticated, status.Code(err), "%v", err)
+	ctx = metadata.AppendToOutgoingContext(ctx, "authorization", "Dev "+player)
+	t.Logf("UE LOBBY LIVE addr=%s player=%s", conn.Target(), player)
+
+	created, err := characters.CreateDraft(ctx, &characterpb.CreateDraftRequest{PlayerId: player})
+	require.NoError(t, err)
+	draftID := created.GetDraft().GetId()
+	require.NotEmpty(t, draftID)
+	completeUESpikeDraft(ctx, t, characters, &characterpb.UpdateNameRequest{DraftId: draftID, Name: name})
+	finalized, err := characters.FinalizeDraft(ctx, &characterpb.FinalizeDraftRequest{DraftId: draftID})
+	require.NoError(t, err)
+	characterID := finalized.GetCharacter().GetId()
+	require.NotEmpty(t, characterID)
+	listed, err := characters.ListCharacters(ctx, &characterpb.ListCharactersRequest{})
+	require.NoError(t, err)
+	index := slices.IndexFunc(listed.GetCharacters(), func(character *characterpb.Character) bool {
+		return character.GetId() == characterID
+	})
+	require.NotEqual(t, -1, index, "ListCharacters must include the just-finalized character")
+	selected := listed.GetCharacters()[index]
+	require.Equal(t, name, selected.GetName())
+	t.Logf("UE CHARACTER draft=%s finalized=%s listed=%s name=%s", draftID, characterID, selected.GetId(), name)
+
+	lobbies := lobbypb.NewLobbyServiceClient(conn)
+	room, err := lobbies.CreateLobby(ctx, &lobbypb.CreateLobbyRequest{CampaignId: "ue-spike", CharacterId: characterID})
+	require.NoError(t, err)
+	require.NotEmpty(t, room.GetLobbyId())
+	require.NotEmpty(t, room.GetJoinRef())
+	require.Equal(t, player, room.GetHostPlayerId())
+	t.Logf("UE LOBBY created=%s code=%s host=%s", room.GetLobbyId(), room.GetJoinRef(), room.GetHostPlayerId())
+
+	dungeons, err := lobbies.ListDungeons(ctx, &lobbypb.ListDungeonsRequest{})
+	require.NoError(t, err)
+	var castle *lobbypb.DungeonSummary
+	for _, dungeon := range dungeons.GetDungeons() {
+		if dungeon.GetKey() == ueSpikeCastleKey {
+			castle = dungeon
+			break
+		}
+	}
+	require.NotNil(t, castle)
+	require.NotEmpty(t, castle.GetName())
+	require.Equal(t, lobbypb.DungeonSource_DUNGEON_SOURCE_SHIPPED, castle.GetSource())
+	t.Logf("UE LOBBY ListDungeons key=%s name=%q", castle.GetKey(), castle.GetName())
+
+	_, err = lobbies.SetReady(ctx, &lobbypb.SetReadyRequest{LobbyId: room.GetLobbyId(), Ready: true})
+	require.NoError(t, err)
+	started, err := lobbies.StartEncounter(ctx, &lobbypb.StartEncounterRequest{LobbyId: room.GetLobbyId(), DungeonKey: castle.GetKey()})
+	require.NoError(t, err)
+	require.NotEmpty(t, started.GetEncounterId())
+	t.Logf("UE LOBBY StartEncounter encounter=%s", started.GetEncounterId())
+
+	sessions := sessionpb.NewSessionServiceClient(conn)
+	seat, err := sessions.GetSeat(ctx, &sessionpb.GetSeatRequest{Character: characterID})
+	require.NoError(t, err)
+	require.Equal(t, started.GetEncounterId(), seat.GetSession())
+	t.Logf("UE SEAT GetSeat request character=%s response session=%s", characterID, seat.GetSession())
+	atlas, err := sessions.GetAtlas(ctx, &sessionpb.GetAtlasRequest{Session: seat.GetSession(), Member: characterID})
+	require.NoError(t, err)
+	require.Equal(t, ueSpikeCastleKey, atlas.GetDungeonKey())
+	require.NotEmpty(t, atlas.GetCells())
+	t.Logf("UE CASTLE GetAtlas key=%s cells=%d", atlas.GetDungeonKey(), len(atlas.GetCells()))
+}
+
+func completeUESpikeDraft(ctx context.Context, t *testing.T, characters characterpb.CharacterServiceClient, name *characterpb.UpdateNameRequest) {
+	t.Helper()
+	draftID := name.GetDraftId()
+	_, err := characters.UpdateName(ctx, name)
+	require.NoError(t, err)
+	_, err = characters.UpdateRace(ctx, &characterpb.UpdateRaceRequest{
+		DraftId: draftID, Race: characterpb.Race_RACE_HUMAN,
+		RaceChoices: []*characterpb.ChoiceData{{
+			Category: characterpb.ChoiceCategory_CHOICE_CATEGORY_LANGUAGES,
+			Source:   characterpb.ChoiceSource_CHOICE_SOURCE_RACE,
+			Selection: &characterpb.ChoiceData_Languages{Languages: &characterpb.LanguageSelection{
+				Languages: []characterpb.Language{characterpb.Language_LANGUAGE_ORC},
+			}},
+		}},
+	})
+	require.NoError(t, err)
+	classChoices := make([]*characterpb.ChoiceData, 0, 4)
+	classChoices = append(classChoices, &characterpb.ChoiceData{
+		Category: characterpb.ChoiceCategory_CHOICE_CATEGORY_SKILLS,
+		Source:   characterpb.ChoiceSource_CHOICE_SOURCE_CLASS,
+		Selection: &characterpb.ChoiceData_Skills{Skills: &characterpb.SkillSelection{
+			Skills: []characterpb.Skill{characterpb.Skill_SKILL_ATHLETICS, characterpb.Skill_SKILL_INTIMIDATION},
+		}},
+	})
+	for _, option := range []struct {
+		choice choices.ChoiceID
+		option choices.OptionID
+	}{
+		{choices.BarbarianWeaponsPrimary, choices.BarbarianWeaponGreataxe},
+		{choices.BarbarianWeaponsSecondary, choices.BarbarianSecondaryHandaxes},
+		{choices.BarbarianPack, choices.BarbarianPackExplorer},
+	} {
+		classChoices = append(classChoices, &characterpb.ChoiceData{
+			Category: characterpb.ChoiceCategory_CHOICE_CATEGORY_EQUIPMENT,
+			Source:   characterpb.ChoiceSource_CHOICE_SOURCE_CLASS,
+			ChoiceId: string(option.choice), OptionId: option.option,
+			Selection: &characterpb.ChoiceData_Equipment{Equipment: &characterpb.EquipmentSelection{}},
+		})
+	}
+	_, err = characters.UpdateClass(ctx, &characterpb.UpdateClassRequest{
+		DraftId: draftID, Class: characterpb.Class_CLASS_BARBARIAN, ClassChoices: classChoices,
+	})
+	require.NoError(t, err)
+	_, err = characters.UpdateBackground(ctx, &characterpb.UpdateBackgroundRequest{
+		DraftId: draftID, Background: characterpb.Background_BACKGROUND_HERMIT,
+	})
+	require.NoError(t, err)
+	_, err = characters.UpdateAbilityScores(ctx, &characterpb.UpdateAbilityScoresRequest{
+		DraftId: draftID,
+		ScoresInput: &characterpb.UpdateAbilityScoresRequest_AbilityScores{AbilityScores: &characterpb.AbilityScores{
+			Strength: 15, Dexterity: 13, Constitution: 14, Intelligence: 8, Wisdom: 12, Charisma: 10,
+		}},
+	})
+	require.NoError(t, err)
 }
