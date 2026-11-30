@@ -3,6 +3,7 @@ package session_test
 import (
 	"context"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -136,7 +137,9 @@ func TestAcceptance_AReplyIsRefusedWhenTheyNowSeeYouDifferently(t *testing.T) {
 	st, ok := status.FromError(err)
 	require.True(t, ok, "a refused reply is a gRPC status: %v", err)
 	require.Equal(t, codes.Aborted, st.Code())
-	require.Equal(t, staleReplySentence, st.Message())
+	require.True(t, strings.HasSuffix(st.Message(), staleReplySentence), "the message ends with the sentence: %q", st.Message())
+	require.Equal(t, "speak: "+staleReplySentence, st.Message(),
+		"the whole text: the verb in front is added below the handler; a change of the prefix is decided, not silent")
 	require.Len(t, storyOf(aliceCtx, t, h.story, run, "alice"), toldBefore, "she was told nothing new")
 
 	before := whereIs(t, h, run, "alice")
