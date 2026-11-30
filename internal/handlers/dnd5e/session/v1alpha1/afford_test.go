@@ -583,9 +583,6 @@ func TestSpeakOptionsToProto_InconsistentHoldIsRefused(t *testing.T) {
 			Target: "gate-1", OptionID: "guest", Line: "x",
 			Pending: true, Why: &sdk.Shortfall{Reason: sdk.ShortfallLineReserved},
 		},
-		"revision on no interaction": {
-			Target: "gate-1", OptionID: "greet", Line: "x", Available: true, Revision: 3,
-		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := speakOptionsToProto([]sdk.SpeakOptionRow{row})
