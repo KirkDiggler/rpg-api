@@ -1318,7 +1318,11 @@ func speakOptionsToProto(rows []sdk.SpeakOptionRow) ([]*sessionpb.SpeakOption, e
 //   - PendingOn is named only on a pending row.
 //   - A pending row is not available: sending it is ErrLineReserved.
 //   - A pending row reads an interaction; nothing else can be held.
-//   - A revision belongs to an interaction; a line touching none carries zero.
+//
+// A revision is not checked against the interaction: a line said to a creature
+// is offered at a revision made from what that creature has noted about the
+// asker, conversation or not (encounter v0.276.0), so a row with a revision and
+// no interaction is every creature's line, not a contradiction.
 //
 // FAIL CLOSED, the way speakOptionsToProto refuses a row naming no target.
 // Crossing such a row would offer a line as open that the server will refuse,
@@ -1331,8 +1335,6 @@ func speakOptionHoldConsistent(row sdk.SpeakOptionRow) error {
 		return fmt.Errorf("speak option %q is pending and available; a pending line is never available", row.OptionID)
 	case row.Pending && row.Interaction == "":
 		return fmt.Errorf("speak option %q is pending but reads no interaction", row.OptionID)
-	case row.Revision != 0 && row.Interaction == "":
-		return fmt.Errorf("speak option %q carries revision %d but reads no interaction", row.OptionID, row.Revision)
 	}
 	return nil
 }
