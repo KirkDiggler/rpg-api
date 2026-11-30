@@ -146,12 +146,12 @@ func TestUESpikeServe(t *testing.T) {
 		len(atlas.GetDoorways()), len(atlas.GetProps()), len(atlas.GetPlaced()), len(atlas.GetStructuralWalls()),
 		len(atlas.GetStructuralDoors()), len(atlas.GetExits()), len(atlas.GetSegments()))
 	if dumpPath := os.Getenv("UE_SPIKE_ATLAS"); dumpPath != "" {
-		document, err := protojson.MarshalOptions{Multiline: true}.Marshal(atlas)
-		if err != nil {
-			t.Fatal(err)
+		document, marshalErr := protojson.MarshalOptions{Multiline: true}.Marshal(atlas)
+		if marshalErr != nil {
+			t.Fatal(marshalErr)
 		}
-		if err := os.WriteFile(dumpPath, document, 0o600); err != nil {
-			t.Fatal(err)
+		if writeErr := os.WriteFile(dumpPath, document, 0o600); writeErr != nil {
+			t.Fatal(writeErr)
 		}
 		t.Logf("castle atlas written to %s", dumpPath)
 	}
@@ -167,10 +167,10 @@ func TestUESpikeServe(t *testing.T) {
 	for _, seeded := range []struct{ member, host string }{
 		{"ue-fighter", "player-ue-fighter"}, {"ue-archer", "player-ue-archer"}, {"ue-walker", "player-ue-walker"},
 	} {
-		if _, err := h.charRepo.Create(context.Background(), characterrepo.CreateInput{
+		if _, createErr := h.charRepo.Create(context.Background(), characterrepo.CreateInput{
 			Character: &entities.Character{Data: armedFighter(seeded.member, seeded.host)},
-		}); err != nil {
-			t.Fatal(err)
+		}); createErr != nil {
+			t.Fatal(createErr)
 		}
 	}
 	skeleton := refs.Monsters.Skeleton().String()

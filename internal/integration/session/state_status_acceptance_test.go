@@ -18,10 +18,10 @@ import (
 
 // A GUARD'S OWN MACHINE MARCHES A PLAYER (rpg-project#989, slice 6k): a state
 // of a creature's own machine gives a status (`apply_status`); the guard sees
-// alice, his machine hears it at the next round of the world and steps into
-// `seizing`, and the session gives the status through the code a line's status
-// goes through. Built on status_pieces_acceptance_test.go (a fixture launched,
-// acts watched, the story read) and on the handler's own Move and Wait. The
+// alice, his machine hears it in that movement step and enters `seizing`,
+// and the session gives the status through the code a line's status goes
+// through. Built on status_pieces_acceptance_test.go (a fixture launched,
+// acts watched, the story read) and on the handler's own Move. The
 // fixture is the toolkit's a-guard-marches-you-walk.yaml, as it stands.
 //
 // The pieces of one giving are NOT one delivery unit: each is its own record
@@ -105,30 +105,29 @@ func requireTheMarchTold(t *testing.T, acts []*storypb.Act) string {
 	return tag
 }
 
-// Test 1: alice crosses the guard's sight (a walk of three cells pays no
-// round), then waits; the Wait pays the round that wakes the guard, and in
-// that verb his machine marches her.
+// Test 1: alice crosses the guard's sight (three cells pay no movement
+// round). His machine marches her in that Move: its live pieces must arrive
+// without a later Wait, and catch-up must preserve them exactly.
 func TestAcceptance_AGuardsOwnMachineMarchesAPlayerPieceByPiece(t *testing.T) {
 	const run = "a-guard-marches-run"
 	h, ctx := aGuardRun(t, run, 10)
 
-	moved, err := h.handler.Move(ctx, &sessionpb.MoveRequest{Session: run, Member: "alice", Path: crossTheGuardsSight()})
-	require.NoError(t, err)
-	require.Equal(t, sessionpb.MovementStatus_MOVEMENT_STATUS_COMPLETED, moved.GetStatus(), "the short walk pays no round: %s", moved.GetStopReason())
-	require.Empty(t, pieceActs(storyOf(ctx, t, h.story, run, "alice"), "alice"), "precondition: nothing is given before the round")
+	require.Empty(t, pieceActs(storyOf(ctx, t, h.story, run, "alice"), "alice"), "precondition: no giving before the triggering Move")
 
 	live := watchActs(ctx, t, h, run, "alice", func() {
-		_, waitErr := h.handler.Wait(ctx, &sessionpb.WaitRequest{Session: run, Member: "alice"})
-		require.NoError(t, waitErr)
+		moved, err := h.handler.Move(ctx, &sessionpb.MoveRequest{Session: run, Member: "alice", Path: crossTheGuardsSight()})
+		require.NoError(t, err)
+		require.Equal(t, sessionpb.MovementStatus_MOVEMENT_STATUS_COMPLETED, moved.GetStatus(), "the short walk reaches its last step: %s", moved.GetStopReason())
+		require.Equal(t, [][2]float64{{-4, 8}, {-4, 7}, {-3, 7}}, stepCellsOf(moved.GetSteps()))
 	})
 	requireNothingRefused(t, live, "alice")
 	tag := requireTheMarchTold(t, live)
-	require.True(t, strings.HasPrefix(tag, "wait:"), "the Wait paid the round, so the pieces carry its act tag: %q", tag)
+	require.True(t, strings.HasPrefix(tag, "move:"), "the triggering Move owns the giving: %q", tag)
 	requireCaughtUp(t, live, storyOf(ctx, t, h.story, run, "alice"), "alice")
 }
 
-// Test 3: a walk that pays its round on the sixth cell stops there, short of
-// its end, where the status was given.
+// Test 3: a longer walk stops at first sight on its third step, short of
+// its end, without walking on until the sixth-step movement round.
 func TestAcceptance_AWalkStopsWhereAGuardsMachineMarchedIt(t *testing.T) {
 	const run = "a-guard-marches-walk-run"
 	h, ctx := aGuardRun(t, run, aliceMaxHP)
@@ -142,8 +141,8 @@ func TestAcceptance_AWalkStopsWhereAGuardsMachineMarchedIt(t *testing.T) {
 		require.NoError(t, err)
 	})
 	requireNothingRefused(t, live, "alice")
-	require.Less(t, len(moved.GetSteps()), len(path), "the walk stopped short of its end")
+	require.Equal(t, [][2]float64{{-4, 8}, {-4, 7}, {-3, 7}}, stepCellsOf(moved.GetSteps()), "the walk stops at first sight and drops its unwalked suffix")
 	require.Equal(t, sessionpb.MovementStatus_MOVEMENT_STATUS_STOPPED, moved.GetStatus())
 	tag := requireTheMarchTold(t, live)
-	require.True(t, strings.HasPrefix(tag, "move:"), "the Move paid the round: %q", tag)
+	require.True(t, strings.HasPrefix(tag, "move:"), "the Move owns the immediate giving: %q", tag)
 }
