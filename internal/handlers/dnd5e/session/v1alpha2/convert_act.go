@@ -120,10 +120,6 @@ func setBody(out *sessionpb.Act, body sdk.ActBody) error {
 		var v *sessionpb.InteractAct
 		v, err = interactToProto(b)
 		out.Body = &sessionpb.Act_Interact{Interact: v}
-	case sdk.ArrestAct:
-		var v *sessionpb.ArrestAct
-		v, err = arrestToProto(b)
-		out.Body = &sessionpb.Act_Arrest{Arrest: v}
 	case sdk.DeathSaveAct:
 		var v *sessionpb.DeathSaveAct
 		v, err = deathSaveToProto(b)
@@ -822,15 +818,6 @@ func interactToProto(b sdk.InteractAct) (*sessionpb.InteractAct, error) {
 		beaten := *b.Beaten
 		out.Beaten = &beaten
 	}
-	return out, p.err
-}
-
-// arrestToProto spells a party arrested (rpg-project#925): the interaction
-// that arrested, the members taken as this recipient perceived them, and the
-// cell region. Who is wanted is never on it.
-func arrestToProto(b sdk.ArrestAct) (*sessionpb.ArrestAct, error) {
-	var p parties
-	out := &sessionpb.ArrestAct{Interaction: b.Interaction, Taken: p.many(b.Taken), Cell: b.Cell}
 	return out, p.err
 }
 

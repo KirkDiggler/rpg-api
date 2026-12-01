@@ -286,12 +286,9 @@ func sentinelCases() []sentinelCase {
 		{"ErrArmorInFight", sdk.ErrArmorInFight, codes.FailedPrecondition},
 		{"ErrSeatedElsewhere", sdk.ErrSeatedElsewhere, codes.FailedPrecondition},
 		{"ErrDoorHeld", sdk.ErrDoorHeld, codes.FailedPrecondition},
-		{"ErrLineReserved", sdk.ErrLineReserved, codes.FailedPrecondition},
 		{"ErrSharingNotBuilt", sdk.ErrSharingNotBuilt, codes.FailedPrecondition},
-		{"ErrInCustody", sdk.ErrInCustody, codes.FailedPrecondition},
 		{"ErrCannotMove", sdk.ErrCannotMove, codes.FailedPrecondition},
 		{"ErrSavedByOlderVersion", sdk.ErrSavedByOlderVersion, codes.FailedPrecondition},
-		{"ErrJailRefused", sdk.ErrJailRefused, codes.FailedPrecondition},
 		{"ErrNoRoom", sdk.ErrNoRoom, codes.FailedPrecondition},
 		{"ErrStaleOption", sdk.ErrStaleOption, codes.Aborted},
 		// Already in the pinned SDK before this feature (v0.21.4) and unmapped
@@ -504,21 +501,16 @@ func TestStatusError_StaleSaveIsAbortedNotUnavailable(t *testing.T) {
 	require.Contains(t, st.Message(), "stale checkpoint")
 }
 
-// TestStatusError_CustodyRefusalsAreTheSentenceAlone pins rpg-project#925:
-// each custody refusal reaches the player as FAILED_PRECONDITION whose whole
-// message is the session's sentence -- no "move: " or "speak: " -- and a
-// move imposed on a held member is worded for the member acting: in the
-// second person when it is their own character it names.
-func TestStatusError_CustodyRefusalsAreTheSentenceAlone(t *testing.T) {
+// TestStatusError_RefusalsAreTheSentenceAlone pins that a refusal whose text
+// is the sentence for the player reaches them as FAILED_PRECONDITION whose
+// whole message is that sentence -- no "move: " or "speak: " -- for no room,
+// a member a status holds, and a game saved by an older version.
+func TestStatusError_RefusalsAreTheSentenceAlone(t *testing.T) {
 	for _, tc := range []struct {
 		name, viewer, want string
 		err                error
 	}{
-		{"walking away", "alice", "The guards hold you; you cannot walk away.", fmt.Errorf("move: %w", sdk.ErrInCustody)},
 		{"no room", "alice", "There is no room for you there now.", fmt.Errorf("speak: %w", sdk.ErrNoRoom)},
-		{"the cells refuse, by the alias", "alice", "There is no room for you there now.", fmt.Errorf("speak: %w", sdk.ErrJailRefused)},
-		{"a move imposed on yourself", "alice", "The guards hold you; you cannot be moved.", fmt.Errorf("cast: %w", &sdk.CustodyMoveError{Member: "alice"})},
-		{"a move imposed on another", "bob", "The guards hold alice; they cannot be moved.", fmt.Errorf("attack: %w", &sdk.CustodyMoveError{Member: "alice"})},
 		// HELD BY AN EFFECT (rpg-project#990): the hold's own sentence, naming it.
 		{"held by a status", "alice", "You are Held; you cannot move.", fmt.Errorf("move: %w", &sdk.CannotMoveError{Member: "alice", HeldBy: []string{"Held"}})},
 		{"held, the bare sentinel", "alice", "You cannot move.", fmt.Errorf("move: %w", sdk.ErrCannotMove)},
@@ -558,7 +550,6 @@ func TestStatusError_AThingRefusedIsItsSentenceWithItsSentinelsCode(t *testing.T
 		{sdk.ErrNoProp, codes.NotFound},
 		{sdk.ErrNoOption, codes.FailedPrecondition},
 		{sdk.ErrOutOfRange, codes.FailedPrecondition},
-		{sdk.ErrLineReserved, codes.FailedPrecondition},
 	} {
 		t.Run(tc.sentinel.Error(), func(t *testing.T) {
 			err := fmt.Errorf("interact: %w", &sdk.ThingRefusal{Sentence: "You cannot reach that from here.", Err: fmt.Errorf("prop: %w", tc.sentinel)})
