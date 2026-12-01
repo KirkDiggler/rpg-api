@@ -113,8 +113,6 @@ func act(family sessionpb.Family, body any) *sessionpb.Act {
 		out.Body = &sessionpb.Act_Relocate{Relocate: b}
 	case *sessionpb.ShowAct:
 		out.Body = &sessionpb.Act_Show{Show: b}
-	case *sessionpb.ArrestAct:
-		out.Body = &sessionpb.Act_Arrest{Arrest: b}
 	case *sessionpb.InteractAct:
 		out.Body = &sessionpb.Act_Interact{Interact: b}
 	case *sessionpb.DeathSaveAct:
@@ -227,9 +225,6 @@ func everyBody() map[string]bodyCase {
 				Beaten: &beatenTrue, Skill: "investigation", Roll: d20},
 			act(sessionpb.Family_FAMILY_ACT, &sessionpb.InteractAct{Actor: aliceP, Prop: chestP, Option: "to-chapel", Words: "You lift the grate.",
 				Place: cellP, Beaten: &beatenTrue, Skill: "investigation", Roll: d20P})},
-		"arrest": {sdk.FamilyAct,
-			sdk.ArrestAct{Interaction: "front-gate", Taken: []sdk.Party{alice}, Cell: "region-cells"},
-			act(sessionpb.Family_FAMILY_ACT, &sessionpb.ArrestAct{Interaction: "front-gate", Taken: []*sessionpb.Party{aliceP}, Cell: "region-cells"})},
 		"death_save": {sdk.FamilyAct,
 			sdk.DeathSaveAct{By: alice, Roll: d20, Outcome: "success", SuccessesAdded: 1, FailuresAdded: 0, Successes: 2, Failures: 1,
 				SuccessesNeeded: 1, FailuresRemaining: 2, Stabilized: false, Dead: false, Recovered: true, HPRestored: 1, Continuation: "end_turn", PresentationID: "p"},
@@ -376,9 +371,10 @@ func perceptionProto() *sessionpb.Perception {
 
 // retiredBodies are the members of Act's body oneof the SDK no longer
 // produces (rpg-project#934: `speak`, whose line and answer ride the Speech
-// act and a standalone table answer). They stay on the wire, deprecated, and
-// this build never sets them.
-var retiredBodies = map[string]bool{"speak": true}
+// act and a standalone table answer; `arrest`, which the session no longer
+// has with the old conversation, rpg-project#989). They stay on the wire,
+// deprecated, and this build never sets them.
+var retiredBodies = map[string]bool{"speak": true, "arrest": true}
 
 // TestConvertEveryBody: every SDK body spells every one of its fields on the
 // wire — a reaction's ReactionRef and a perception's geometry included — and
@@ -941,20 +937,6 @@ func (s *ConvertActSuite) TestShowToProtoSpellsEachKind() {
 	refused, err := actToProto(sdk.Act{ID: "id-2", Family: sdk.FamilyAct, Body: sdk.ShowAct{Member: alice, Show: "blink", Cause: cause}})
 	s.Require().ErrorIs(err, errUnknownValue)
 	s.True(refused.GetRefused())
-}
-
-// TestArrestToProtoAWitnessIsToldNoCell pins rpg-project#925: at each their
-// own a witness who was not taken is told who was taken and not where they
-// are to be held -- the session's empty cell crosses as empty, never filled.
-func (s *ConvertActSuite) TestArrestToProtoAWitnessIsToldNoCell() {
-	witness, err := actToProto(sdk.Act{ID: "id-1", Family: sdk.FamilyAct, Body: sdk.ArrestAct{Interaction: "front-gate", Taken: []sdk.Party{alice}}})
-	s.Require().NoError(err)
-	s.Empty(witness.GetArrest().GetCell(), "the witness is told no cell")
-	s.Equal([]*sessionpb.Party{aliceP}, witness.GetArrest().GetTaken())
-
-	takenAct, err := actToProto(sdk.Act{ID: "id-2", Family: sdk.FamilyAct, Body: sdk.ArrestAct{Interaction: "front-gate", Taken: []sdk.Party{alice}, Cell: "region-cells"}})
-	s.Require().NoError(err)
-	s.Equal("region-cells", takenAct.GetArrest().GetCell(), "the taken are told the region")
 }
 
 var beatenTrue = true

@@ -72,7 +72,7 @@ package they cover.
 | `internal/dungeons` | Registry/store semantics, seed/default files, grading/refusal mapping, content fixtures — content/contract | Real compiler/projector; shared shelf plus scratch stores. Bench fixtures opt in separately |
 | `internal/dungeons/dungeonstest` | Fixture compiler reports a broken shelf — content/test infrastructure | Temporary file and miniredis |
 | `internal/sessionworld` | Content loading, placements, templates, factions, authored behavior and geometry — content/gameplay | Real toolkit compiler, shipped/retired YAML. Separate checks of our files from generic compiler-rule permutations |
-| `internal/notedwords` | Migration preserves compiled meaning and catches a changed meaning — content | Real current and historical compilation |
+| `internal/notedwords` | The retired-words converter: dialogue is never touched, a `holds` is never guessed, withdrawn words convert, the shipped castle and a converted file convert to themselves — content | A few lines of old words and the shipped castle; no compilation |
 | `internal/sandboxseed` | Generic choice submission and seed persistence — contract/content | Fake clients/stores; gallery weapon counts/catalog values need scrutiny before treating as API contracts |
 
 This accounts for the 44 packages containing test files in the snapshot

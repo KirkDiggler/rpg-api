@@ -324,17 +324,15 @@ func TestSpeak_RevisionReachesTheSDK(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// TestSpeak_StaleAndReservedReplies pins the two refusals of gate slice 4
-// (rpg-project#924) at the Speak seam: a reply from an older revision is
-// ABORTED (refresh and pick again), a pending line is FAILED_PRECONDITION
-// (the line waits on a roll).
+// TestSpeak_StaleAndReservedReplies pins the refusal of gate slice 4
+// (rpg-project#924) that stays at the Speak seam: a reply from an older
+// revision is ABORTED (refresh and pick again).
 func TestSpeak_StaleAndReservedReplies(t *testing.T) {
 	for name, tc := range map[string]struct {
 		err  error
 		code codes.Code
 	}{
-		"stale":    {sdk.ErrStaleOption, codes.Aborted},
-		"reserved": {sdk.ErrLineReserved, codes.FailedPrecondition},
+		"stale": {sdk.ErrStaleOption, codes.Aborted},
 	} {
 		t.Run(name, func(t *testing.T) {
 			ctrl := gomock.NewController(t)

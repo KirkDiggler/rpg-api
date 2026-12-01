@@ -51,27 +51,17 @@ func StatusError(err error) error {
 
 // StatusErrorFor is [StatusError] for a verb a member makes: viewer is the
 // member acting, so a refusal the session words for whoever is shown it
-// (a held member's custody, rpg-project#925) is worded for them -- in the
-// second person when it is their own character it names. An empty viewer is
-// the third-person form.
+// is worded for them -- in the second person when it is their own character
+// it names. An empty viewer is the third-person form.
 func StatusErrorFor(err error, viewer string) error {
 	if err == nil {
 		return nil
 	}
 
-	// HELD BY THE GUARDS (rpg-project#925): a move imposed on a member the
-	// guards hold. Like the held door below, its sentence is for the player
-	// and is the whole message -- no verb prefix -- worded for the viewer.
-	// It is also ErrInCustody, so it is asked first.
-	var custody *sdk.CustodyMoveError
-	if errors.As(err, &custody) {
-		return status.Error(codes.FailedPrecondition, custody.Sentence(viewer))
-	}
-
 	// HELD BY AN EFFECT (rpg-project#990): a member a status holds trying to
 	// move by their own will. The session's sentence names what holds them
 	// ("You are Held; you cannot move.") and is the whole message, with no
-	// verb prefix, as custody's is. The bare sentinel has its case below.
+	// verb prefix. The bare sentinel has its case below.
 	var stuck *sdk.CannotMoveError
 	if errors.As(err, &stuck) {
 		return status.Error(codes.FailedPrecondition, stuck.Error())
@@ -562,14 +552,6 @@ func StatusErrorFor(err error, viewer string) error {
 		// down). Its *sdk.DoorHeldError detail is answered above with the
 		// reason alone; this case is the bare sentinel's.
 		errors.Is(err, sdk.ErrDoorHeld),
-		// ErrLineReserved (rpg-project#924) -- a Speak line that is pending:
-		// somebody's checked line holds the conversation it reads, waiting on
-		// their roll. The line is real and offered; it becomes legal once the
-		// roll settles or the hold is let go. Afford already marks the row
-		// pending (SpeakOption.pending), so the only caller who reaches this
-		// is one who sent it anyway. NOT the ABORTED stale reply below: the
-		// conversation has not moved, it is waiting.
-		errors.Is(err, sdk.ErrLineReserved),
 		// ErrSharingNotBuilt (rpg-project#935) -- a launch of a dungeon whose
 		// party's sharing dial is at a stop not built yet (shared knowledge,
 		// rpg-project#937). The dungeon is valid and its author can change
@@ -578,22 +560,14 @@ func StatusErrorFor(err error, viewer string) error {
 		errors.Is(err, sdk.ErrSharingNotBuilt):
 		return status.Error(codes.FailedPrecondition, err.Error())
 
-	// FAILED_PRECONDITION, THE SENTENCE ALONE (rpg-project#925): a member the
-	// guards hold trying to walk away (ErrInCustody), and a line refused
-	// whole because the cells cannot take the party now (ErrJailRefused).
-	// Each sentinel's text is the sentence the player is shown, so it is the
-	// whole message, without the verb's "move: " or "speak: ".
-	case errors.Is(err, sdk.ErrInCustody):
-		return status.Error(codes.FailedPrecondition, sdk.ErrInCustody.Error())
 	// ErrCannotMove (rpg-project#990) without its detail: the session's
 	// sentence for a hold it does not name.
 	case errors.Is(err, sdk.ErrCannotMove):
 		return status.Error(codes.FailedPrecondition, (&sdk.CannotMoveError{}).Error())
 	// ErrNoRoom (rpg-project#959): a line or a thing done that would set its
 	// doer down where nobody can stand now -- the cells full, a passage's far
-	// end crowded. ErrJailRefused is its alias, the arrest's name for it.
-	case errors.Is(err, sdk.ErrNoRoom),
-		errors.Is(err, sdk.ErrJailRefused): //nolint:staticcheck // the deprecated alias stays mapped while the SDK exports it
+	// end crowded.
+	case errors.Is(err, sdk.ErrNoRoom):
 		return status.Error(codes.FailedPrecondition, sdk.ErrNoRoom.Error())
 
 	// PERMISSION_DENIED -- the authenticated principal is real but owns no

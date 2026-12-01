@@ -1,0 +1,14 @@
+room:
+  objects:
+    - id: purse
+      kind: prop
+  monsterBindings:
+    guard:
+      options:
+        - id: hi
+          say: Hi.
+          requires: { recognized: admitted }
+          success: [{ say: Fine., recognize: { topic: admitted, holder: spoken_to, about: speaker } }]
+        - id: pay
+          say: Pay.
+          requires: { holds: purse }
