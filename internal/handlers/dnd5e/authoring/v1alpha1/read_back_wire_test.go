@@ -206,7 +206,7 @@ func (s *ReadBackWireSuite) TestPutDungeon_ValidateOnly_CarriesReadBack() {
 const gateJoin = "door:region-courtyard:region-gatehouse:gate-wall-door"
 
 // waysOnTheWire: the castle's ways ride the wire (rpg-project#972). The
-// gate join's `troupe` way names its two checks with their difficulties,
+// gate join's `straggler` way names its two checks with their difficulties,
 // and every way statement is the engine's, field for field: no small test
 // site has a way with a difficulty, so the castle's ways are compared to
 // the engine's own JSON of the same bytes, a dropped `value` failing here.
@@ -226,23 +226,23 @@ func (s *ReadBackWireSuite) waysOnTheWire(rb *authoringpb.ReadBack, all []*autho
 		if s.isKitchenToolsLock(st) {
 			toolsWay = true
 		}
-		if !strings.HasSuffix(st.GetAbout().GetId(), ":line:captain:troupe") {
+		if !strings.HasSuffix(st.GetAbout().GetId(), ":line:gate-1:straggler") {
 			continue
 		}
 		for _, c := range st.GetConnects() {
 			if c.GetKind() == "join" {
-				s.Equal(gateJoin, c.GetId(), "the captain's troupe way goes through the gate")
+				s.Equal(gateJoin, c.GetId(), "the straggler way goes through the gate")
 			}
 			if c.GetKind() == "method" {
 				troupe[c.GetId()] = c.GetValue()
-				s.Equal(approachBy, c.GetRole(), "each of the troupe way's checks is an alternative")
+				s.Equal(approachBy, c.GetRole(), "each of the straggler way's checks is an alternative")
 			}
 		}
 	}
 	s.Require().NotEmpty(wire, "the castle's read-back says its ways")
 	s.True(toolsWay, "the kitchen door's lock way rolls Dexterity with thieves' tools as one approach")
-	s.Equal(map[string]int32{"skill:performance": 13, "skill:deception": 15}, troupe,
-		"the gate's troupe way names each check with its difficulty")
+	s.Equal(map[string]int32{"skill:persuasion": 13, "skill:deception": 15}, troupe,
+		"the gate's straggler way names each check with its difficulty")
 
 	engine, err := readback.Of([]byte(s.castle))
 	s.Require().NoError(err)

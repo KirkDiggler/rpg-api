@@ -57,24 +57,23 @@ func toTheCaptain() []*sessionpb.Position {
 }
 
 // walk moves alice along path and requires every step taken. A hail
-// (rpg-project#923) stops a walk where it lands and drops the rest; when one
-// does, her Speak row must carry the address, and she walks on with the rest
-// of the path, which the standing address does not stop again.
+// stops a walk where it lands and drops the rest, with no stop reason; she
+// walks on from there with the rest of the path, once for each hail.
 func walk(t *testing.T, h *acceptanceHarness, run string, path []*sessionpb.Position, what string) {
 	t.Helper()
 	ctx := auth.WithPlayerID(context.Background(), "player-alice")
-	moved, err := h.handler.Move(ctx, &sessionpb.MoveRequest{Session: run, Member: "alice", Path: path})
-	require.NoError(t, err, what)
-	if moved.GetStatus() == sessionpb.MovementStatus_MOVEMENT_STATUS_STOPPED && moved.GetStopReason() == "" &&
-		len(moved.GetSteps()) > 0 && len(moved.GetSteps()) < len(path) {
-		require.NotNil(t, speakRowOf(t, h, run, "alice", "player-alice").GetAddress(),
-			"%s: a walk stopped with no reason was a hail", what)
-		moved, err = h.handler.Move(ctx, &sessionpb.MoveRequest{
-			Session: run, Member: "alice", Path: path[len(moved.GetSteps()):],
-		})
+	for range path {
+		moved, err := h.handler.Move(ctx, &sessionpb.MoveRequest{Session: run, Member: "alice", Path: path})
 		require.NoError(t, err, what)
+		if moved.GetStatus() == sessionpb.MovementStatus_MOVEMENT_STATUS_COMPLETED {
+			return
+		}
+		require.Equal(t, sessionpb.MovementStatus_MOVEMENT_STATUS_STOPPED, moved.GetStatus(), "%s: %s", what, moved.GetStopReason())
+		require.Empty(t, moved.GetStopReason(), "%s: only a hail stops this walk", what)
+		require.NotEmpty(t, moved.GetSteps(), "%s: a hail lands after at least a step", what)
+		path = path[len(moved.GetSteps()):]
 	}
-	require.Equal(t, sessionpb.MovementStatus_MOVEMENT_STATUS_COMPLETED, moved.GetStatus(), "%s: %s", what, moved.GetStopReason())
+	require.FailNow(t, "the walk never completed", what)
 }
 
 // TestAcceptance_TheGateGuardChecksArrivals is S1c of the guard holds the

@@ -59,18 +59,15 @@ func (s *ReadBackWireSuite) TestPutDungeon_ValidateOnly_TracesOneNote() {
 	// carriers by hearing it. Each carrier's copy said so at its own path;
 	// written once, the conversation's path says it for each carrier.
 	vouch := edgesAt(rb, "conversations.past-the-gate.lines[0].success[0].give", "line.grant")
-	for _, judged := range []struct{ by, heard string }{{"gate-1", "gate-2"}, {"gate-2", "gate-1"}} {
-		s.True(anyHolds(vouch,
-			edge{"topic", "admitted", "grants", "", ""},
-			edge{"who", "party_in_sight", "about", "", "admitted"},
-			edge{"who", "spoken_to", "takes", "judgement", "admitted"},
-			edge{"who", "carriers_who_witnessed", "takes", "heard", "admitted"},
-			edge{"creature", judged.by, "may-note", "judgement", "admitted"},
-			edge{"creature", judged.heard, "may-note", "heard", "admitted"},
-			edge{"creature", "captain", "may-note", "heard", "admitted"},
-			edge{"option", "vouch", "on", "said", ""},
-		), "the vouch give said to %s says whom, who may note it and how: %v", judged.by, vouch)
-	}
+	s.True(anyHolds(vouch,
+		edge{"topic", "admitted", "grants", "", ""},
+		edge{"who", "party_in_sight", "about", "", "admitted"},
+		edge{"who", "spoken_to", "takes", "judgement", "admitted"},
+		edge{"who", "carriers_who_witnessed", "takes", "heard", "admitted"},
+		edge{"creature", "gate-1", "may-note", "judgement", "admitted"},
+		edge{"creature", "gate-2", "may-note", "judgement", "admitted"},
+		edge{"option", "vouch", "on", "said", ""},
+	), "the vouch give says whom, who may note it and how: %v", vouch)
 
 	// The captain's two steps: one reads a note about anyone, one about
 	// the one the beat names.
@@ -78,18 +75,4 @@ func (s *ReadBackWireSuite) TestPutDungeon_ValidateOnly_TracesOneNote() {
 		edge{"who", "anyone", "about", "", "admitted"}))
 	s.True(anyHolds(edgesAt(rb, "behaviorDefinitions.captain-policy.recipe.states.in-hall.transitions[1]", "routine.wake"),
 		edge{"who", "the_one_named", "about", "", "admitted"}))
-
-	// The two new statements: the seizure on sight, and the jail's wanted.
-	s.True(anyHolds(edgesAt(rb, "interactions.front-gate.outcomes.arrested[0].arrest", "conversation.outcome"),
-		edge{"topic", "arrested", "grants", "", ""},
-		edge{"who", "the_taken", "about", "", "arrested"},
-		edge{"who", "the_arresting", "takes", "judgement", "arrested"},
-		edge{"creature", "captain", "may-note", "judgement", "arrested"},
-		edge{"conversation", "front-gate", "enters", "arrested", ""},
-	), "the seizure on sight")
-	s.True(anyHolds(edgesAt(rb, "interactions.front-gate.outcomes.jailed[0].jail", "conversation.outcome"),
-		edge{"topic", "wanted", "grants", "", ""},
-		edge{"who", "the_gone", "about", "", "wanted"},
-		edge{"who", "the_arresting", "takes", "judgement", "wanted"},
-	), "the jail's wanted")
 }

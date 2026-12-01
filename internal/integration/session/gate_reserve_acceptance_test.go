@@ -19,6 +19,13 @@ const (
 	greetLine = "greet"
 )
 
+// bob stands beside the hail cell, within Speak reach of the captain and in
+// his sight -- the session's castle reserve tests stand the cleric there.
+const (
+	bobCol = -2
+	bobRow = 10
+)
+
 // giveGuidance stores a Guidance die on member's sheet, so a check it makes
 // pauses to ask whether the die is spent. Given AFTER the launch, whose long
 // rest would clear it -- the session's castle reserve tests do the same.
