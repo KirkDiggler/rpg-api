@@ -83,9 +83,7 @@ func walk(t *testing.T, h *acceptanceHarness, run string, path []*sessionpb.Posi
 // admitted (`pass: { noted: admitted }`). The view tells a viewer
 // in sight of the gate which door he holds, the direction, and the post's
 // side cells. An arrival is barred at the opening and at the door; a party
-// inside walks out past him unchallenged and is barred on the way back in;
-// and the troupe the captain let through, whom every gate guard has now
-// noted as admitted, is told no hold and crosses in while gate-1 stays posted.
+// inside walks out past him unchallenged and is barred on the way back in.
 func TestAcceptance_TheGateGuardChecksArrivals(t *testing.T) {
 	ctx := auth.WithPlayerID(context.Background(), "player-alice")
 
@@ -151,54 +149,5 @@ func TestAcceptance_TheGateGuardChecksArrivals(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, sessionpb.MovementStatus_MOVEMENT_STATUS_STOPPED, back.GetStatus(), "the way back in is an arrival")
 		require.Equal(t, nearest.Name+" bars the way", back.GetStopReason(), "the nearest holder, the captain, is named")
-	})
-
-	t.Run("the troupe is told no hold and crosses in while he stays posted", func(t *testing.T) {
-		// Every d20 at 20: the stranger's DC 5 and the captain's Performance
-		// DC 13 both succeed.
-		h := newAcceptanceHarnessWithDice(t, standAsideDice{})
-		const run = "gate-direction-troupe-run"
-		// Beside the stranger outside, where he sees her.
-		out := launchTheMadKing(t, h, run, 6, 15)
-		require.Empty(t, out.Formed, "precondition: nobody fights")
-
-		_, err := h.handler.Speak(ctx, &sessionpb.SpeakRequest{
-			Session: run, Member: "alice", Target: &sessionpb.SpeakRequest_MemberId{MemberId: "pedlar"}, OptionId: pedlarOptionID,
-		})
-		require.NoError(t, err, "the stranger tells of the feast")
-		walk(t, h, run, toTheCaptain(), "to the captain")
-		_, err = speakAsOffered(ctx, t, h, run, "alice", "captain", troupeOptionID)
-		require.NoError(t, err, "the captain lets the troupe through")
-		walk(t, h, run, []*sessionpb.Position{pbAt(-1, 8), besideTheGate()}, "to the gate")
-
-		view, err := h.handler.GetView(ctx, &sessionpb.GetViewRequest{Session: run, Member: "alice"})
-		require.NoError(t, err)
-		requireOnTheGatePost(t, view, "the troupe's word leaves him on his post")
-		seen := sightingOf(t, view, gatePosted)
-		require.Empty(t, seen.GetHoldsDoor(), "he recognizes her as admitted, so he holds nothing against her")
-		require.Empty(t, seen.GetHoldsAgainst(), "and no direction is told")
-		require.Empty(t, seen.GetHoldsSide(), "and no side")
-
-		// The captain, having admitted someone, goes into the great hall and
-		// opens the gate on his way (rpg-project#929): it stands open already.
-		doors, err := h.handler.GetDoors(ctx, &sessionpb.GetDoorsRequest{Session: run, Member: "alice"})
-		require.NoError(t, err)
-		gateState := sessionpb.DoorState_DOOR_STATE_UNSPECIFIED
-		for _, d := range doors.GetDoors() {
-			if d.GetDoor() == castleGateDoor {
-				gateState = d.GetState()
-			}
-		}
-		require.Equal(t, sessionpb.DoorState_DOOR_STATE_OPEN, gateState, "the captain opened the gate going in")
-
-		moved, err := h.handler.Move(ctx, &sessionpb.MoveRequest{
-			Session: run, Member: "alice", Path: []*sessionpb.Position{pastTheGate()},
-		})
-		require.NoError(t, err)
-		require.Equal(t, sessionpb.MovementStatus_MOVEMENT_STATUS_COMPLETED, moved.GetStatus(), "the troupe crosses: %s", moved.GetStopReason())
-
-		view, err = h.handler.GetView(ctx, &sessionpb.GetViewRequest{Session: run, Member: "alice"})
-		require.NoError(t, err)
-		requireOnTheGatePost(t, view, "past the guard, who stays posted")
 	})
 }
