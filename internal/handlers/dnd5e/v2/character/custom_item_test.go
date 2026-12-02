@@ -53,7 +53,7 @@ func (s *HandlerTestSuite) lieutenantsCloak() magicitems.Data {
 				Uses:       1,
 			},
 		},
-	})
+	}, magicitems.Stamp{Site: "site", Item: cloakID, Version: "1"})
 	s.Require().NoError(err)
 	return item
 }
@@ -97,6 +97,32 @@ func (s *HandlerTestSuite) TestBuildCharacterData_ACloakNotWornIsAnInventoryRowW
 	}
 	s.Contains(keys, cloakSlot)
 	s.NotContains(cd.GetEquipped(), cloakSlot)
+}
+
+// TestBuildCharacterData_OneListShowsARulebookRowWithItsPriceAndAnAuthoredThingAsACustomRow
+// (rpg-project#1448): the sheet's ONE inventory list holds both shapes, and
+// each is said as itself: the rulebook row with its price and type, the authored
+// thing by its name with neither.
+func (s *HandlerTestSuite) TestBuildCharacterData_OneListShowsARulebookRowWithItsPriceAndAnAuthoredThingAsACustomRow() {
+	cd, err := BuildCharacterData(s.project(s.fighterOwningTheCloak(false)))
+	s.Require().NoError(err)
+
+	rows := map[string]*encounterv2pb.Item{}
+	for _, item := range cd.GetInventory() {
+		rows[item.GetRef().GetId()] = item
+	}
+	s.Require().Contains(rows, "longsword", "the sheet's rulebook row")
+	s.Require().Contains(rows, cloakID, "the sheet's authored row")
+
+	sword := rows["longsword"]
+	s.NotNil(sword.GetPrice(), "a rulebook row has its price")
+	s.Equal("weapon", sword.GetEquipmentType(), "and its type")
+
+	cloak := rows[cloakID]
+	s.Equal("Lieutenant's cloak", cloak.GetName())
+	s.Equal(&encounterv2pb.Ref{Module: "site", Type: "items", Id: cloakID}, cloak.GetRef(), "a custom ref")
+	s.Nil(cloak.GetPrice(), "the authored thing has no catalog price")
+	s.Empty(cloak.GetEquipmentType())
 }
 
 func (s *HandlerTestSuite) TestBuildCharacterData_AWornCloakIsEquippedAtItsOwnRow() {

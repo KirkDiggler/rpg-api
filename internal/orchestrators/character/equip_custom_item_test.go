@@ -76,7 +76,7 @@ func TestEquipItem_ACustomItemRidesTheRealVerb(t *testing.T) {
 		Grants: map[string]magicitems.Grant{
 			"second-wind": {Ability: *refs.Features.SecondWind(), Parameters: json.RawMessage(`{"level":1}`), Pool: "charges", Uses: 1},
 		},
-	})
+	}, magicitems.Stamp{Site: "site", Item: itemID, Version: "1"})
 	require.NoError(t, err)
 	data := &character.Data{
 		ID: charID, PlayerID: "cloak-owner", Name: "Cloaked", Level: 1, Levels: levelfixture.Synthetic(classes.Fighter, 1),
