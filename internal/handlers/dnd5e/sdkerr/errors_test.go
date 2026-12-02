@@ -286,6 +286,8 @@ func sentinelCases() []sentinelCase {
 		{"ErrArmorInFight", sdk.ErrArmorInFight, codes.FailedPrecondition},
 		{"ErrSeatedElsewhere", sdk.ErrSeatedElsewhere, codes.FailedPrecondition},
 		{"ErrDoorHeld", sdk.ErrDoorHeld, codes.FailedPrecondition},
+		{"ErrLineWeighed", sdk.ErrLineWeighed, codes.FailedPrecondition},
+		{"ErrLockWorked", sdk.ErrLockWorked, codes.FailedPrecondition},
 		{"ErrSharingNotBuilt", sdk.ErrSharingNotBuilt, codes.FailedPrecondition},
 		{"ErrCannotMove", sdk.ErrCannotMove, codes.FailedPrecondition},
 		{"ErrSavedByOlderVersion", sdk.ErrSavedByOlderVersion, codes.FailedPrecondition},

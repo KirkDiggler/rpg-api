@@ -552,6 +552,14 @@ func StatusErrorFor(err error, viewer string) error {
 		// down). Its *sdk.DoorHeldError detail is answered above with the
 		// reason alone; this case is the bare sentinel's.
 		errors.Is(err, sdk.ErrDoorHeld),
+		// ErrLineWeighed, ErrLockWorked (rpg-project#989) -- another member's
+		// roll waits on this checked line, or on this lock: "the words are
+		// heard when they are said". The request is well formed and the line
+		// or the lock is real; it becomes legal once the first member's die is
+		// answered. The engine's sentence names who is at it, and is the whole
+		// message, the shape of a held door.
+		errors.Is(err, sdk.ErrLineWeighed),
+		errors.Is(err, sdk.ErrLockWorked),
 		// ErrSharingNotBuilt (rpg-project#935) -- a launch of a dungeon whose
 		// party's sharing dial is at a stop not built yet (shared knowledge,
 		// rpg-project#937). The dungeon is valid and its author can change
