@@ -4,16 +4,15 @@ Slice [rpg-project#1403](https://github.com/KirkDiggler/rpg-project/issues/1403)
 
 ## Shipped
 
-- Pins moved to encounter v0.284.0 and session v0.240.0, plus one gate-site acceptance test where a free-roam check pauses on bob's Guidance die — [rpg-project#1403](https://github.com/KirkDiggler/rpg-project/issues/1403).
+- Pins moved to encounter v0.284.0 and session v0.240.0, plus one gate-of-three acceptance test where a free-roam check pauses on bob's Guidance die — [rpg-project#1403](https://github.com/KirkDiggler/rpg-project/issues/1403).
 
 ## Decided
 
-- The new test rides on the gate site with the existing `guided` helper rather than a new site, because that site already gives a free-roam check a roll pause — [rpg-project#1403](https://github.com/KirkDiggler/rpg-project/issues/1403).
+- The new test stands on the gate of three (`testdata/the-gate-of-three.yaml`) with its own small setup, never a helper that loads the castle, because the castle scene ran 22.8 s against the 10 s budget; the DC 30 claim to gate-1 gives a free-roam check its roll pause — [rpg-project#1403](https://github.com/KirkDiggler/rpg-project/issues/1403).
 
 ## Found
 
 - No production file moves: every freeze mapping (`ErrWindowOpen`, `ShortfallWindowOpen`, roll-window clock marks) is a pure sentinel mapping and the two combat `requireFrozenRows` tests pass unedited — [Rests-on comment](https://github.com/KirkDiggler/rpg-project/issues/1403#issuecomment-7329392073).
-- The `guided=true` branch of `admittedWithBobComingUp` had no caller before this slice — [rpg-project#1403](https://github.com/KirkDiggler/rpg-project/issues/1403).
 
 ## Mistaken
 
