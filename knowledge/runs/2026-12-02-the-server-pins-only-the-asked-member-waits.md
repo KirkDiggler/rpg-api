@@ -16,4 +16,4 @@ Slice [rpg-project#1403](https://github.com/KirkDiggler/rpg-project/issues/1403)
 
 ## Mistaken
 
-- none observed — [rpg-project#1403](https://github.com/KirkDiggler/rpg-project/issues/1403).
+- The first cut of the new test built its scene through the castle and took 22.8 s; `TestAcceptance_StatusReadsThePartySharing` was a budget trip already at 10.1 s because it launched the castle three times — now both stand on small sites — [rpg-project#1403](https://github.com/KirkDiggler/rpg-project/issues/1403). — [rpg-project#1403](https://github.com/KirkDiggler/rpg-project/issues/1403).
