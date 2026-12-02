@@ -69,6 +69,13 @@ func lobbyStatusError(err error) error {
 		// FAILED_PRECONDITION, and the SDK's sentence (which names the
 		// interaction or the seat count) is the message the author reads.
 		return status.Error(codes.FailedPrecondition, err.Error())
+	case errors.Is(err, sdk.ErrUnknownContent):
+		// THE LAUNCH REFUSED THE SITE'S CONTENT (rpg-project#1448): a status,
+		// item, sum of coins or activation word the rules do not know. The
+		// engine's sentence names it and is the whole message; the code is the
+		// one the session's own mapping gives the same refusal (sdkerr), never
+		// the fault the default arm would make of it.
+		return status.Error(codes.NotFound, err.Error())
 	case errors.Is(err, sdk.ErrSharingNotBuilt):
 		// THE PARTY'S SHARING DIAL AT A STOP NOT BUILT (rpg-project#935,
 		// rpg-project#937): the dungeon is valid -- it compiled, previewed and
