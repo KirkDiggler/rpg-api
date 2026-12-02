@@ -169,7 +169,9 @@ func TestAcceptance_WalkingAwayFromACastDieQuestionLeavesTheRunSound(t *testing.
 		walkAs(t, s.h, spentDieRun, "alice", staleAlicePlayer, []*sessionpb.Position{{X: -5, Y: 9}, {X: -6, Y: 9}, {X: -7, Y: 9}, {X: -8, Y: 9}})
 	})
 	require.Nil(t, reactRow(s.aliceCtx, t, s.h, spentDieRun, "alice"), "the question is gone")
-	for _, sp := range checkedSpeechOf(acts, "alice") {
+	speeches := checkedSpeechOf(acts, "alice")
+	require.Len(t, speeches, 1, "the roll-carrying speech is delivered once")
+	for _, sp := range speeches {
 		require.Zero(t, guidanceTerms(sp), "delivered without the die")
 	}
 	s.clericMoves(t)
