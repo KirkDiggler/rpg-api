@@ -48,10 +48,12 @@ const (
 	fighterIdentity   = "toolkit-sandbox-fighter"
 	barbarianIdentity = "toolkit-sandbox-barbarian"
 	bardIdentity      = "toolkit-sandbox-bard"
+	clericIdentity    = "toolkit-sandbox-cleric"
 
 	fighterName   = "Toolkit Sandbox Fighter"
 	barbarianName = "Toolkit Sandbox Barbarian"
 	bardName      = "Toolkit Sandbox Bard"
+	clericName    = "Toolkit Sandbox Cleric"
 
 	// The two level-up fixtures. The identity doubles as the walk's
 	// ?playerId= override, so opening the environment at
@@ -167,6 +169,9 @@ func Seed(ctx context.Context, input *SeedInput) error {
 		return err
 	}
 	if err := seedBard(ctx, input.Client); err != nil {
+		return err
+	}
+	if err := seedCleric(ctx, input.Client); err != nil {
 		return err
 	}
 	if err := seedLevelUpFighter(ctx, input); err != nil {
