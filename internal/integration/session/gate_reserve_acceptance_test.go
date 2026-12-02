@@ -45,6 +45,22 @@ func giveGuidance(t *testing.T, h *acceptanceHarness, member string) {
 	require.NoError(t, err)
 }
 
+// giveInspiration stores a Bardic Inspiration die on member's sheet, so a
+// check it makes pauses to ask whether the die is spent. Given AFTER the
+// launch, like [giveGuidance], and in the sheet's order: a member given both
+// is asked about the one stored first, first.
+func giveInspiration(t *testing.T, h *acceptanceHarness, member string) {
+	t.Helper()
+	ctx := context.Background()
+	stored, err := h.charRepo.Get(ctx, characterrepo.GetInput{ID: member})
+	require.NoError(t, err)
+	raw, err := conditions.NewInspiredCondition(member, "bard-1", conditions.InspiredDie).ToJSON()
+	require.NoError(t, err)
+	stored.Character.Data.Conditions = append(stored.Character.Data.Conditions, raw)
+	_, err = h.charRepo.Update(ctx, characterrepo.UpdateInput{Character: stored.Character})
+	require.NoError(t, err)
+}
+
 // speakAsOffered says option to target the way a client does since gate
 // slice 4 (rpg-project#924): it reads member's Speak row and echoes the
 // revision the line was offered at. A line that reads no conversation is
