@@ -1,6 +1,7 @@
 package session_test
 
 import (
+	"bytes"
 	"context"
 	"os"
 	"regexp"
@@ -80,7 +81,7 @@ func TestAcceptance_AClaimThatTellsTheGateNothingMovesNoGate(t *testing.T) {
 	site := gateOfThreeSite(t)
 	silent := regexp.MustCompile(`(?m)^(\s*- \{ topic: tried-troupe[^\n]*\n)\s*- \{ topic: gate-claim[^\n]*\n`).
 		ReplaceAll(site, []byte("$1"))
-	require.True(t, string(site) != string(silent), "the troupe failure tells the gate gate-claim in the site")
+	require.False(t, bytes.Equal(site, silent), "the troupe failure tells the gate gate-claim in the site")
 	h := gateOfThreeRunOn(t, run, silent, "alice")
 	ctx := auth.WithPlayerID(context.Background(), staleAlicePlayer)
 
