@@ -3,6 +3,7 @@ package session_test
 import (
 	"bytes"
 	"context"
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -57,17 +58,17 @@ func requireNothingRefused(t *testing.T, acts []*storypb.Act, whose string) {
 }
 
 // TestAcceptance_StatusReadsThePartySharing is rpg-project#935's indicator
-// read: GetStatus carries the run's sharing dial -- OWN for a castle marked
-// own, VIEW for one marked view and for the unmarked castle (the default).
+// read: GetStatus carries the run's sharing dial -- OWN for a site marked
+// own, VIEW for one marked view and for the unmarked site (the default).
 func TestAcceptance_StatusReadsThePartySharing(t *testing.T) {
 	ctx := auth.WithPlayerID(context.Background(), "player-alice")
 	for name, c := range map[string]struct {
 		source func(t *testing.T) []byte
 		want   sessionpb.PartySharing
 	}{
-		"own":      {func(t *testing.T) []byte { return eachTheirOwn(t, madKingRaw(t)) }, sessionpb.PartySharing_PARTY_SHARING_OWN},
-		"view":     {func(t *testing.T) []byte { return markedView(t, madKingRaw(t)) }, sessionpb.PartySharing_PARTY_SHARING_VIEW},
-		"unmarked": {madKingRaw, sessionpb.PartySharing_PARTY_SHARING_VIEW},
+		"own":      {func(t *testing.T) []byte { return eachTheirOwn(t, walledSeatsRaw(t)) }, sessionpb.PartySharing_PARTY_SHARING_OWN},
+		"view":     {func(t *testing.T) []byte { return markedView(t, walledSeatsRaw(t)) }, sessionpb.PartySharing_PARTY_SHARING_VIEW},
+		"unmarked": {walledSeatsRaw, sessionpb.PartySharing_PARTY_SHARING_VIEW},
 	} {
 		t.Run(name, func(t *testing.T) {
 			h := newAcceptanceHarness(t)
@@ -77,12 +78,22 @@ func TestAcceptance_StatusReadsThePartySharing(t *testing.T) {
 			require.NoError(t, err)
 			dungeon, err := sessionworld.Compile(c.source(t))
 			require.NoError(t, err)
-			h.launch(t, "status-run", dungeon.Spec, seatAt("alice", 6, 15))
+			h.launchAtStart(t, "status-run", dungeon.Spec, "alice")
 			resp, err := h.handler.GetStatus(ctx, &sessionpb.GetStatusRequest{Session: "status-run"})
 			require.NoError(t, err)
 			require.Equal(t, c.want, resp.GetPartySharing())
 		})
 	}
+}
+
+// walledSeatsRaw is the smallest site in testdata (one room, one wall): the
+// sharing dial is read off the run, so it needs no more than a launch.
+func walledSeatsRaw(t *testing.T) []byte {
+	t.Helper()
+	raw, err := os.ReadFile("testdata/walled_seats.yaml") //nolint:gosec // repository fixture
+	require.NoError(t, err)
+
+	return raw
 }
 
 // markedView is source marked `party: { sharing: view }`.
