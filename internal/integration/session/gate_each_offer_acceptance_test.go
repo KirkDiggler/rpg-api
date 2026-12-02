@@ -61,7 +61,6 @@ func TestAcceptance_AMemberHoldingTwoDiceIsAskedAboutEachInTurn(t *testing.T) {
 	// -- She holds the first. It is a new question that opens, not the end. --
 	var answered *sessionpb.ReactResponse
 	acts := watchActs(aliceCtx, t, h, run, "alice", func() {
-		var err error
 		answered, err = h.handler.React(aliceCtx, &sessionpb.ReactRequest{
 			Session: run, Member: "alice", DeclarationId: first.GetId(),
 			Choice: sessionpb.ReactChoice_REACT_CHOICE_HOLD,
