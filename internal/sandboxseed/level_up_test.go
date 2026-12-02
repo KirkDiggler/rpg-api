@@ -68,7 +68,7 @@ type notFoundError struct{ id string }
 
 func (e *notFoundError) Error() string { return "character " + e.id + " not found" }
 
-// seedListResponses is the list traffic the five fixtures generate, in order.
+// seedListResponses is the list traffic the six fixtures generate, in order.
 // Each identity lists once to find what to delete and once to find what it just
 // created; the sandbox fighter lists a third time to confirm its equip.
 func seedListResponses() []*dnd5ev1alpha1.ListCharactersResponse {
@@ -81,6 +81,7 @@ func seedListResponses() []*dnd5ev1alpha1.ListCharactersResponse {
 		{}, named("new-fighter", fighterName), named("new-fighter", fighterName),
 		{}, named("new-barbarian", barbarianName), named("new-barbarian", barbarianName),
 		{}, named("new-bard", bardName),
+		{}, named("new-cleric", clericName),
 		{}, named("level-up-fighter-id", levelUpFighterName),
 		{}, named("level-up-bard-id", levelUpBardName),
 	}
@@ -143,7 +144,7 @@ func TestSeed_LevelUpFixturesUseTheirOwnIdentities(t *testing.T) {
 
 	require.Contains(t, client.authHeaders, "Dev "+levelUpFighterIdentity)
 	require.Contains(t, client.authHeaders, "Dev "+levelUpBardIdentity)
-	require.Equal(t, 5, client.createDrafts, "three sandbox fixtures plus two level-up fixtures")
+	require.Equal(t, 6, client.createDrafts, "four sandbox fixtures plus two level-up fixtures")
 
 	updatedIDs := []string{
 		store.updates[0].Character.Data.ID,
