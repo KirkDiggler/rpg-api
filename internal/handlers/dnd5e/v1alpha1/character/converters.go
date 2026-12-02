@@ -1359,14 +1359,7 @@ func ConvertCharacterDataToProto(in *CharacterProtoInput) (*dnd5ev1alpha1.Charac
 	}
 
 	// Convert inventory
-	char.Inventory = make([]*dnd5ev1alpha1.InventoryItem, 0, len(data.Inventory))
-	for _, item := range data.Inventory {
-		char.Inventory = append(char.Inventory, &dnd5ev1alpha1.InventoryItem{
-			ItemId:   item.ID,
-			Quantity: int32(item.Quantity),
-			// TODO: Add equipment data when available
-		})
-	}
+	char.Inventory = convertInventoryToProto(data.Inventory)
 
 	// The known spells, as the canonical refs the sheet already stores
 	// (character.Data.KnownCantrips is written by the choice pipeline as
@@ -3680,4 +3673,29 @@ func subclassChoicesToProto(class classes.Class, level int, subclass classes.Sub
 		}
 	}
 	return result
+}
+
+// convertInventoryToProto says each row of a sheet's ONE inventory list in the
+// v1alpha1 message (rpg-project#1448). A rulebook row is its id and count. An
+// authored row has no rulebook id and no count: it is one thing, so it is sent
+// with its own id, a quantity of one and its name as custom_name -- never as an
+// item with an empty id and a count of zero. The message cannot say the rest of
+// it (its slots, counts, stat line); the v2 list does.
+func convertInventoryToProto(rows []toolkitchar.InventoryItemData) []*dnd5ev1alpha1.InventoryItem {
+	items := make([]*dnd5ev1alpha1.InventoryItem, 0, len(rows))
+	for _, row := range rows {
+		if row.Authored != nil {
+			items = append(items, &dnd5ev1alpha1.InventoryItem{
+				ItemId:     row.Authored.ID,
+				Quantity:   1,
+				CustomName: row.Authored.Description.Name,
+			})
+			continue
+		}
+		items = append(items, &dnd5ev1alpha1.InventoryItem{
+			ItemId:   row.ID,
+			Quantity: int32(row.Quantity),
+		})
+	}
+	return items
 }

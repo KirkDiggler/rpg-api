@@ -1034,13 +1034,7 @@ func (h *Handler) GetCharacterInventory(
 
 	// Convert character inventory from character data
 	charData := charResult.Character.Data
-	inventory := make([]*dnd5ev1alpha1.InventoryItem, 0, len(charData.Inventory))
-	for _, item := range charData.Inventory {
-		inventory = append(inventory, &dnd5ev1alpha1.InventoryItem{
-			ItemId:   item.ID,
-			Quantity: int32(item.Quantity),
-		})
-	}
+	inventory := convertInventoryToProto(charData.Inventory)
 
 	return &dnd5ev1alpha1.GetCharacterInventoryResponse{
 		EquipmentSlots:     convertEquipmentSlotsToProto(charData.EquipmentSlots),
