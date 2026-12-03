@@ -10,6 +10,7 @@ Slice [rpg-project#1498](https://github.com/KirkDiggler/rpg-project/issues/1498)
 ## Decided
 
 - The keyed-lock helpers take the site and the run as fields so one scene can launch a second run on the same site; the two edited tests change only how the key arrives — [facts comment](https://github.com/KirkDiggler/rpg-project/issues/1498#issuecomment-7370487306).
+- Both members leave the first run by Exit, which does not end it (the guards stay, so it stays open), and the second run is launched on the same site with the same characters through the harness's launch, as every scene's setup does; the ruling is proven because a new run is a new encounter with a new record of who holds what — [Amendment 1](https://github.com/KirkDiggler/rpg-project/issues/1498#issuecomment-7371215431).
 - "In the new run the key lies on the floor again" is shown by bob picking it up there while alice, who sees him do it, holds nothing; the atlas read does not list the key before it is held, so it is not the witness — [facts comment](https://github.com/KirkDiggler/rpg-project/issues/1498#issuecomment-7370487306).
 - A hold of a key a guard holds comes out as `FailedPrecondition` ("prop is already held") through the existing mapping, so no error mapping is added — [facts comment](https://github.com/KirkDiggler/rpg-project/issues/1498#issuecomment-7370487306).
 

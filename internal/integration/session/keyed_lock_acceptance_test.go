@@ -288,15 +288,21 @@ func TestAcceptance_OnlyTheHolderOfTheKeyOpensTheGate(t *testing.T) {
 
 // TestAcceptance_AKeyIsNotCarriedIntoANewRun is the operator's ruling: "restarting
 // the encounter means you do not have the key anymore". Alice picks the key up and
-// is given a cloak by a line; both leave; a new run starts on the same site with
-// the same characters. In it the key lies on the floor again, alice holds nothing
-// and the gate refuses her; her stored character has the cloak and no key.
+// is given a cloak by a line. Both members then leave the first run by Exit, the
+// page's door; that does not end it (the site's guards stay, so it stays open).
+// A new run is launched on the same site with the same characters, through the
+// harness's launch (the session manager's Launch, which the lobby's start calls
+// too), as every scene's setup in this package does. In the new run the key lies
+// on the floor again, alice holds nothing and the gate refuses her; her stored
+// character has the cloak and no key. What the test proves is that a new run is a
+// new encounter with a new record of who holds what.
 func TestAcceptance_AKeyIsNotCarriedIntoANewRun(t *testing.T) {
 	s := newKeyedScene(t)
 	s.holdKey("alice")
 	_, err := speakAsOffered(s.ctx("alice"), t, s.h, s.run, "alice", "guard-1", "give-cloak")
 	require.NoError(t, err, "a line gives alice the cloak")
 
+	// Both leave the first run, which stays open with its guards.
 	for _, member := range []string{"alice", "bob"} {
 		_, err = s.h.handler.Exit(s.ctx(member), &sessionpb.ExitRequest{Session: s.run, Member: member})
 		require.NoError(t, err, "%s leaves", member)
