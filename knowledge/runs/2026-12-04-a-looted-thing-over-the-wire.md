@@ -9,7 +9,7 @@ Slice [rpg-project#1519](https://github.com/KirkDiggler/rpg-project/issues/1519)
 
 ## Decided
 
-- The felling is the Attack RPC on a decided critical hit with the lieutenant at one hit point (fixture state, as the session's own test does), then the Loot RPC; the whole test takes 0.06 s — [facts comment](https://github.com/KirkDiggler/rpg-project/issues/1519#issuecomment-7389649681).
+- The felling is the Attack RPC on a decided critical hit (the harness's high faces) against the lieutenant as the site authors him (2d8, 9 hit points), then the Loot RPC; nothing is written to a stored value (Amendment 1), and without the decided dice the loot is refused as "member is not down"; the whole test takes 0.06 s — [facts comment](https://github.com/KirkDiggler/rpg-project/issues/1519#issuecomment-7389649681).
 - Test 2 (the looter opens the key's lock) is left out: the site has no locked door and adding one would be authoring a door — [facts comment](https://github.com/KirkDiggler/rpg-project/issues/1519#issuecomment-7389649681).
 
 ## Found

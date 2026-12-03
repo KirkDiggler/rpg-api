@@ -4,7 +4,6 @@ import (
 	"context"
 	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -14,7 +13,6 @@ import (
 	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
 	"github.com/KirkDiggler/rpg-api/internal/auth"
 	"github.com/KirkDiggler/rpg-api/internal/entities"
-	sessionorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/session"
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 	"github.com/KirkDiggler/rpg-api/internal/sessionworld"
 )
@@ -47,9 +45,11 @@ func holdsTheKey() []string {
 }
 
 // newLootScene launches the site (with the pairs applied) and fells the
-// lieutenant: his hit points are set to one (fixture state standing in for a
-// fight the scene is not about, as the holdings scenes do), then alice's Attack
-// lands as a decided critical hit.
+// lieutenant through the Attack RPC. Nothing is written to a stored value and
+// the site's lieutenant is as authored (2d8, 9 hit points): the dice are the
+// test's to decide, and alice's one blow is rolled on the harness's high faces,
+// a decided critical hit that fells him (with the dice not decided the loot is
+// refused, "member is not down").
 func newLootScene(t *testing.T, pairs ...string) *lootScene {
 	t.Helper()
 	high := &atomic.Bool{}
@@ -66,19 +66,6 @@ func newLootScene(t *testing.T, pairs ...string) *lootScene {
 		Session: lootRun, Dungeon: dungeon.Spec, DungeonKey: lootSite, Party: []string{"alice", "bob"},
 	})
 	require.NoError(t, err)
-
-	sessions := sessionorch.NewSessionRepository(h.redis, time.Hour)
-	stored, err := sessions.GetSession(context.Background(), lootRun)
-	require.NoError(t, err)
-	var felled bool
-	for i := range stored.NPCs {
-		if stored.NPCs[i].ID == "guard" {
-			stored.NPCs[i].HitPoints = 1
-			felled = true
-		}
-	}
-	require.True(t, felled, "the site's lieutenant is in the run")
-	require.NoError(t, sessions.SaveSession(context.Background(), stored))
 
 	s := &lootScene{t: t, h: h}
 	ctx := auth.WithPlayerID(context.Background(), givenAlice)
