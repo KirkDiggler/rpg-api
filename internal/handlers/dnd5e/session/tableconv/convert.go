@@ -38,6 +38,15 @@ func GameTableToProto(v tableplay.View) *storypb.GameTable {
 			SittingOut:  seat.SittingOut,
 		})
 	}
+	if v.Last != nil {
+		out.LastHand = handResultToProto(*v.Last)
+	}
+	if v.Past != nil {
+		out.PastHands = make([]*storypb.TableHandResult, 0, len(v.Past))
+		for _, past := range v.Past {
+			out.PastHands = append(out.PastHands, handResultToProto(past))
+		}
+	}
 	if v.Hand == nil {
 		return out
 	}
@@ -55,6 +64,36 @@ func GameTableToProto(v tableplay.View) *storypb.GameTable {
 		})
 	}
 	out.Hand = hand
+	return out
+}
+
+// handResultToProto spells one settled hand, field for field, as the toolkit
+// recorded it. A nil slice stays nil; nothing is computed.
+func handResultToProto(r tableplay.HandResult) *storypb.TableHandResult {
+	out := &storypb.TableHandResult{
+		HandNumber:      i32(r.Hand),
+		PotCopper:       i32(r.Pot),
+		WinnerMemberIds: r.Winners,
+		CarryCopper:     i32(r.Carry),
+		Voided:          r.Voided,
+	}
+	if r.Seats != nil {
+		out.Seats = make([]*storypb.TableResultSeat, 0, len(r.Seats))
+	}
+	for _, seat := range r.Seats {
+		out.Seats = append(out.Seats, &storypb.TableResultSeat{
+			MemberId: seat.Member,
+			Kept:     i32s(seat.Kept),
+			Done:     seat.Done,
+			Total:    i32(seat.Total),
+		})
+	}
+	if r.Paid != nil {
+		out.Paid = make([]*storypb.TablePayment, 0, len(r.Paid))
+	}
+	for _, pay := range r.Paid {
+		out.Paid = append(out.Paid, &storypb.TablePayment{MemberId: pay.Member, AmountCopper: i32(pay.Amount)})
+	}
 	return out
 }
 
