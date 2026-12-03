@@ -43,14 +43,20 @@ func (h *Handler) Unlock(ctx context.Context, req *sessionpb.UnlockRequest) (*se
 		return nil, doorRefusalError(out.Refused)
 	}
 
-	return &sessionpb.UnlockResponse{
+	resp := &sessionpb.UnlockResponse{
 		Beaten: out.Beaten,
 		Total:  int32(out.Total),
 		Dc:     int32(out.DC),
 		Door:   doorToProto(out.Door),
 		Paused: out.Paused,
 		Roll:   unlockRollToProto(out.Roll),
-	}, nil
+	}
+	// A door a key opened (rpg-project#1448): the answer says which key, and
+	// carries no roll (total and dc stay zero, as the session leaves them).
+	if out.Key != nil {
+		resp.Key = &sessionpb.UnlockKey{Item: out.Key.Item, Name: out.Key.Name}
+	}
+	return resp, nil
 }
 
 // unlockRollToProto mirrors UnlockOutput.Roll's own presence law: a *int,

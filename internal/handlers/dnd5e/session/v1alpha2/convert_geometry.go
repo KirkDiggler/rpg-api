@@ -170,7 +170,7 @@ func revealedDoorsToProto(ds []sdk.RevealedDoor) []*sessionpb.RevealedDoor {
 		return &sessionpb.RevealedDoor{
 			Door: d.Door, State: d.State, Doorways: doorwaysToProto(d.Doorways),
 			Approaches: mapSlice(d.Approaches, func(a sdk.DoorApproach) *sessionpb.DoorApproach {
-				return &sessionpb.DoorApproach{Ability: a.Ability, Tool: a.Tool, Dc: int32(a.DC)} //nolint:gosec // an authored DC fits int32
+				return &sessionpb.DoorApproach{Ability: a.Ability, Tool: a.Tool, Dc: int32(a.DC), Key: a.Key} //nolint:gosec // an authored DC fits int32
 			}),
 		}
 	})

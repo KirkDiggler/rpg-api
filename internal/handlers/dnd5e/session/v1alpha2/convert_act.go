@@ -855,7 +855,7 @@ func dropToProto(b sdk.DropAct) (*sessionpb.DropAct, error) {
 
 func doorToProto(b sdk.DoorAct) (*sessionpb.DoorAct, error) {
 	var p parties
-	out := &sessionpb.DoorAct{By: p.one(b.By), Door: b.Door, State: b.State, Roll: p.roll(b.Roll)}
+	out := &sessionpb.DoorAct{By: p.one(b.By), Door: b.Door, State: b.State, Roll: p.roll(b.Roll), Key: b.Key}
 	return out, p.err
 }
 

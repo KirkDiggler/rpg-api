@@ -1872,9 +1872,11 @@ func doorStateToProto(s string) sessionpb.DoorState {
 // doorApproachToProto mirrors one accepted route through a lock (the
 // multi-approach ruling, rpg-project#350): an ability/skill ref, an optional
 // tool, and this route's own DC -- forcing a door and picking its lock need
-// not cost the same, so the DC lives per approach, not per lock.
+// not cost the same, so the DC lives per approach, not per lock. A key way is
+// the item that opens the lock (rpg-project#1448): it names the key and has no
+// ability and no DC.
 func doorApproachToProto(a sdk.DoorApproach) *sessionpb.CheckApproach {
-	return &sessionpb.CheckApproach{Ability: a.Ability, Tool: a.Tool, Dc: int32(a.DC)}
+	return &sessionpb.CheckApproach{Ability: a.Ability, Tool: a.Tool, Dc: int32(a.DC), Key: a.Key}
 }
 
 func doorApproachesToProto(as []sdk.DoorApproach) []*sessionpb.CheckApproach {
