@@ -22,6 +22,19 @@ templates:
       - perception
     actions:
       - dnd5e:weapons:spear
+  gambler:
+    base: dnd5e:monsters:human
+    name: Off-duty gambler
+    hitDice: 2d8
+    armor: dnd5e:armor:chain-shirt
+    abilities:
+      str: 13
+      con: 12
+      wis: 11
+    skills:
+      - perception
+    actions:
+      - dnd5e:weapons:spear
 factions:
   - id: gate-watch
     mind: gate-guard-1
@@ -5040,25 +5053,25 @@ room:
             q: -30
             r: 57
       - id: off-duty-gambler-1
-        ref: dnd5e:monsters:guard
+        ref: dnd5e:monsters:gambler
         startingCell:
           location:
             q: -58
             r: -34
       - id: off-duty-gambler-2
-        ref: dnd5e:monsters:guard
+        ref: dnd5e:monsters:gambler
         startingCell:
           location:
             q: -49
             r: -34
       - id: off-duty-gambler-3
-        ref: dnd5e:monsters:guard
+        ref: dnd5e:monsters:gambler
         startingCell:
           location:
             q: -61
             r: -28
       - id: off-duty-gambler-4
-        ref: dnd5e:monsters:guard
+        ref: dnd5e:monsters:gambler
         startingCell:
           location:
             q: -52
