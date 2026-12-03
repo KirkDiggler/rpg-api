@@ -111,3 +111,87 @@ func TestGameTableToProto_BetweenHandsThereIsNoHand(t *testing.T) {
 	require.Len(t, got.GetSeats(), 3)
 	require.True(t, got.GetSeats()[2].GetSittingOut())
 }
+
+// tiedResult is a settled three-way tie of 63 copper with one copper carried.
+func tiedResult() tableplay.HandResult {
+	return tableplay.HandResult{
+		Hand: 3,
+		Pot:  63,
+		Seats: []tableplay.ResultSeat{
+			{Member: "off-duty-gambler-1", Kept: []int{1, 1, 1, 1, 1}, Done: true, Total: 5},
+			{Member: "char-alice", Kept: []int{3, 3}, Done: true, Total: 5},
+			{Member: "off-duty-gambler-2", Kept: []int{2}, Done: true, Total: 5},
+		},
+		Winners: []string{"off-duty-gambler-1", "char-alice", "off-duty-gambler-2"},
+		Paid: []tableplay.Payment{
+			{Member: "off-duty-gambler-1", Amount: 21},
+			{Member: "char-alice", Amount: 21},
+			{Member: "off-duty-gambler-2", Amount: 21},
+		},
+		Carry: 0,
+	}
+}
+
+func TestGameTableToProto_ATableAfterASettleCarriesItsResult(t *testing.T) {
+	view := midTurn()
+	view.Hand = nil
+	last := tiedResult()
+	last.Pot, last.Carry = 64, 1
+	last.Paid[0].Amount, last.Paid[1].Amount, last.Paid[2].Amount = 21, 21, 21
+	view.Last = &last
+	view.Past = []tableplay.HandResult{last, tiedResult()}
+
+	got := GameTableToProto(view)
+
+	require.Nil(t, got.GetHand())
+	res := got.GetLastHand()
+	require.NotNil(t, res)
+	require.Equal(t, int32(3), res.GetHandNumber())
+	require.Equal(t, int32(64), res.GetPotCopper())
+	require.Equal(t, int32(1), res.GetCarryCopper())
+	require.False(t, res.GetVoided())
+	require.Equal(t, []string{"off-duty-gambler-1", "char-alice", "off-duty-gambler-2"}, res.GetWinnerMemberIds())
+	require.Len(t, res.GetSeats(), 3)
+	require.Equal(t, "char-alice", res.GetSeats()[1].GetMemberId())
+	require.Equal(t, []int32{3, 3}, res.GetSeats()[1].GetKept())
+	require.True(t, res.GetSeats()[1].GetDone())
+	require.Equal(t, int32(5), res.GetSeats()[1].GetTotal())
+	require.Len(t, res.GetPaid(), 3)
+	require.Equal(t, "off-duty-gambler-2", res.GetPaid()[2].GetMemberId())
+	require.Equal(t, int32(21), res.GetPaid()[2].GetAmountCopper())
+
+	require.Len(t, got.GetPastHands(), 2)
+	require.Equal(t, int32(64), got.GetPastHands()[0].GetPotCopper(), "newest first, as the toolkit gave them")
+	require.Equal(t, int32(63), got.GetPastHands()[1].GetPotCopper())
+}
+
+func TestGameTableToProto_ARecordedStepCarriesNoPastHands(t *testing.T) {
+	view := midTurn()
+	view.Hand = nil
+	last := tiedResult()
+	view.Last = &last
+	view.Past = nil
+
+	got := GameTableToProto(view)
+
+	require.NotNil(t, got.GetLastHand())
+	require.Empty(t, got.GetPastHands())
+
+	view.Last = nil
+	require.Nil(t, GameTableToProto(view).GetLastHand(), "no result once the next hand is dealt")
+}
+
+func TestGameTableToProto_AVoidedHand(t *testing.T) {
+	view := midTurn()
+	view.Hand = nil
+	view.Last = &tableplay.HandResult{Hand: 4, Pot: 40, Carry: 40, Voided: true}
+
+	res := GameTableToProto(view).GetLastHand()
+
+	require.True(t, res.GetVoided())
+	require.Equal(t, int32(40), res.GetPotCopper())
+	require.Equal(t, int32(40), res.GetCarryCopper())
+	require.Empty(t, res.GetSeats())
+	require.Empty(t, res.GetWinnerMemberIds())
+	require.Empty(t, res.GetPaid())
+}

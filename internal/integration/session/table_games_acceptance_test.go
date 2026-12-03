@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/currency"
 
@@ -113,6 +115,7 @@ func TestAcceptance_AHandAtTheTableIsPlayedThrough(t *testing.T) {
 	require.Len(t, table.GetSeats(), 3)
 	require.Equal(t, "alice", table.GetSeats()[2].GetMemberId())
 	require.False(t, table.GetSeats()[2].GetGuard())
+	require.Zero(t, table.GetSeats()[2].GetPurseCopper(), "a player's purse is her wallet, never a seat purse on the wire")
 
 	// Deal: three stakes in the pot, the guards have played, alice is up.
 	table = tableMove(ctx, t, h, run, &sessionpb.TableMoveRequest{Move: &sessionpb.TableMoveRequest_Deal{Deal: &sessionpb.TableDeal{}}})
@@ -137,6 +140,35 @@ func TestAcceptance_AHandAtTheTableIsPlayedThrough(t *testing.T) {
 	require.Equal(t, int32(tablePurseCopp), table.GetSeats()[1].GetPurseCopper())
 	require.Equal(t, 100, storedSheetOf(t, h.charRepo, "alice").Wallet.Copper, "a three-way tie pays her stake back")
 
+	// The settled hand stays on the table: its result, as the toolkit spelled it.
+	last := table.GetLastHand()
+	require.NotNil(t, last, "the table keeps the settled hand's result")
+	require.Equal(t, int32(1), last.GetHandNumber())
+	require.Equal(t, int32(60), last.GetPotCopper())
+	require.Equal(t, int32(0), last.GetCarryCopper())
+	require.False(t, last.GetVoided())
+	require.Equal(t, []string{tableGambler1, tableGambler2, "alice"}, last.GetWinnerMemberIds(), "three tied winners, in play order")
+	require.Len(t, last.GetPaid(), 3)
+	for i, want := range []string{tableGambler1, tableGambler2, "alice"} {
+		require.Equal(t, want, last.GetPaid()[i].GetMemberId())
+		require.Equal(t, int32(tableStakeCopp), last.GetPaid()[i].GetAmountCopper())
+	}
+	require.Len(t, last.GetSeats(), 3)
+	aliceShown := last.GetSeats()[2]
+	require.Equal(t, "alice", aliceShown.GetMemberId())
+	require.Equal(t, []int32{6, 6, 6, 6, 6}, aliceShown.GetKept())
+	require.True(t, aliceShown.GetDone())
+	require.Equal(t, int32(30), aliceShown.GetTotal(), "the server's number: five sixes score thirty")
+	require.Len(t, table.GetPastHands(), 1, "the move's response is a read: it carries the sitting's hands")
+
+	// A second read: the same result, and the sitting keeps the hand.
+	again, err := h.handler.ListTables(ctx, &sessionpb.ListTablesRequest{Session: run, Member: "alice"})
+	require.NoError(t, err)
+	require.Len(t, again.GetTables(), 1)
+	require.Equal(t, last.String(), again.GetTables()[0].GetLastHand().String())
+	require.Len(t, again.GetTables()[0].GetPastHands(), 1)
+	require.Equal(t, last.String(), again.GetTables()[0].GetPastHands()[0].String())
+
 	// The story: every step the table took, as its own act.
 	story := storyOf(ctx, t, h.story, run, "alice")
 	requireNothingRefused(t, story, "alice")
@@ -160,6 +192,13 @@ func TestAcceptance_AHandAtTheTableIsPlayedThrough(t *testing.T) {
 		}
 		if step.GetKind() == storypb.TableStepKind_TABLE_STEP_KIND_PAID {
 			paid = append(paid, step)
+		}
+		require.Empty(t, step.GetTable().GetPastHands(), "step %s carries the last result only", step.GetKind())
+		switch step.GetKind() {
+		case storypb.TableStepKind_TABLE_STEP_KIND_PAID, storypb.TableStepKind_TABLE_STEP_KIND_SETTLED, storypb.TableStepKind_TABLE_STEP_KIND_BUTTON:
+			require.NotNil(t, step.GetTable().GetLastHand(), "step %s closes the hand and shows its result", step.GetKind())
+		case storypb.TableStepKind_TABLE_STEP_KIND_DEALT:
+			require.Nil(t, step.GetTable().GetLastHand(), "a dealt hand has no result on the table")
 		}
 	}
 	require.Equal(t, []storypb.TableStepKind{
@@ -209,4 +248,31 @@ func TestAcceptance_TheKeepsMessHallHasATable(t *testing.T) {
 		require.True(t, seat.GetGuard())
 		require.Equal(t, int32(tablePurseCopp), seat.GetPurseCopper())
 	}
+}
+
+// TestAcceptance_AListTablesByACharacterNotInTheRunIsRefused: the caller owns
+// the character, but it never joined this run, so the run's view refuses the
+// read and no table is shown (rpg-project#1505).
+func TestAcceptance_AListTablesByACharacterNotInTheRunIsRefused(t *testing.T) {
+	const run = "table-run-outsider"
+	ctx := auth.WithPlayerID(context.Background(), "player-alice")
+	h := newAcceptanceHarness(t)
+	gamblerWithCoins(ctx, t, h)
+	outsider := armedFighter("outsider", "player-alice")
+	_, err := h.charRepo.Create(ctx, characterrepo.CreateInput{Character: &entities.Character{Data: outsider}})
+	require.NoError(t, err)
+
+	raw, err := os.ReadFile(tableWalkFile)
+	require.NoError(t, err)
+	dungeon, err := sessionworld.Compile(raw)
+	require.NoError(t, err)
+	h.launchAtStart(t, run, dungeon.Spec, "alice")
+
+	resp, err := h.handler.ListTables(ctx, &sessionpb.ListTablesRequest{Session: run, Member: "outsider"})
+	require.Error(t, err)
+	require.Nil(t, resp)
+	st, ok := status.FromError(err)
+	require.True(t, ok)
+	t.Logf("refused as %s: %s", st.Code(), st.Message())
+	require.Equal(t, codes.NotFound, st.Code(), "a member outside the run is no such member")
 }

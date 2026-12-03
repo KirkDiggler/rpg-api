@@ -2,6 +2,7 @@ package sessionv1alpha1
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -26,6 +27,22 @@ func TestListTables_ForeignMember_IsRefusedBeforeTheSDK(t *testing.T) {
 	ctx := auth.WithPlayerID(context.Background(), "alice")
 	_, err := h.ListTables(ctx, &sessionpb.ListTablesRequest{Session: tableSession, Member: "char-bob"})
 	requireCode(t, err, codes.PermissionDenied)
+}
+
+// TestListTables_ACharacterNotInTheRunIsRefused: the caller owns the
+// character, but the run's view says it is no member; the read answers
+// NOT_FOUND and shows no table (rpg-project#1505).
+func TestListTables_ACharacterNotInTheRunIsRefused(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	mgr := sessionv1alpha1mock.NewMockManager(ctrl)
+	mgr.EXPECT().Tables(gomock.Any(), &sdk.TablesInput{Session: tableSession, Member: "char-outsider"}).
+		Return(nil, fmt.Errorf("tables: %w", sdk.ErrNoMember))
+
+	h := &Handler{manager: mgr, characters: ownedCharacterRepo(ctrl, "char-outsider", "alice")}
+	ctx := auth.WithPlayerID(context.Background(), "alice")
+	resp, err := h.ListTables(ctx, &sessionpb.ListTablesRequest{Session: tableSession, Member: "char-outsider"})
+	requireCode(t, err, codes.NotFound)
+	require.Nil(t, resp)
 }
 
 func TestListTables_EveryTableInOrder(t *testing.T) {
