@@ -59,6 +59,8 @@ type Manager interface {
 	Trade(ctx context.Context, in *sdk.TradeInput) (*sdk.TradeOutput, error)
 	Unpack(ctx context.Context, in *sdk.UnpackInput) (*sdk.UnpackOutput, error)
 	Rest(ctx context.Context, in *sdk.RestInput) (*sdk.RestOutput, error)
+	TableMove(ctx context.Context, in *sdk.TableMoveInput) (*sdk.TableMoveOutput, error)
+	Tables(ctx context.Context, in *sdk.TablesInput) (*sdk.TablesOutput, error)
 }
 
 //go:generate mockgen -destination=mock/mock_preferences.go -package=sessionv1alpha1mock github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/session/v1alpha1 Preferences
