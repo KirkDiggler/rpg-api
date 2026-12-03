@@ -25,11 +25,40 @@ templates:
 factions:
   - id: gate-watch
     mind: gate-guard-1
+  - id: off-duty
 dispositions:
   - between:
       - gate-watch
       - party
     stance: neutral
+  - between:
+      - off-duty
+      - party
+    stance: neutral
+games:
+  ladys-favor:
+    name: Lady's Favor
+    dice: 5
+    sides: 6
+    keepAtLeast: 1
+    faceScores: [1, 2, 0, 4, 5, 6]
+    wins: low
+    slots: [Wish, Wager, Leap, Favor, Fortune]
+gameTables:
+  - id: mess-hall-table
+    name: The mess hall table
+    game: ladys-favor
+    pay: pot
+    stake: "2 sp"
+    seats:
+      - npc: off-duty-gambler-1
+        purse: "3 gp"
+      - npc: off-duty-gambler-2
+        purse: "3 gp"
+      - npc: off-duty-gambler-3
+        purse: "3 gp"
+      - npc: off-duty-gambler-4
+        purse: "3 gp"
 room:
   version: 3
   id: keep-near-limit-v5
@@ -5010,6 +5039,30 @@ room:
           location:
             q: -30
             r: 57
+      - id: off-duty-gambler-1
+        ref: dnd5e:monsters:guard
+        startingCell:
+          location:
+            q: -58
+            r: -34
+      - id: off-duty-gambler-2
+        ref: dnd5e:monsters:guard
+        startingCell:
+          location:
+            q: -49
+            r: -34
+      - id: off-duty-gambler-3
+        ref: dnd5e:monsters:guard
+        startingCell:
+          location:
+            q: -61
+            r: -28
+      - id: off-duty-gambler-4
+        ref: dnd5e:monsters:guard
+        startingCell:
+          location:
+            q: -52
+            r: -28
     partyStart:
       q: -34
       r: 63
@@ -5057,6 +5110,14 @@ room:
         behaviors:
           - id: policy
             use: gate-lt-policy
+      off-duty-gambler-1:
+        faction: off-duty
+      off-duty-gambler-2:
+        faction: off-duty
+      off-duty-gambler-3:
+        faction: off-duty
+      off-duty-gambler-4:
+        faction: off-duty
     doorBindings:
       connection-01-door: {}
       connection-06-door: {}
