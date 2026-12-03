@@ -64,6 +64,9 @@ func sentinelCases() []sentinelCase {
 		// refusal about a prop the member cannot see, so this is one row
 		// for one sentinel exactly as ErrBadAttack below is.
 		{"ErrNoProp", sdk.ErrNoProp, codes.NotFound},
+		// A game table the run does not have, an empty id too
+		// (rpg-project#1458).
+		{"ErrNoTable", sdk.ErrNoTable, codes.NotFound},
 		{"ErrNoCharacter", sdk.ErrNoCharacter, codes.NotFound},
 		{"ErrNoMember", sdk.ErrNoMember, codes.NotFound},
 		{"ErrNoSeat", sdk.ErrNoSeat, codes.NotFound},
@@ -114,6 +117,8 @@ func sentinelCases() []sentinelCase {
 		// reach that fell short -- ErrOutOfRange keeps FAILED_PRECONDITION.
 		{"ErrBadReach", sdk.ErrBadReach, codes.InvalidArgument},
 		{"ErrBadRecordID", sdk.ErrBadRecordID, codes.InvalidArgument},
+		// A move at a game table the request built wrong (rpg-project#1458).
+		{"ErrBadTableMove", sdk.ErrBadTableMove, codes.InvalidArgument},
 		{"ErrBadEquip", sdk.ErrBadEquip, codes.InvalidArgument},
 		{"ErrBadRest", sdk.ErrBadRest, codes.InvalidArgument},
 		{"ErrDuplicateMember", sdk.ErrDuplicateMember, codes.InvalidArgument},
@@ -192,6 +197,17 @@ func sentinelCases() []sentinelCase {
 		// well-formed-call-the-world-refuses family as the sentinels above.
 		{"ErrWrongPrice", sdk.ErrWrongPrice, codes.FailedPrecondition},
 		{"ErrInsufficientFunds", sdk.ErrInsufficientFunds, codes.FailedPrecondition},
+		// The game table's present state refusing a well-formed move
+		// (rpg-project#1458): a seat already taken or not taken, a full
+		// table, a hand open or not open, too few seats to deal, a stake
+		// the seat cannot cover.
+		{"ErrAlreadyAtTable", sdk.ErrAlreadyAtTable, codes.FailedPrecondition},
+		{"ErrNotAtTable", sdk.ErrNotAtTable, codes.FailedPrecondition},
+		{"ErrTableFull", sdk.ErrTableFull, codes.FailedPrecondition},
+		{"ErrHandOpen", sdk.ErrHandOpen, codes.FailedPrecondition},
+		{"ErrNoHand", sdk.ErrNoHand, codes.FailedPrecondition},
+		{"ErrNotEnoughSeats", sdk.ErrNotEnoughSeats, codes.FailedPrecondition},
+		{"ErrCannotCover", sdk.ErrCannotCover, codes.FailedPrecondition},
 		{"ErrNotInInventory", sdk.ErrNotInInventory, codes.FailedPrecondition},
 		// ErrNotAPack (Unpack, rpg-toolkit#1544): a real, resolvable item
 		// that simply isn't a Pack. Same shape as ErrNotAVendor above.
