@@ -606,13 +606,24 @@ func StatusErrorFor(err error, viewer string) error {
 		//
 		//   ErrCannotCover -- the seat's coins do not cover the stake. The
 		//   shape of ErrInsufficientFunds.
+		//
+		//   ErrNoCup, ErrBeatNotPassed, ErrNotShown -- the roll under the
+		//   cup (rpg-project#1523): a show with nothing under the cup, a
+		//   show before the game's beat has passed, a roll or a keep while
+		//   a roll is still under the cup. Each is the table's moment
+		//   refusing a well-formed move, and each becomes legal as the
+		//   table changes (the beat passes, the roll is shown). The
+		//   sentence the session wrote stays.
 		errors.Is(err, sdk.ErrAlreadyAtTable),
 		errors.Is(err, sdk.ErrNotAtTable),
 		errors.Is(err, sdk.ErrTableFull),
 		errors.Is(err, sdk.ErrHandOpen),
 		errors.Is(err, sdk.ErrNoHand),
 		errors.Is(err, sdk.ErrNotEnoughSeats),
-		errors.Is(err, sdk.ErrCannotCover):
+		errors.Is(err, sdk.ErrCannotCover),
+		errors.Is(err, sdk.ErrNoCup),
+		errors.Is(err, sdk.ErrBeatNotPassed),
+		errors.Is(err, sdk.ErrNotShown):
 		return status.Error(codes.FailedPrecondition, err.Error())
 
 	// ErrCannotMove (rpg-project#990) without its detail: the session's

@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -353,6 +354,29 @@ type acceptanceHarness struct {
 	// writes -- a spawned monster's sheet, for one. See
 	// holdings_acceptance_test.go, which explains why one scene needs it.
 	redis *goredis.Client
+
+	// clock is the server's clock the handler stamps every table move with;
+	// a test moves it to place a Show before or after a game's beat.
+	clock *harnessClock
+}
+
+// harnessClock is a settable server clock.
+type harnessClock struct {
+	mu  sync.Mutex
+	now time.Time
+}
+
+func (c *harnessClock) Now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.now
+}
+
+// Advance moves the clock forward.
+func (c *harnessClock) Advance(d time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.now = c.now.Add(d)
 }
 
 func newAcceptanceHarness(t *testing.T) *acceptanceHarness {
@@ -417,12 +441,13 @@ func newAcceptanceHarnessRecording(t *testing.T, roller sdk.Roller, driver sdk.T
 		require.NoError(t, orch.Drain(drain))
 	})
 
+	clock := &harnessClock{now: time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)}
 	h, err := sessionhandler.New(&sessionhandler.HandlerConfig{
-		Manager: orch.Manager, Characters: charRepo, Preferences: orch.Preferences,
+		Manager: orch.Manager, Characters: charRepo, Preferences: orch.Preferences, Now: clock.Now,
 	})
 	require.NoError(t, err)
 
-	return &acceptanceHarness{handler: h, story: newStoryHandler(t, orch, charRepo), charRepo: charRepo, manager: orch, redis: client}
+	return &acceptanceHarness{handler: h, story: newStoryHandler(t, orch, charRepo), charRepo: charRepo, manager: orch, redis: client, clock: clock}
 }
 
 func TestAcceptanceLoop_WalkFightDissolveResync(t *testing.T) {

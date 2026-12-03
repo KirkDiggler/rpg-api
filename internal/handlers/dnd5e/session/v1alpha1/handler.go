@@ -3,6 +3,7 @@ package sessionv1alpha1
 import (
 	"context"
 	"errors"
+	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -93,6 +94,17 @@ type Handler struct {
 	// preferences is the character configuration; nil refuses the
 	// deprecated SetDiscoverySharing as unimplemented.
 	preferences Preferences
+	// now is the server's own clock. nil reads time.Now. It is the only source
+	// of the time a table move is judged by (see TableMove).
+	now func() time.Time
+}
+
+// clock is the server's time: the injected clock, or the wall clock.
+func (h *Handler) clock() time.Time {
+	if h.now != nil {
+		return h.now()
+	}
+	return time.Now()
 }
 
 // HandlerConfig carries what New needs to build a Handler. Every field is
@@ -110,6 +122,9 @@ type HandlerConfig struct {
 	// harness pass the session orchestrator's. Without it the deprecated
 	// SetDiscoverySharing fails closed (Unimplemented).
 	Preferences Preferences
+	// Now is the server's clock for table moves. Optional: nil reads time.Now.
+	// A test sets it to place a Show before or after a game's beat.
+	Now func() time.Time
 }
 
 // New constructs a Handler. Returns an error on any missing dependency.
@@ -131,7 +146,7 @@ func New(cfg *HandlerConfig) (*Handler, error) {
 			return nil, err
 		}
 	}
-	return &Handler{manager: cfg.Manager, characters: cfg.Characters, access: access, preferences: cfg.Preferences}, nil
+	return &Handler{manager: cfg.Manager, characters: cfg.Characters, access: access, preferences: cfg.Preferences, now: cfg.Now}, nil
 }
 
 // authenticatedPlayerID extracts the caller's player ID from ctx, or a

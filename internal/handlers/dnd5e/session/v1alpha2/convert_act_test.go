@@ -1065,3 +1065,50 @@ func (s *ConvertActSuite) TestClockToProto_APlacedFightJoinCarriesNoRoll() {
 	s.Equal(int32(3), j.GetRound())
 	s.Equal(int32(4), j.GetFirstRound())
 }
+
+// tableUnderCup is the table as another seat sees it while alice's roll is
+// under the cup: a cup is down, and no faces.
+func tableUnderCup() tableplay.View {
+	v := tableAfter()
+	v.Game.RollBeatSeconds = 3
+	v.Hand.Seats[1] = tableplay.HandSeatView{Member: "alice", Kept: []int{3, 1, 3}, UnderCup: true, Total: 1}
+	return v
+}
+
+// TestTableStepsOfTheCupConvert: a cupped step carries the cup and no faces,
+// a shown step carries the faces and whether it was slow (rpg-project#1523).
+func (s *ConvertActSuite) TestTableStepsOfTheCupConvert() {
+	for name, c := range map[string]struct {
+		step tableplay.Step
+		want *sessionpb.TableStepAct
+	}{
+		"cupped": {
+			tableplay.Step{Kind: tableplay.StepCupped, Seat: "alice", View: tableUnderCup()},
+			&sessionpb.TableStepAct{
+				Kind: sessionpb.TableStepKind_TABLE_STEP_KIND_CUPPED, SeatMemberId: "alice",
+				Table: tableconv.GameTableToProto(tableUnderCup()),
+			},
+		},
+		"shown, slow": {
+			tableplay.Step{Kind: tableplay.StepShown, Seat: "alice", Faces: []int{6, 5}, Slow: true, View: tableAfter()},
+			&sessionpb.TableStepAct{
+				Kind: sessionpb.TableStepKind_TABLE_STEP_KIND_SHOWN, SeatMemberId: "alice", Faces: []int32{6, 5}, Slow: true,
+				Table: tableconv.GameTableToProto(tableAfter()),
+			},
+		},
+		"shown, in time": {
+			tableplay.Step{Kind: tableplay.StepShown, Seat: "alice", Faces: []int{6, 5}, View: tableAfter()},
+			&sessionpb.TableStepAct{
+				Kind: sessionpb.TableStepKind_TABLE_STEP_KIND_SHOWN, SeatMemberId: "alice", Faces: []int32{6, 5},
+				Table: tableconv.GameTableToProto(tableAfter()),
+			},
+		},
+	} {
+		s.Run(name, func() {
+			got, err := tableStepToProto(sdk.TableStepAct{By: alice, Table: "mess-hall-table", Step: c.step})
+			s.Require().NoError(err)
+			c.want.By, c.want.TableId = aliceP, "mess-hall-table"
+			s.True(proto.Equal(c.want, got), "got %v", got)
+		})
+	}
+}

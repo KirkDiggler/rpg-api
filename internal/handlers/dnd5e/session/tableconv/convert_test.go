@@ -5,6 +5,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
+
 	"github.com/KirkDiggler/rpg-toolkit/play/tablegame"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/tableplay"
 )
@@ -194,4 +196,44 @@ func TestGameTableToProto_AVoidedHand(t *testing.T) {
 	require.Empty(t, res.GetSeats())
 	require.Empty(t, res.GetWinnerMemberIds())
 	require.Empty(t, res.GetPaid())
+}
+
+func TestGameTableToProto_ARollUnderTheCupIsACupAndNoFaces(t *testing.T) {
+	view := midTurn()
+	view.Game.RollBeatSeconds = 3
+	view.Hand.Seats[1].Rolled = nil
+	view.Hand.Seats[1].UnderCup = true
+
+	got := GameTableToProto(view)
+
+	require.Equal(t, int32(3), got.GetGame().GetRollBeatSeconds())
+	alice := handSeat(t, got, "char-alice")
+	require.True(t, alice.GetUnderCup())
+	require.Empty(t, alice.GetRolled())
+	require.False(t, handSeat(t, got, "off-duty-gambler-1").GetUnderCup(), "a seat with no cup shows none")
+}
+
+func TestGameTableToProto_TheRollerSeesHerFacesUnderTheCup(t *testing.T) {
+	view := midTurn()
+	view.Hand.Seats[1].UnderCup = true
+
+	alice := handSeat(t, GameTableToProto(view), "char-alice")
+
+	require.True(t, alice.GetUnderCup())
+	require.Equal(t, []int32{6, 5, 3, 2}, alice.GetRolled())
+}
+
+func TestGameTableToProto_ABeatOfZeroIsZeroOnTheWire(t *testing.T) {
+	require.Zero(t, GameTableToProto(midTurn()).GetGame().GetRollBeatSeconds())
+}
+
+func handSeat(t *testing.T, table *storypb.GameTable, member string) *storypb.TableHandSeat {
+	t.Helper()
+	for _, seat := range table.GetHand().GetSeats() {
+		if seat.GetMemberId() == member {
+			return seat
+		}
+	}
+	require.FailNow(t, "no such hand seat", member)
+	return nil
 }

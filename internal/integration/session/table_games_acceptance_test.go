@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
@@ -124,9 +125,28 @@ func TestAcceptance_AHandAtTheTableIsPlayedThrough(t *testing.T) {
 	require.Equal(t, "alice", table.GetHand().GetActiveMemberId())
 	require.Equal(t, 80, storedSheetOf(t, h.charRepo, "alice").Wallet.Copper, "her stake left her wallet")
 
-	// Roll: five dice on the table.
+	// Roll: the faces are under the cup, told to the roller alone. Her own
+	// view shows them with the cup down.
 	table = tableMove(ctx, t, h, run, &sessionpb.TableMoveRequest{Move: &sessionpb.TableMoveRequest_Roll{Roll: &sessionpb.TableRoll{}}})
+	require.Equal(t, []int32{6, 6, 6, 6, 6}, handSeatOf(t, table, "alice").GetRolled(), "the roller sees her faces")
+	require.True(t, handSeatOf(t, table, "alice").GetUnderCup())
+
+	// Show too early: refused in the session's words, the cup stays down.
+	h.clock.Advance(2 * time.Second)
+	_, err = h.handler.TableMove(ctx, &sessionpb.TableMoveRequest{
+		Session: run, Member: "alice", TableId: messHallTable,
+		Move: &sessionpb.TableMoveRequest_Show{Show: &sessionpb.TableShow{}},
+	})
+	st, ok := status.FromError(err)
+	require.True(t, ok)
+	require.Equal(t, codes.FailedPrecondition, st.Code())
+	require.Contains(t, st.Message(), "The roll has not been under the cup long enough to show yet.")
+
+	// Show at the beat: the faces go in front of the table.
+	h.clock.Advance(time.Second)
+	table = tableMove(ctx, t, h, run, &sessionpb.TableMoveRequest{Move: &sessionpb.TableMoveRequest_Show{Show: &sessionpb.TableShow{}}})
 	require.Equal(t, []int32{6, 6, 6, 6, 6}, handSeatOf(t, table, "alice").GetRolled())
+	require.False(t, handSeatOf(t, table, "alice").GetUnderCup())
 
 	// Keep all five: the hand settles.
 	table = tableMove(ctx, t, h, run, &sessionpb.TableMoveRequest{
@@ -207,6 +227,7 @@ func TestAcceptance_AHandAtTheTableIsPlayedThrough(t *testing.T) {
 		storypb.TableStepKind_TABLE_STEP_KIND_TURN,
 		storypb.TableStepKind_TABLE_STEP_KIND_ROLLED,
 		storypb.TableStepKind_TABLE_STEP_KIND_KEPT,
+		storypb.TableStepKind_TABLE_STEP_KIND_SHOWN,
 		storypb.TableStepKind_TABLE_STEP_KIND_PAID,
 		storypb.TableStepKind_TABLE_STEP_KIND_SETTLED,
 		storypb.TableStepKind_TABLE_STEP_KIND_BUTTON,

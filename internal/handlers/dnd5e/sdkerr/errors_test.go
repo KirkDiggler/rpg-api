@@ -208,6 +208,10 @@ func sentinelCases() []sentinelCase {
 		{"ErrNoHand", sdk.ErrNoHand, codes.FailedPrecondition},
 		{"ErrNotEnoughSeats", sdk.ErrNotEnoughSeats, codes.FailedPrecondition},
 		{"ErrCannotCover", sdk.ErrCannotCover, codes.FailedPrecondition},
+		// The roll under the cup (rpg-project#1523).
+		{"ErrNoCup", sdk.ErrNoCup, codes.FailedPrecondition},
+		{"ErrBeatNotPassed", sdk.ErrBeatNotPassed, codes.FailedPrecondition},
+		{"ErrNotShown", sdk.ErrNotShown, codes.FailedPrecondition},
 		{"ErrNotInInventory", sdk.ErrNotInInventory, codes.FailedPrecondition},
 		// ErrNotAPack (Unpack, rpg-toolkit#1544): a real, resolvable item
 		// that simply isn't a Pack. Same shape as ErrNotAVendor above.
