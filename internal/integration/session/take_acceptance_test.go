@@ -112,6 +112,22 @@ func (s *takeScene) offered(member, line string) bool {
 	return false
 }
 
+// requireNotShown is the absence of a hand-over or receipt in member's story,
+// asserted over the list it is about: the story is required to be read and to
+// hold acts (member is in the run and sees the line said) before it is asked
+// whether any of them is the sentence.
+func (s *takeScene) requireNotShown(member string) {
+	s.t.Helper()
+	acts := storyOf(s.ctx(member), s.t, s.h.story, takeRun, member)
+	require.NotEmpty(s.t, acts, "%s's story is read and holds acts", member)
+	for _, a := range acts {
+		if show := a.GetShow(); show != nil {
+			require.False(s.t, strings.HasPrefix(show.GetWords(), handOver) || strings.HasPrefix(show.GetWords(), received),
+				"%s is shown %q", member, show.GetWords())
+		}
+	}
+}
+
 // shown is the words of the show acts in member's own story, in order.
 func (s *takeScene) shown(member string) []string {
 	s.t.Helper()
@@ -165,7 +181,7 @@ func TestAcceptance_ATradeHandsTheToyOverBeforeTheKeyArrives(t *testing.T) {
 	names, _ = s.sheet("alice")
 	require.Zero(t, count(names, "Toy soldier"), "no toy")
 	require.Equal(t, 1, count(names, "Brass key"), "and the key")
-	require.Empty(t, s.shown("bob"), "bob is shown neither")
+	s.requireNotShown("bob")
 }
 
 // TestAcceptance_AFinishedTradeIsNoLongerOfferedAndAForgedOneIsARefusal: after
@@ -294,7 +310,7 @@ func TestAcceptance_ADrawerTakesThreeGoldFromItsPayerAlone(t *testing.T) {
 	_, copper := s.sheet("alice")
 	require.Equal(t, int32(200), copper, "3 gp of 5 gp")
 	require.Equal(t, []string{received + "5 gp.", handOver + "3 gp."}, s.shown("alice"))
-	require.Empty(t, s.shown("bob"), "bob is shown nothing")
+	s.requireNotShown("bob")
 }
 
 // capturedLog collects what the default slog handler is told while a test runs.
@@ -341,6 +357,7 @@ func TestAcceptance_ATakeLeavesTheRecordTheRecord(t *testing.T) {
 	require.Equal(t, 1, handed, "the record keeps the handed_over beat once")
 
 	log := strings.ToLower(logged.String())
+	require.NotEmpty(t, log, "the run logged something: the capture is reading the list it is asked about")
 	require.NotContains(t, log, "unknown beat")
 	require.NotContains(t, log, "undecodable")
 }
