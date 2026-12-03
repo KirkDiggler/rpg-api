@@ -560,6 +560,12 @@ func StatusErrorFor(err error, viewer string) error {
 		// message, the shape of a held door.
 		errors.Is(err, sdk.ErrLineWeighed),
 		errors.Is(err, sdk.ErrLockWorked),
+		// ErrLockNeedsKey (rpg-project#1448) -- a lock that lists no check and
+		// whose key the member does not carry: it opens only to its key. Well
+		// formed, refused before anything is rolled or written, and it
+		// becomes legal once the member holds the key: the code a worked lock
+		// gets, with the engine's sentence.
+		errors.Is(err, sdk.ErrLockNeedsKey),
 		// ErrSharingNotBuilt (rpg-project#935) -- a launch of a dungeon whose
 		// party's sharing dial is at a stop not built yet (shared knowledge,
 		// rpg-project#937). The dungeon is valid and its author can change
