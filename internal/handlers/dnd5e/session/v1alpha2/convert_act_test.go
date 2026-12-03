@@ -9,7 +9,11 @@ import (
 
 	"github.com/KirkDiggler/rpg-toolkit/tools/spatial"
 
+	"github.com/KirkDiggler/rpg-toolkit/play/tablegame"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/tableplay"
+
+	"github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/session/tableconv"
 
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
 )
@@ -113,6 +117,8 @@ func act(family sessionpb.Family, body any) *sessionpb.Act {
 		out.Body = &sessionpb.Act_Relocate{Relocate: b}
 	case *sessionpb.ShowAct:
 		out.Body = &sessionpb.Act_Show{Show: b}
+	case *sessionpb.TableStepAct:
+		out.Body = &sessionpb.Act_TableStep{TableStep: b}
 	case *sessionpb.InteractAct:
 		out.Body = &sessionpb.Act_Interact{Interact: b}
 	case *sessionpb.DeathSaveAct:
@@ -220,6 +226,12 @@ func everyBody() map[string]bodyCase {
 			sdk.ShowAct{Member: alice, Show: sdk.ShowWords, Words: "The guards march you to the cells.", Cause: "site:statuses:marched-to-the-cells"},
 			act(sessionpb.Family_FAMILY_ACT, &sessionpb.ShowAct{Member: aliceP, Show: sessionpb.ShowKind_SHOW_KIND_WORDS,
 				Words: "The guards march you to the cells.", Cause: "site:statuses:marched-to-the-cells"})},
+		"table_step": {sdk.FamilyAct,
+			sdk.TableStepAct{By: alice, Table: "mess-hall-table", Step: tableplay.Step{
+				Kind: tableplay.StepKept, Seat: "alice", Faces: []int{1, 3}, Kept: []int{3, 1, 3}, Done: true, Total: 1, Amount: 20, View: tableAfter()}},
+			act(sessionpb.Family_FAMILY_ACT, &sessionpb.TableStepAct{By: aliceP, TableId: "mess-hall-table",
+				Kind: sessionpb.TableStepKind_TABLE_STEP_KIND_KEPT, SeatMemberId: "alice", Faces: []int32{1, 3}, Kept: []int32{3, 1, 3},
+				Done: true, Total: 1, AmountCopper: 20, Table: tableconv.GameTableToProto(tableAfter())})},
 		"interact": {sdk.FamilyAct,
 			sdk.InteractAct{Actor: alice, Prop: chest, Option: "to-chapel", Words: "You lift the grate.", Place: &cell,
 				Beaten: &beatenTrue, Skill: "investigation", Roll: d20},
@@ -937,6 +949,71 @@ func (s *ConvertActSuite) TestShowToProtoSpellsEachKind() {
 	refused, err := actToProto(sdk.Act{ID: "id-2", Family: sdk.FamilyAct, Body: sdk.ShowAct{Member: alice, Show: "blink", Cause: cause}})
 	s.Require().ErrorIs(err, errUnknownValue)
 	s.True(refused.GetRefused())
+}
+
+// tableAfter is the whole table a step carries: a hand open, alice active.
+func tableAfter() tableplay.View {
+	return tableplay.View{
+		ID: "mess-hall-table", Name: "The mess hall table",
+		Game: tableplay.Game{ID: "ladys-favor", Name: "Lady's Favor", Slots: []string{"Wish", "Wager", "Leap", "Favor", "Fortune"},
+			Rules: tablegame.Rules{Dice: 5, Sides: 6, KeepAtLeast: 1, FaceScores: []int{1, 2, 0, 4, 5, 6}, Low: true}},
+		Stake:  20,
+		Seats:  []tableplay.SeatView{{Member: "gate-1", Guard: true, Purse: 280}, {Member: "alice"}},
+		Button: "gate-1",
+		Hand: &tableplay.HandView{Pot: 40, Active: "alice", Seats: []tableplay.HandSeatView{
+			{Member: "gate-1", Kept: []int{3, 1, 1, 3, 3}, Done: true, Total: 2},
+			{Member: "alice", Kept: []int{3, 1, 3}, Rolled: []int{6, 5}, Total: 1},
+		}},
+	}
+}
+
+// TestTableStepToProtoSpellsEachKind pins rpg-project#1458: each of the
+// thirteen steps at a game table crosses as its own kind with every part and
+// the whole table after it, and a kind this build cannot spell refuses the
+// act (never UNSPECIFIED).
+func (s *ConvertActSuite) TestTableStepToProtoSpellsEachKind() {
+	view := tableAfter()
+	step := func(kind tableplay.StepKind) sdk.TableStepAct {
+		return sdk.TableStepAct{By: alice, Table: "mess-hall-table", Step: tableplay.Step{
+			Kind: kind, Seat: "alice", Faces: []int{1, 3}, Kept: []int{3, 1, 3}, Done: true, Total: 1, Amount: 20, View: view}}
+	}
+	kinds := map[tableplay.StepKind]sessionpb.TableStepKind{
+		tableplay.StepSat:     sessionpb.TableStepKind_TABLE_STEP_KIND_SAT,
+		tableplay.StepLeft:    sessionpb.TableStepKind_TABLE_STEP_KIND_LEFT,
+		tableplay.StepSatOut:  sessionpb.TableStepKind_TABLE_STEP_KIND_SAT_OUT,
+		tableplay.StepSatIn:   sessionpb.TableStepKind_TABLE_STEP_KIND_SAT_IN,
+		tableplay.StepDealt:   sessionpb.TableStepKind_TABLE_STEP_KIND_DEALT,
+		tableplay.StepTurn:    sessionpb.TableStepKind_TABLE_STEP_KIND_TURN,
+		tableplay.StepRolled:  sessionpb.TableStepKind_TABLE_STEP_KIND_ROLLED,
+		tableplay.StepKept:    sessionpb.TableStepKind_TABLE_STEP_KIND_KEPT,
+		tableplay.StepFolded:  sessionpb.TableStepKind_TABLE_STEP_KIND_FOLDED,
+		tableplay.StepPaid:    sessionpb.TableStepKind_TABLE_STEP_KIND_PAID,
+		tableplay.StepSettled: sessionpb.TableStepKind_TABLE_STEP_KIND_SETTLED,
+		tableplay.StepVoided:  sessionpb.TableStepKind_TABLE_STEP_KIND_VOIDED,
+		tableplay.StepButton:  sessionpb.TableStepKind_TABLE_STEP_KIND_BUTTON,
+	}
+	s.Require().Len(kinds, 13)
+	for kind, want := range kinds {
+		got, err := actToProto(sdk.Act{ID: "id-1", Family: sdk.FamilyAct, Body: step(kind)})
+		s.Require().NoError(err, string(kind))
+		body := got.GetTableStep()
+		s.Require().NotNil(body, string(kind))
+		s.Equal(want, body.GetKind(), string(kind))
+		s.True(proto.Equal(aliceP, body.GetBy()), string(kind))
+		s.Equal("mess-hall-table", body.GetTableId(), string(kind))
+		s.Equal("alice", body.GetSeatMemberId(), string(kind))
+		s.Equal([]int32{1, 3}, body.GetFaces(), string(kind))
+		s.Equal([]int32{3, 1, 3}, body.GetKept(), string(kind))
+		s.True(body.GetDone(), string(kind))
+		s.Equal(int32(1), body.GetTotal(), string(kind))
+		s.Equal(int32(20), body.GetAmountCopper(), string(kind))
+		s.True(proto.Equal(tableconv.GameTableToProto(view), body.GetTable()), string(kind))
+	}
+
+	refused, err := actToProto(sdk.Act{ID: "id-2", Family: sdk.FamilyAct, Body: step("cheated")})
+	s.Require().ErrorIs(err, errUnknownValue)
+	s.True(refused.GetRefused())
+	s.Nil(refused.GetBody(), "a refused act carries no body")
 }
 
 var beatenTrue = true
