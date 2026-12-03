@@ -1,0 +1,82 @@
+package sessionv1alpha1
+
+import (
+	"context"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/sdkerr"
+	"github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/session/tableconv"
+
+	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+
+	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
+)
+
+// errTableMoveNamesNoMove is the request-shape refusal for a TableMove that
+// names no move.
+const errTableMoveNamesNoMove = "tablemove: name exactly one move"
+
+// TableMove is one move at a game table (rpg-project#1458): sit, leave, sit
+// out or in, deal, roll, keep. The api decides nothing: it binds the member
+// to the caller, names the move, and spells the table the session returns.
+func (h *Handler) TableMove(ctx context.Context, req *sessionpb.TableMoveRequest) (*sessionpb.TableMoveResponse, error) {
+	if err := h.callerActingAs(ctx, req.GetMember()); err != nil {
+		return nil, err
+	}
+
+	in, err := tableMoveInputFromProto(req)
+	if err != nil {
+		return nil, err
+	}
+
+	out, err := h.manager.TableMove(ctx, in)
+	if err != nil {
+		return nil, sdkerr.StatusErrorFor(err, req.GetMember())
+	}
+
+	return &sessionpb.TableMoveResponse{
+		Table:    tableconv.GameTableToProto(out.Table),
+		Saved:    saveReportToProto(ctx, req.GetSession(), out.Saved),
+		Delivery: deliveryReportToProto(out.Delivery),
+	}, nil
+}
+
+// tableMoveInputFromProto names the request's move as the session's kind. A
+// request that names no move is refused here; every other refusal (an empty
+// table id, an empty keep) is the session's.
+func tableMoveInputFromProto(req *sessionpb.TableMoveRequest) (*sdk.TableMoveInput, error) {
+	in := &sdk.TableMoveInput{
+		Session: req.GetSession(),
+		Member:  req.GetMember(),
+		Table:   req.GetTableId(),
+	}
+
+	switch move := req.GetMove().(type) {
+	case *sessionpb.TableMoveRequest_Sit:
+		in.Kind = sdk.TableMoveSit
+	case *sessionpb.TableMoveRequest_Leave:
+		in.Kind = sdk.TableMoveLeave
+	case *sessionpb.TableMoveRequest_SitOut:
+		in.Kind = sdk.TableMoveSitIn
+		if move.SitOut.GetOut() {
+			in.Kind = sdk.TableMoveSitOut
+		}
+	case *sessionpb.TableMoveRequest_Deal:
+		in.Kind = sdk.TableMoveDeal
+	case *sessionpb.TableMoveRequest_Roll:
+		in.Kind = sdk.TableMoveRoll
+	case *sessionpb.TableMoveRequest_Keep:
+		in.Kind = sdk.TableMoveKeep
+		picks := move.Keep.GetPicks()
+		in.Picks = make([]int, len(picks))
+		for i, pick := range picks {
+			in.Picks[i] = int(pick)
+		}
+	default:
+		return nil, status.Error(codes.InvalidArgument, errTableMoveNamesNoMove)
+	}
+
+	return in, nil
+}

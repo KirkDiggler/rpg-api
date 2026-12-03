@@ -167,7 +167,13 @@ func StatusErrorFor(err error, viewer string) error {
 		// The other three sentinels below it in FAILED_PRECONDITION are
 		// reachable only for a prop the member CAN see, where refusing by
 		// name costs nothing: there is no secret in a pillar.
-		errors.Is(err, sdk.ErrNoProp):
+		errors.Is(err, sdk.ErrNoProp),
+		// ErrNoTable (rpg-project#1458) -- a move or a read names a game
+		// table the run does not have; an empty id is the same answer. The
+		// caller named something that is not there, as ErrNoProp and
+		// ErrNoConnection are: a table is no secret, so there is nothing to
+		// collapse.
+		errors.Is(err, sdk.ErrNoTable):
 		return status.Error(codes.NotFound, err.Error())
 
 	// INVALID_ARGUMENT -- the request itself is malformed: bad shape, bad
@@ -248,7 +254,13 @@ func StatusErrorFor(err error, viewer string) error {
 		errors.Is(err, sdk.ErrDuplicateMember),
 		// ErrBadRecordID (rpg-project#628) -- a record read's after_id that
 		// is not a record id. Refused rather than read as "caught up".
-		errors.Is(err, sdk.ErrBadRecordID):
+		errors.Is(err, sdk.ErrBadRecordID),
+		// ErrBadTableMove (rpg-project#1458) -- a move at a game table the
+		// request built wrong: a pick that is not a die of the roll, fewer
+		// kept than the game asks, a kind that is not one of the seven,
+		// picks on a move that takes none. Rebuilding the request is the
+		// remedy, as for ErrBadCast and ErrBadEquip.
+		errors.Is(err, sdk.ErrBadTableMove):
 		return status.Error(codes.InvalidArgument, err.Error())
 
 	// FAILED_PRECONDITION -- the request is well-formed but the world's
@@ -571,7 +583,36 @@ func StatusErrorFor(err error, viewer string) error {
 		// rpg-project#937). The dungeon is valid and its author can change
 		// the setting: a precondition, never ErrInvalidWorld's broken world.
 		// The engine's sentence names the stop.
-		errors.Is(err, sdk.ErrSharingNotBuilt):
+		errors.Is(err, sdk.ErrSharingNotBuilt),
+		// The game table's own state refusing a well-formed move
+		// (rpg-project#1458). Each becomes legal when the table changes,
+		// never by rebuilding the request:
+		//
+		//   ErrAlreadyAtTable -- the member already has a seat. State, not
+		//   shape, as ErrAlreadyHeld is; ALREADY_EXISTS stays ErrSessionExists's
+		//   alone.
+		//
+		//   ErrNotAtTable -- the member has no seat at this table. The
+		//   table's state, never ErrNotSeated's PERMISSION_DENIED, which
+		//   means "not in this run".
+		//
+		//   ErrTableFull -- a well-formed sit the table has no seat for.
+		//   Nothing here answers RESOURCE_EXHAUSTED.
+		//
+		//   ErrHandOpen, ErrNoHand, ErrNotEnoughSeats -- the wrong moment:
+		//   a deal or a leave while a hand is being played, a roll or a keep
+		//   with none, a deal with too few seats to deal in. The shape of
+		//   ErrInBubble.
+		//
+		//   ErrCannotCover -- the seat's coins do not cover the stake. The
+		//   shape of ErrInsufficientFunds.
+		errors.Is(err, sdk.ErrAlreadyAtTable),
+		errors.Is(err, sdk.ErrNotAtTable),
+		errors.Is(err, sdk.ErrTableFull),
+		errors.Is(err, sdk.ErrHandOpen),
+		errors.Is(err, sdk.ErrNoHand),
+		errors.Is(err, sdk.ErrNotEnoughSeats),
+		errors.Is(err, sdk.ErrCannotCover):
 		return status.Error(codes.FailedPrecondition, err.Error())
 
 	// ErrCannotMove (rpg-project#990) without its detail: the session's

@@ -446,6 +446,36 @@ func (mr *MockManagerMockRecorder) Status(ctx, in any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Status", reflect.TypeOf((*MockManager)(nil).Status), ctx, in)
 }
 
+// TableMove mocks base method.
+func (m *MockManager) TableMove(ctx context.Context, in *session.TableMoveInput) (*session.TableMoveOutput, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "TableMove", ctx, in)
+	ret0, _ := ret[0].(*session.TableMoveOutput)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// TableMove indicates an expected call of TableMove.
+func (mr *MockManagerMockRecorder) TableMove(ctx, in any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TableMove", reflect.TypeOf((*MockManager)(nil).TableMove), ctx, in)
+}
+
+// Tables mocks base method.
+func (m *MockManager) Tables(ctx context.Context, in *session.TablesInput) (*session.TablesOutput, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Tables", ctx, in)
+	ret0, _ := ret[0].(*session.TablesOutput)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Tables indicates an expected call of Tables.
+func (mr *MockManagerMockRecorder) Tables(ctx, in any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Tables", reflect.TypeOf((*MockManager)(nil).Tables), ctx, in)
+}
+
 // Trade mocks base method.
 func (m *MockManager) Trade(ctx context.Context, in *session.TradeInput) (*session.TradeOutput, error) {
 	m.ctrl.T.Helper()
