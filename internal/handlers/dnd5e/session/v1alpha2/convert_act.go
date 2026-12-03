@@ -886,7 +886,7 @@ func lootToProto(b sdk.LootAct) (*sessionpb.LootAct, error) {
 
 func holdToProto(b sdk.HoldAct) (*sessionpb.HoldAct, error) {
 	var p parties
-	out := &sessionpb.HoldAct{By: p.one(b.By), Prop: p.one(b.Prop)}
+	out := &sessionpb.HoldAct{By: p.one(b.By), Prop: p.one(b.Prop), From: p.one(b.From)}
 	return out, p.err
 }
 
