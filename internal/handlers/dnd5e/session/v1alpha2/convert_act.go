@@ -8,6 +8,9 @@ import (
 
 	tkencounter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/tableplay"
+
+	"github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/session/tableconv"
 
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
 )
@@ -116,6 +119,10 @@ func setBody(out *sessionpb.Act, body sdk.ActBody) error {
 		var v *sessionpb.ShowAct
 		v, err = showToProto(b)
 		out.Body = &sessionpb.Act_Show{Show: v}
+	case sdk.TableStepAct:
+		var v *sessionpb.TableStepAct
+		v, err = tableStepToProto(b)
+		out.Body = &sessionpb.Act_TableStep{TableStep: v}
 	case sdk.InteractAct:
 		var v *sessionpb.InteractAct
 		v, err = interactToProto(b)
@@ -256,6 +263,24 @@ var showKindToProto = map[sdk.ShowKind]sessionpb.ShowKind{
 	sdk.ShowFadeOut: sessionpb.ShowKind_SHOW_KIND_FADE_OUT,
 	sdk.ShowWords:   sessionpb.ShowKind_SHOW_KIND_WORDS,
 	sdk.ShowFadeIn:  sessionpb.ShowKind_SHOW_KIND_FADE_IN,
+}
+
+// tableStepKindToProto is each step at a game table (rpg-project#1458); a
+// kind this table does not know refuses the act, never UNSPECIFIED.
+var tableStepKindToProto = map[tableplay.StepKind]sessionpb.TableStepKind{
+	tableplay.StepSat:     sessionpb.TableStepKind_TABLE_STEP_KIND_SAT,
+	tableplay.StepLeft:    sessionpb.TableStepKind_TABLE_STEP_KIND_LEFT,
+	tableplay.StepSatOut:  sessionpb.TableStepKind_TABLE_STEP_KIND_SAT_OUT,
+	tableplay.StepSatIn:   sessionpb.TableStepKind_TABLE_STEP_KIND_SAT_IN,
+	tableplay.StepDealt:   sessionpb.TableStepKind_TABLE_STEP_KIND_DEALT,
+	tableplay.StepTurn:    sessionpb.TableStepKind_TABLE_STEP_KIND_TURN,
+	tableplay.StepRolled:  sessionpb.TableStepKind_TABLE_STEP_KIND_ROLLED,
+	tableplay.StepKept:    sessionpb.TableStepKind_TABLE_STEP_KIND_KEPT,
+	tableplay.StepFolded:  sessionpb.TableStepKind_TABLE_STEP_KIND_FOLDED,
+	tableplay.StepPaid:    sessionpb.TableStepKind_TABLE_STEP_KIND_PAID,
+	tableplay.StepSettled: sessionpb.TableStepKind_TABLE_STEP_KIND_SETTLED,
+	tableplay.StepVoided:  sessionpb.TableStepKind_TABLE_STEP_KIND_VOIDED,
+	tableplay.StepButton:  sessionpb.TableStepKind_TABLE_STEP_KIND_BUTTON,
 }
 
 var senseToProto = map[sdk.Sense]sessionpb.Sense{
@@ -798,6 +823,24 @@ func showToProto(b sdk.ShowAct) (*sessionpb.ShowAct, error) {
 	}
 	var p parties
 	out := &sessionpb.ShowAct{Member: p.one(b.Member), Show: kind, Words: b.Words, Cause: b.Cause}
+	return out, p.err
+}
+
+// tableStepToProto spells one step at a game table part for part, and the
+// whole table after it through the one table converter.
+func tableStepToProto(b sdk.TableStepAct) (*sessionpb.TableStepAct, error) {
+	kind, err := lookup(tableStepKindToProto, b.Step.Kind, "table step kind")
+	if err != nil {
+		return nil, err
+	}
+	var p parties
+	out := &sessionpb.TableStepAct{
+		By: p.one(b.By), TableId: b.Table, Kind: kind, SeatMemberId: b.Step.Seat,
+		Faces: int32s(b.Step.Faces), Kept: int32s(b.Step.Kept), Done: b.Step.Done,
+		Total:        int32(b.Step.Total),  //nolint:gosec // a total at a table fits int32
+		AmountCopper: int32(b.Step.Amount), //nolint:gosec // a copper amount at a table fits int32
+		Table:        tableconv.GameTableToProto(b.Step.View),
+	}
 	return out, p.err
 }
 
