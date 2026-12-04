@@ -35,10 +35,192 @@ templates:
       - perception
     actions:
       - dnd5e:weapons:spear
+  gate-lieutenant:
+    base: dnd5e:monsters:human
+    name: Gate lieutenant
+    hitDice: 3d8
+    armor: dnd5e:armor:chain-shirt
+    abilities:
+      str: 14
+      con: 13
+      wis: 11
+    actions:
+      - dnd5e:weapons:longsword
+  captain:
+    base: dnd5e:monsters:human
+    name: The captain
+    hitDice: 4d8
+    armor: dnd5e:armor:studded-leather
+    abilities:
+      str: 12
+      dex: 15
+      con: 13
+      wis: 13
+    proficiency: 2
+    actions:
+      - dnd5e:weapons:longbow
+      - dnd5e:weapons:dagger
+  guard-longbow:
+    base: dnd5e:monsters:human
+    name: Captain's guard
+    hitDice: 2d8
+    armor: dnd5e:armor:leather
+    abilities:
+      dex: 13
+      con: 12
+    actions:
+      - dnd5e:weapons:longbow
+      - dnd5e:weapons:shortsword
+  guard-shortbow:
+    base: dnd5e:monsters:human
+    name: Captain's guard
+    hitDice: 2d8
+    armor: dnd5e:armor:leather
+    abilities:
+      dex: 13
+      con: 12
+    actions:
+      - dnd5e:weapons:shortbow
+      - dnd5e:weapons:shortsword
+  guard-crossbow:
+    base: dnd5e:monsters:human
+    name: Captain's guard
+    hitDice: 2d8
+    armor: dnd5e:armor:leather
+    abilities:
+      dex: 13
+      con: 12
+    actions:
+      - dnd5e:weapons:light-crossbow
+      - dnd5e:weapons:shortsword
+  barracks-lieutenant:
+    base: dnd5e:monsters:human
+    name: Barracks lieutenant
+    hitDice: 4d8
+    armor: dnd5e:armor:chain-mail
+    abilities:
+      str: 16
+      con: 14
+    proficiency: 2
+    actions:
+      - dnd5e:weapons:longsword
+      - dnd5e:weapons:handaxe
+  guard-sword:
+    base: dnd5e:monsters:human
+    name: Lieutenant's guard
+    hitDice: 2d8
+    armor: dnd5e:armor:leather
+    abilities:
+      str: 13
+      con: 12
+    actions:
+      - dnd5e:weapons:shortsword
+  guard-axe:
+    base: dnd5e:monsters:human
+    name: Lieutenant's guard
+    hitDice: 2d8
+    armor: dnd5e:armor:leather
+    abilities:
+      str: 13
+      con: 12
+    actions:
+      - dnd5e:weapons:handaxe
+  guard-mace:
+    base: dnd5e:monsters:human
+    name: Lieutenant's guard
+    hitDice: 2d8
+    armor: dnd5e:armor:leather
+    abilities:
+      str: 13
+      con: 12
+    actions:
+      - dnd5e:weapons:mace
+  prince:
+    base: dnd5e:monsters:human
+    name: The prince
+    hitDice: 4d8
+    abilities:
+      str: 14
+      dex: 12
+      con: 12
+      wis: 11
+      cha: 15
+    proficiency: 2
+    actions:
+      - dnd5e:weapons:longsword
+  usurper:
+    base: dnd5e:monsters:human
+    name: The usurper
+    hitDice: 8d8
+    armor: dnd5e:armor:chain-mail
+    abilities:
+      str: 14
+      con: 14
+      wis: 16
+    proficiency: 2
+    actions:
+      - dnd5e:weapons:mace
+  servant:
+    base: dnd5e:monsters:human
+    name: Servant
+    hitDice: 1d8
+    actions:
+      - dnd5e:weapons:club
+  cook:
+    base: dnd5e:monsters:human
+    name: The cook
+    hitDice: 1d8
+    actions:
+      - dnd5e:weapons:club
+  noble:
+    base: dnd5e:monsters:human
+    name: Noble
+    hitDice: 1d8
+    actions:
+      - dnd5e:weapons:dagger
+  guest:
+    base: dnd5e:monsters:human
+    name: Guest
+    hitDice: 1d8
+    actions:
+      - dnd5e:weapons:dagger
+  priest:
+    base: dnd5e:monsters:human
+    name: Priest
+    hitDice: 2d8
+    actions:
+      - dnd5e:weapons:mace
+  librarian:
+    base: dnd5e:monsters:human
+    name: Librarian
+    hitDice: 1d8
+    actions:
+      - dnd5e:weapons:dagger
+  reader:
+    base: dnd5e:monsters:human
+    name: Reader
+    hitDice: 1d8
+    actions:
+      - dnd5e:weapons:dagger
 factions:
   - id: gate-watch
     mind: gate-guard-1
   - id: off-duty
+  - id: captains-men
+  - id: lieutenants-men
+  - id: patrol
+  - id: throne-guard
+  - id: usurper
+  - id: true-crown
+  - id: servants
+  - id: courtyard-nobles
+  - id: ballroom-guests
+  - id: banquet-guests
+  - id: clergy
+  - id: scholars
+  - id: rats
+  - id: crypt-dead
+  - id: vault-guardians
 dispositions:
   - between:
       - gate-watch
@@ -46,6 +228,66 @@ dispositions:
     stance: neutral
   - between:
       - off-duty
+      - party
+    stance: neutral
+  - between:
+      - captains-men
+      - party
+    stance: neutral
+  - between:
+      - lieutenants-men
+      - party
+    stance: neutral
+  - between:
+      - patrol
+      - party
+    stance: neutral
+  - between:
+      - throne-guard
+      - party
+    stance: neutral
+  - between:
+      - usurper
+      - party
+    stance: hostile
+  - between:
+      - true-crown
+      - party
+    stance: neutral
+  - between:
+      - servants
+      - party
+    stance: neutral
+  - between:
+      - courtyard-nobles
+      - party
+    stance: neutral
+  - between:
+      - ballroom-guests
+      - party
+    stance: neutral
+  - between:
+      - banquet-guests
+      - party
+    stance: neutral
+  - between:
+      - clergy
+      - party
+    stance: neutral
+  - between:
+      - scholars
+      - party
+    stance: neutral
+  - between:
+      - rats
+      - party
+    stance: neutral
+  - between:
+      - crypt-dead
+      - party
+    stance: hostile
+  - between:
+      - vault-guardians
       - party
     stance: neutral
 games:
@@ -5048,7 +5290,7 @@ room:
             q: -28
             r: 59
       - id: gate-lt
-        ref: dnd5e:monsters:guard
+        ref: dnd5e:monsters:gate-lieutenant
         startingCell:
           location:
             q: -30
@@ -5077,6 +5319,312 @@ room:
           location:
             q: -52
             r: -28
+      - id: captain
+        ref: dnd5e:monsters:captain
+        startingCell:
+          location:
+            q: -70
+            r: -1
+      - id: captain-guard-longbow
+        ref: dnd5e:monsters:guard-longbow
+        startingCell:
+          location:
+            q: -74
+            r: 1
+      - id: captain-guard-shortbow
+        ref: dnd5e:monsters:guard-shortbow
+        startingCell:
+          location:
+            q: -86
+            r: 0
+      - id: captain-guard-crossbow
+        ref: dnd5e:monsters:guard-crossbow
+        startingCell:
+          location:
+            q: -89
+            r: 6
+      - id: barracks-lt
+        ref: dnd5e:monsters:barracks-lieutenant
+        startingCell:
+          location:
+            q: -57
+            r: 0
+      - id: lt-guard-sword
+        ref: dnd5e:monsters:guard-sword
+        startingCell:
+          location:
+            q: -54
+            r: 1
+      - id: lt-guard-axe
+        ref: dnd5e:monsters:guard-axe
+        startingCell:
+          location:
+            q: -79
+            r: 32
+      - id: lt-guard-mace
+        ref: dnd5e:monsters:guard-mace
+        startingCell:
+          location:
+            q: -76
+            r: 33
+      - id: prince
+        ref: dnd5e:monsters:prince
+        startingCell:
+          location:
+            q: -96
+            r: 70
+      - id: prison-rat
+        ref: dnd5e:monsters:giant-rat
+        startingCell:
+          location:
+            q: -91
+            r: 72
+      - id: weeping-servant
+        ref: dnd5e:monsters:servant
+        startingCell:
+          location:
+            q: -59
+            r: -50
+      - id: kitchen-servant
+        ref: dnd5e:monsters:servant
+        startingCell:
+          location:
+            q: -52
+            r: -44
+      - id: cook
+        ref: dnd5e:monsters:cook
+        startingCell:
+          location:
+            q: -34
+            r: -60
+      - id: resting-servant
+        ref: dnd5e:monsters:servant
+        startingCell:
+          location:
+            q: -19
+            r: -54
+      - id: larder-rat
+        ref: dnd5e:monsters:giant-rat
+        startingCell:
+          location:
+            q: -28
+            r: -61
+      - id: crypt-skeleton-1
+        ref: dnd5e:monsters:skeleton
+        startingCell:
+          location:
+            q: 95
+            r: -52
+      - id: crypt-skeleton-2
+        ref: dnd5e:monsters:skeleton
+        startingCell:
+          location:
+            q: 103
+            r: -50
+      - id: crypt-archer-1
+        ref: dnd5e:monsters:skeleton-archer
+        startingCell:
+          location:
+            q: 82
+            r: -37
+      - id: crypt-archer-2
+        ref: dnd5e:monsters:skeleton-archer
+        startingCell:
+          location:
+            q: 103
+            r: -37
+      - id: priest-1
+        ref: dnd5e:monsters:priest
+        startingCell:
+          location:
+            q: 66
+            r: -59
+      - id: priest-2
+        ref: dnd5e:monsters:priest
+        startingCell:
+          location:
+            q: 76
+            r: -59
+      - id: courtyard-noble-1
+        ref: dnd5e:monsters:noble
+        startingCell:
+          location:
+            q: -20
+            r: 1
+      - id: courtyard-noble-2
+        ref: dnd5e:monsters:noble
+        startingCell:
+          location:
+            q: -19
+            r: 6
+      - id: courtyard-noble-3
+        ref: dnd5e:monsters:noble
+        startingCell:
+          location:
+            q: 10
+            r: 2
+      - id: courtyard-noble-4
+        ref: dnd5e:monsters:noble
+        startingCell:
+          location:
+            q: 10
+            r: 5
+      - id: courtyard-noble-5
+        ref: dnd5e:monsters:noble
+        startingCell:
+          location:
+            q: -30
+            r: 22
+      - id: courtyard-noble-6
+        ref: dnd5e:monsters:noble
+        startingCell:
+          location:
+            q: 0
+            r: 21
+      - id: patrol-guard-1
+        ref: dnd5e:monsters:guard
+        startingCell:
+          location:
+            q: -4
+            r: 1
+      - id: patrol-guard-2
+        ref: dnd5e:monsters:guard
+        startingCell:
+          location:
+            q: -2
+            r: 1
+      - id: ballroom-guest-1
+        ref: dnd5e:monsters:guest
+        startingCell:
+          location:
+            q: 22
+            r: 21
+      - id: ballroom-guest-2
+        ref: dnd5e:monsters:guest
+        startingCell:
+          location:
+            q: 22
+            r: 27
+      - id: ballroom-guest-3
+        ref: dnd5e:monsters:guest
+        startingCell:
+          location:
+            q: 34
+            r: 23
+      - id: ballroom-guest-4
+        ref: dnd5e:monsters:guest
+        startingCell:
+          location:
+            q: 34
+            r: 27
+      - id: ballroom-guest-5
+        ref: dnd5e:monsters:guest
+        startingCell:
+          location:
+            q: 14
+            r: 37
+      - id: ballroom-guest-6
+        ref: dnd5e:monsters:guest
+        startingCell:
+          location:
+            q: 14
+            r: 40
+      - id: ballroom-guest-7
+        ref: dnd5e:monsters:guest
+        startingCell:
+          location:
+            q: 26
+            r: 37
+      - id: ballroom-guest-8
+        ref: dnd5e:monsters:guest
+        startingCell:
+          location:
+            q: 28
+            r: 40
+      - id: librarian
+        ref: dnd5e:monsters:librarian
+        startingCell:
+          location:
+            q: 59
+            r: -24
+      - id: reader-1
+        ref: dnd5e:monsters:reader
+        startingCell:
+          location:
+            q: 42
+            r: -23
+      - id: reader-2
+        ref: dnd5e:monsters:reader
+        startingCell:
+          location:
+            q: 55
+            r: -13
+      - id: banquet-guest-1
+        ref: dnd5e:monsters:guest
+        startingCell:
+          location:
+            q: 0
+            r: 60
+      - id: banquet-guest-2
+        ref: dnd5e:monsters:guest
+        startingCell:
+          location:
+            q: 18
+            r: 60
+      - id: banquet-guest-3
+        ref: dnd5e:monsters:guest
+        startingCell:
+          location:
+            q: -6
+            r: 72
+      - id: banquet-guest-4
+        ref: dnd5e:monsters:guest
+        startingCell:
+          location:
+            q: 12
+            r: 72
+      - id: audience-guard-1
+        ref: dnd5e:monsters:guard
+        startingCell:
+          location:
+            q: -2
+            r: -23
+      - id: audience-guard-2
+        ref: dnd5e:monsters:guard
+        startingCell:
+          location:
+            q: 18
+            r: -23
+      - id: usurper
+        ref: dnd5e:monsters:usurper
+        startingCell:
+          location:
+            q: 24
+            r: -55
+      - id: vault-armor-1
+        ref: dnd5e:monsters:animated-armor
+        startingCell:
+          location:
+            q: 43
+            r: -82
+      - id: vault-armor-2
+        ref: dnd5e:monsters:animated-armor
+        startingCell:
+          location:
+            q: 58
+            r: -82
+      - id: vault-armor-3
+        ref: dnd5e:monsters:animated-armor
+        startingCell:
+          location:
+            q: 38
+            r: -73
+      - id: vault-armor-4
+        ref: dnd5e:monsters:animated-armor
+        startingCell:
+          location:
+            q: 54
+            r: -73
     partyStart:
       q: -34
       r: 63
@@ -5132,6 +5680,123 @@ room:
         faction: off-duty
       off-duty-gambler-4:
         faction: off-duty
+      captain:
+        faction: captains-men
+      captain-guard-longbow:
+        faction: captains-men
+      captain-guard-shortbow:
+        faction: captains-men
+      captain-guard-crossbow:
+        faction: captains-men
+      barracks-lt:
+        faction: lieutenants-men
+      lt-guard-sword:
+        faction: lieutenants-men
+      lt-guard-axe:
+        faction: lieutenants-men
+      lt-guard-mace:
+        faction: lieutenants-men
+      prince:
+        faction: true-crown
+      prison-rat:
+        faction: rats
+      weeping-servant:
+        faction: servants
+      kitchen-servant:
+        faction: servants
+      cook:
+        faction: servants
+      resting-servant:
+        faction: servants
+      larder-rat:
+        faction: rats
+      crypt-skeleton-1:
+        faction: crypt-dead
+        behaviors:
+          - id: policy
+            use: crypt-skeleton-1-policy
+      crypt-skeleton-2:
+        faction: crypt-dead
+        behaviors:
+          - id: policy
+            use: crypt-skeleton-2-policy
+      crypt-archer-1:
+        faction: crypt-dead
+        behaviors:
+          - id: policy
+            use: crypt-archer-1-policy
+      crypt-archer-2:
+        faction: crypt-dead
+        behaviors:
+          - id: policy
+            use: crypt-archer-2-policy
+      priest-1:
+        faction: clergy
+      priest-2:
+        faction: clergy
+      courtyard-noble-1:
+        faction: courtyard-nobles
+      courtyard-noble-2:
+        faction: courtyard-nobles
+      courtyard-noble-3:
+        faction: courtyard-nobles
+      courtyard-noble-4:
+        faction: courtyard-nobles
+      courtyard-noble-5:
+        faction: courtyard-nobles
+      courtyard-noble-6:
+        faction: courtyard-nobles
+      patrol-guard-1:
+        faction: patrol
+      patrol-guard-2:
+        faction: patrol
+      ballroom-guest-1:
+        faction: ballroom-guests
+      ballroom-guest-2:
+        faction: ballroom-guests
+      ballroom-guest-3:
+        faction: ballroom-guests
+      ballroom-guest-4:
+        faction: ballroom-guests
+      ballroom-guest-5:
+        faction: ballroom-guests
+      ballroom-guest-6:
+        faction: ballroom-guests
+      ballroom-guest-7:
+        faction: ballroom-guests
+      ballroom-guest-8:
+        faction: ballroom-guests
+      librarian:
+        faction: scholars
+      reader-1:
+        faction: scholars
+      reader-2:
+        faction: scholars
+      banquet-guest-1:
+        faction: banquet-guests
+      banquet-guest-2:
+        faction: banquet-guests
+      banquet-guest-3:
+        faction: banquet-guests
+      banquet-guest-4:
+        faction: banquet-guests
+      audience-guard-1:
+        faction: throne-guard
+      audience-guard-2:
+        faction: throne-guard
+      usurper:
+        faction: usurper
+        behaviors:
+          - id: policy
+            use: usurper-policy
+      vault-armor-1:
+        faction: vault-guardians
+      vault-armor-2:
+        faction: vault-guardians
+      vault-armor-3:
+        faction: vault-guardians
+      vault-armor-4:
+        faction: vault-guardians
     doorBindings:
       connection-01-door: {}
       connection-06-door: {}
@@ -5242,6 +5907,126 @@ behaviorDefinitions:
   gate-lt-policy:
     recipe:
       ref: site:behaviors:gate-lt-policy
+      initial: ready
+      states:
+        ready:
+          transitions:
+            - on: time
+              do:
+                - pick: time
+            - on: turn
+              do:
+                - pick: time
+    table:
+      time:
+        - when:
+            enemy: reach
+          attack: enemy
+        - when:
+            enemy: seen
+          toward: enemy
+        - when:
+            enemy: none
+          hold: {}
+  crypt-skeleton-1-policy:
+    recipe:
+      ref: site:behaviors:crypt-skeleton-1-policy
+      initial: ready
+      states:
+        ready:
+          transitions:
+            - on: time
+              do:
+                - pick: time
+            - on: turn
+              do:
+                - pick: time
+    table:
+      time:
+        - when:
+            enemy: reach
+          attack: enemy
+        - when:
+            enemy: seen
+          toward: enemy
+        - when:
+            enemy: none
+          hold: {}
+  crypt-skeleton-2-policy:
+    recipe:
+      ref: site:behaviors:crypt-skeleton-2-policy
+      initial: ready
+      states:
+        ready:
+          transitions:
+            - on: time
+              do:
+                - pick: time
+            - on: turn
+              do:
+                - pick: time
+    table:
+      time:
+        - when:
+            enemy: reach
+          attack: enemy
+        - when:
+            enemy: seen
+          toward: enemy
+        - when:
+            enemy: none
+          hold: {}
+  crypt-archer-1-policy:
+    recipe:
+      ref: site:behaviors:crypt-archer-1-policy
+      initial: ready
+      states:
+        ready:
+          transitions:
+            - on: time
+              do:
+                - pick: time
+            - on: turn
+              do:
+                - pick: time
+    table:
+      time:
+        - when:
+            enemy: reach
+          attack: enemy
+        - when:
+            enemy: seen
+          toward: enemy
+        - when:
+            enemy: none
+          hold: {}
+  crypt-archer-2-policy:
+    recipe:
+      ref: site:behaviors:crypt-archer-2-policy
+      initial: ready
+      states:
+        ready:
+          transitions:
+            - on: time
+              do:
+                - pick: time
+            - on: turn
+              do:
+                - pick: time
+    table:
+      time:
+        - when:
+            enemy: reach
+          attack: enemy
+        - when:
+            enemy: seen
+          toward: enemy
+        - when:
+            enemy: none
+          hold: {}
+  usurper-policy:
+    recipe:
+      ref: site:behaviors:usurper-policy
       initial: ready
       states:
         ready:
