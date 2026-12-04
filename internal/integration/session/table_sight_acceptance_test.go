@@ -75,8 +75,7 @@ func TestAcceptance_ATableIsToldToItsSeatsAndToThoseWhoCanSeeIt(t *testing.T) {
 	require.Equal(t, us.Message(), ss.Message(), "the same words as an unknown table")
 
 	// Alice sits and deals; her public steps go to her and to bob, not to carol.
-	var firstActs map[string][]*storypb.Act
-	firstActs = s.watchEach(func() {
+	firstActs := s.watchEach(func() {
 		s.move("alice", sitReq())
 		s.move("alice", dealReq())
 	})
@@ -103,8 +102,7 @@ func TestAcceptance_ATableIsToldToItsSeatsAndToThoseWhoCanSeeIt(t *testing.T) {
 	require.Len(t, listedTables(t, s, "carol"), 1, "now she sees a seat, so the table is listed")
 	before := tableActIDs(s.story("alice"))
 
-	var later map[string][]*storypb.Act
-	later = s.watchEach(func() {
+	later := s.watchEach(func() {
 		s.move("alice", rollReq())
 		dice.queue(0) // no cheat: nothing queued is used
 		s.h.clock.Advance(3 * time.Second)
