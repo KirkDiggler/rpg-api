@@ -312,8 +312,10 @@ func TestAcceptance_AUsedTonicStaysAndItsRowSaysItHasNoChargesLeft(t *testing.T)
 	require.NotNil(t, row.GetWhy(), "with a reason")
 	t.Logf("why: reason=%v text=%q", row.GetWhy().GetReason(), row.GetWhy().GetText())
 	require.Equal(t, "the Tonic has no charges left", row.GetWhy().GetText())
-	require.Zero(t, countOf(s.shown("alice"), "You use up: Tonic."), "and alice was not told it is used up")
-	require.NotEmpty(t, s.shown("alice"), "though she was shown other words")
+	// The same stream holds a shown sentence of the same kind (positive), then
+	// not the used-up sentence.
+	require.Equal(t, 1, countOf(s.shown("alice"), "You receive: Tonic."), "alice's stream holds her receipt of the tonic")
+	require.Zero(t, countOf(s.shown("alice"), "You use up: Tonic."), "and not that the tonic is used up")
 }
 
 func countOf(words []string, want string) int {

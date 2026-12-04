@@ -46,6 +46,7 @@ func (h *StoryHandler) GetStory(ctx context.Context, req *sessionpb.GetStoryRequ
 		slog.InfoContext(ctx, logStoryRestarted, "session", req.GetSession(), "member", req.GetMember(),
 			"after_id", req.GetAfterId(), "rpc", "GetStory")
 	}
+	out.Acts = withoutCompares(ctx, out.Acts)
 	cut := pageEnd(out.Acts, limit)
 	slog.DebugContext(ctx, "session story: page folded",
 		"session", req.GetSession(), "member", req.GetMember(), "after_id", req.GetAfterId(),

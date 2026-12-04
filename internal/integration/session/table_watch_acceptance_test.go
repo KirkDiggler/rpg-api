@@ -37,6 +37,13 @@ type cupDice struct {
 	d20s []int
 }
 
+// pending is how many scripted d20s have not been rolled.
+func (d *cupDice) pending() int {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return len(d.d20s)
+}
+
 func (d *cupDice) queue(faces ...int) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -68,9 +75,23 @@ type cheatScene struct {
 
 func newCheatScene(t *testing.T, run string, edit func(string) string) *cheatScene {
 	t.Helper()
+	return newCheatSceneWith(t, run, edit)
+}
+
+// newCheatSceneWith is newCheatScene with more members in the run who never
+// sit at the table: they tell the table's seats from the whole run.
+func newCheatSceneWith(t *testing.T, run string, edit func(string) string, bystanders ...string) *cheatScene {
+	t.Helper()
 	dice := &cupDice{}
 	h := newAcceptanceHarnessWithDice(t, dice)
-	for _, c := range []struct{ id, player string }{{"alice", "player-alice"}, {"bob", "player-bob"}, {"carol", "player-carol"}} {
+	people := make([]struct{ id, player string }, 0, 3+len(bystanders))
+	for _, who := range []string{"alice", "bob", "carol"} {
+		people = append(people, struct{ id, player string }{who, "player-" + who})
+	}
+	for _, b := range bystanders {
+		people = append(people, struct{ id, player string }{b, "player-" + b})
+	}
+	for _, c := range people {
 		data := armedFighter(c.id, c.player)
 		data.Wallet = currency.FromSilver(10)
 		_, err := h.charRepo.Create(context.Background(), characterrepo.CreateInput{Character: &entities.Character{Data: data}})
@@ -83,7 +104,7 @@ func newCheatScene(t *testing.T, run string, edit func(string) string) *cheatSce
 	}
 	dungeon, err := sessionworld.Compile(raw)
 	require.NoError(t, err)
-	h.launchAtStart(t, run, dungeon.Spec, "alice", "bob", "carol")
+	h.launchAtStart(t, run, dungeon.Spec, append([]string{"alice", "bob", "carol"}, bystanders...)...)
 	s := &cheatScene{t: t, h: h, dice: dice, run: run}
 	for _, who := range []string{"alice", "bob", "carol"} {
 		s.move(who, &sessionpb.TableMoveRequest{Move: &sessionpb.TableMoveRequest_Sit{Sit: &sessionpb.TableSit{}}})
@@ -399,14 +420,14 @@ func TestAcceptance_ASpotIsToldToTheSpotterAndAFriendButNeverTheTurner(t *testin
 // TestAcceptance_TableRefusalsAreFailedPreconditionInWords: a second watch, a
 // second turn, and a turn at a table that allows no cheat.
 func TestAcceptance_TableRefusalsAreFailedPreconditionInWords(t *testing.T) {
-	s := newCheatScene(t, "refusal-run", nil)
+	s := newCheatScene(t, "refusal-run", limitOf(1))
 	require.Len(t, s.read("alice").GetCheats(), 1, "precondition: the table lists its one cheat")
 	require.Equal(t, "palm", s.read("alice").GetCheats()[0].GetName())
 	s.move("bob", watchReq())
 	require.ErrorContains(t, s.moveErr("bob", watchReq()), "You are already watching this hand.")
 	s.move("alice", rollReq())
 	s.move("alice", turnReq(0, 1))
-	require.ErrorContains(t, s.moveErr("alice", turnReq(1, 1)), "You have already turned a die this hand.")
+	require.ErrorContains(t, s.moveErr("alice", turnReq(1, 1)), "You have turned 1 die this hand, the most this table's game allows.")
 
 	none := newCheatScene(t, "no-cheat-run", func(site string) string {
 		return strings.Replace(site, "    cheats: [palm]\n", "", 1)

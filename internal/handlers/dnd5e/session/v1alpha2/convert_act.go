@@ -286,6 +286,13 @@ var tableStepKindToProto = map[tableplay.StepKind]sessionpb.TableStepKind{
 	tableplay.StepWatched: sessionpb.TableStepKind_TABLE_STEP_KIND_WATCHED,
 	tableplay.StepTurned:  sessionpb.TableStepKind_TABLE_STEP_KIND_TURNED,
 	tableplay.StepSpotted: sessionpb.TableStepKind_TABLE_STEP_KIND_SPOTTED,
+	// The table's tools are told to the whole table: a step like any other.
+	tableplay.StepBarred:    sessionpb.TableStepKind_TABLE_STEP_KIND_BARRED,
+	tableplay.StepUnbarred:  sessionpb.TableStepKind_TABLE_STEP_KIND_UNBARRED,
+	tableplay.StepFined:     sessionpb.TableStepKind_TABLE_STEP_KIND_FINED,
+	tableplay.StepCalledOff: sessionpb.TableStepKind_TABLE_STEP_KIND_CALLED_OFF,
+	tableplay.StepClosed:    sessionpb.TableStepKind_TABLE_STEP_KIND_CLOSED,
+	tableplay.StepReopened:  sessionpb.TableStepKind_TABLE_STEP_KIND_REOPENED,
 }
 
 var senseToProto = map[sdk.Sense]sessionpb.Sense{
@@ -831,12 +838,48 @@ func showToProto(b sdk.ShowAct) (*sessionpb.ShowAct, error) {
 	return out, p.err
 }
 
-// tableStepToProto spells one step at a game table part for part, and the
-// whole table after it through the one table converter.
+// errCompareOffTheRecord is the refusal of a compared step on a player's path.
+// The compare is told to no player; it is the author's, in the record only.
+var errCompareOffTheRecord = errors.New("a compared step is told to no player: it is in the record only")
+
+// stepPath is where a table step is being spelled. A compared step may be
+// spelled on the record path alone, and only recordTableStep passes it.
+type stepPath int
+
+const (
+	// onThePlayersPath is the act stream and a story read.
+	onThePlayersPath stepPath = iota
+	// onTheRecordPath is the development-mode record read.
+	onTheRecordPath
+)
+
+// compareKind is the wire kind of the compare, spelled on the record path only.
+// It is not in tableStepKindToProto, so a player's path cannot reach it.
+const compareKind = sessionpb.TableStepKind_TABLE_STEP_KIND_COMPARED
+
+// tableStepToProto spells one step at a game table for a player's path, part
+// for part, and the whole table after it through the one table converter. It
+// refuses a compared step: nothing on a player's path ever sends one.
 func tableStepToProto(b sdk.TableStepAct) (*sessionpb.TableStepAct, error) {
-	kind, err := lookup(tableStepKindToProto, b.Step.Kind, "table step kind")
-	if err != nil {
-		return nil, err
+	return spellTableStep(b, onThePlayersPath)
+}
+
+// spellTableStep is the one spelling of a table step. The compare's own parts
+// (scores, beaten seats) are set only for a compared step, and a compared step
+// is spelled only on the record path.
+func spellTableStep(b sdk.TableStepAct, path stepPath) (*sessionpb.TableStepAct, error) {
+	var kind sessionpb.TableStepKind
+	if b.Step.Kind == tableplay.StepCompared {
+		if path != onTheRecordPath {
+			return nil, errCompareOffTheRecord
+		}
+		kind = compareKind
+	} else {
+		var err error
+		kind, err = lookup(tableStepKindToProto, b.Step.Kind, "table step kind")
+		if err != nil {
+			return nil, err
+		}
 	}
 	var p parties
 	out := &sessionpb.TableStepAct{
@@ -851,6 +894,21 @@ func tableStepToProto(b sdk.TableStepAct) (*sessionpb.TableStepAct, error) {
 		Die:             int32(b.Step.Die),  //nolint:gosec // a die number fits int32; 1-based, as the session gives it
 		SpotterMemberId: b.Step.Spotter,
 		Table:           tableconv.GameTableToProto(b.Step.View),
+	}
+	if kind == compareKind {
+		out.Scores = make([]*sessionpb.TableSeatScore, 0, len(b.Step.Scores))
+		for _, sc := range b.Step.Scores {
+			out.Scores = append(out.Scores, &sessionpb.TableSeatScore{
+				MemberId: sc.Member, Score: int32(sc.Score), Source: sc.Source, //nolint:gosec // a score fits int32
+			})
+		}
+		out.BeatenMemberIds = append([]string(nil), b.Step.Beaten...)
+	}
+	if kind == sessionpb.TableStepKind_TABLE_STEP_KIND_FINED {
+		out.Payee = b.Step.Payee
+	}
+	if kind == sessionpb.TableStepKind_TABLE_STEP_KIND_SPOTTED {
+		out.Shareable = b.Step.Shareable
 	}
 	return out, p.err
 }

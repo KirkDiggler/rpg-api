@@ -14,6 +14,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/tableplay"
 
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
 	"github.com/KirkDiggler/rpg-api/internal/auth"
@@ -412,4 +413,71 @@ func runEnds(acts []*sessionpb.Act) []bool {
 		out[i] = a.GetRunEnd()
 	}
 	return out
+}
+
+// comparedStoryAct is a compared step forced into a member's story. The engine
+// never tells one to a player (it is record only), so none is ever there; this
+// is the seam that proves none would get out.
+func comparedStoryAct(id string) sdk.Act {
+	return sdk.Act{
+		Session: "sess-1", ID: id, Recipient: "char-1", Family: sdk.FamilyAct, Act: "table:" + id, Verb: "table",
+		Body: sdk.TableStepAct{By: alice, Table: "mess-hall-table", Step: tableplay.Step{
+			Kind: tableplay.StepCompared, Seat: "alice", Total: 12,
+			Scores: []tableplay.SeatScore{{Member: "bob", Score: 21, Source: "watch"}}, Beaten: []string{"bob"},
+		}},
+	}
+}
+
+// TestAComparedStepNeverReachesAPlayersStory: the compare is the author's, in
+// the record only. If one were ever in a member's story it is dropped and
+// logged: nothing of it reaches the player, not even a refused act with its
+// id. The acts beside it arrive whole, on a story read, on the stream's replay
+// and on the stream's live path.
+func (s *StoryHandlerSuite) TestAComparedStepNeverReachesAPlayersStory() {
+	all := []sdk.Act{storyAct("A"), comparedStoryAct("B"), storyAct("C")}
+	broker := sessionorch.NewActBroker(8)
+	s.seated()
+	s.manager.EXPECT().Acts(gomock.Any(), gomock.Any()).Return(&sdk.ActsOutput{Acts: all}, nil).Times(2)
+	h := s.handler(broker)
+
+	// The story read.
+	page, err := h.GetStory(s.ctx, &sessionpb.GetStoryRequest{Session: "sess-1", Member: "char-1"})
+	s.Require().NoError(err)
+	s.requireOnlyOrdinary(page.GetActs(), "A", "C")
+	s.False(page.GetMore())
+
+	// The stream's replay.
+	stream, done := s.run(h, "")
+	var replayed []*sessionpb.Act
+	for i := 0; i < 2; i++ {
+		replayed = append(replayed, stream.next(s.T()).GetAct())
+	}
+	s.requireOnlyOrdinary(replayed, "A", "C")
+
+	// The stream's live path.
+	s.Require().NoError(broker.PublishActs(s.ctx, []sdk.Act{storyAct("D"), comparedStoryAct("E"), storyAct("F")}))
+	var live []*sessionpb.Act
+	for i := 0; i < 2; i++ {
+		live = append(live, stream.next(s.T()).GetAct())
+	}
+	s.requireOnlyOrdinary(live, "D", "F")
+	s.quiet(stream)
+	s.cancel()
+	s.NoError(s.ended(done))
+}
+
+// requireOnlyOrdinary: exactly the ordinary acts named, in order, each with
+// its body (positive first), and nothing else: no refused act, no id, no
+// reason of the dropped compare.
+func (s *StoryHandlerSuite) requireOnlyOrdinary(acts []*sessionpb.Act, want ...string) {
+	s.Require().Len(acts, len(want), "the member's story is exactly the ordinary acts")
+	for _, a := range acts {
+		s.NotNil(a.GetClock(), "an ordinary act arrives with its body")
+		s.False(a.GetRefused())
+	}
+	s.Equal(want, ids(acts))
+	for _, a := range acts {
+		s.NotContains(a.GetRefusal(), "record only")
+		s.NotContains(a.GetAct(), "table:")
+	}
 }

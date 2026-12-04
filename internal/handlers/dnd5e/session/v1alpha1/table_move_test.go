@@ -296,7 +296,8 @@ func TestTableMove_TheCupRefusalsKeepTheirSentence(t *testing.T) {
 		"not shown": {sdk.ErrNotShown, "Show the roll under the cup to the table first."},
 		"dealt out": {sdk.ErrNotAtTable, "You were not dealt in to this hand, so you cannot do that."},
 		"watching":  {sdk.ErrAlreadyWatching, "You are already watching this hand."},
-		"turned":    {sdk.ErrAlreadyTurned, "You have already turned a die this hand."},
+		"turned":    {sdk.ErrAlreadyTurned, "You have turned 2 dice this hand, the most this table's game allows."},
+		"turned 1":  {sdk.ErrAlreadyTurned, "You have turned 1 die this hand, the most this table's game allows."},
 		"no cheat":  {sdk.ErrCheatNotAllowed, "This table does not allow that."},
 	} {
 		t.Run(name, func(t *testing.T) {

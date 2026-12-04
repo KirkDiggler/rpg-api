@@ -8,6 +8,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/tableplay"
 
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
 	"github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/sdkerr"
@@ -62,6 +63,7 @@ func (h *StoryHandler) StreamEvents(req *sessionpb.StreamEventsRequest, stream s
 	if err != nil {
 		return sdkerr.StatusError(err)
 	}
+	replay.Acts = withoutCompares(ctx, replay.Acts)
 	// last is the last id this stream delivered. Before anything is sent it is
 	// the request's after_id, as on StreamRecord: a lag before the first send
 	// then reports the request's own resume point, which is the right GetStory
@@ -114,6 +116,10 @@ func (h *StoryHandler) StreamEvents(req *sessionpb.StreamEventsRequest, stream s
 				if b.Act.ID <= replayed {
 					continue // already sent by the catch-up read
 				}
+				if isCompare(b.Act) {
+					slog.ErrorContext(ctx, logCompareDropped, "session", b.Act.Session, "recipient", b.Act.Recipient, "id", b.Act.ID)
+					continue
+				}
 				if err := send(b.Act, b.RunEnd); err != nil {
 					return err
 				}
@@ -126,6 +132,33 @@ func (h *StoryHandler) StreamEvents(req *sessionpb.StreamEventsRequest, stream s
 // and a story read are whole runs, so the last act of the slice ends one too.
 func runEndAt(acts []sdk.Act, i int) bool {
 	return i == len(acts)-1 || acts[i+1].ID != acts[i].ID
+}
+
+// logCompareDropped is the server-side line for a compared step found in a
+// member's story. The engine never tells one to a player; if one is ever
+// there, nothing of it reaches the player, not even a refused act with its id.
+const logCompareDropped = "session story: a compared step was in a member's story and was dropped, nothing sent"
+
+// withoutCompares is acts without any compared step, each one logged. The
+// compare is in the record only; a player's story, replay and live stream
+// never carry it, and never say that one happened.
+func withoutCompares(ctx context.Context, acts []sdk.Act) []sdk.Act {
+	kept := acts[:0:0]
+	for _, a := range acts {
+		if isCompare(a) {
+			slog.ErrorContext(ctx, logCompareDropped, "session", a.Session, "recipient", a.Recipient, "id", a.ID)
+			continue
+		}
+		kept = append(kept, a)
+	}
+	return kept
+}
+
+// isCompare is whether the act is the engine's compare, which is told to no
+// player.
+func isCompare(a sdk.Act) bool {
+	step, ok := a.Body.(sdk.TableStepAct)
+	return ok && step.Step.Kind == tableplay.StepCompared
 }
 
 // convertLogged spells one act, logging the reason when it goes out refused.
