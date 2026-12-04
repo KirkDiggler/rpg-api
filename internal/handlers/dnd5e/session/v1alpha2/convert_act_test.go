@@ -1096,6 +1096,27 @@ func (s *ConvertActSuite) TestTableStepsOfTheCupConvert() {
 				Table: tableconv.GameTableToProto(tableAfter()),
 			},
 		},
+		"watched": {
+			tableplay.Step{Kind: tableplay.StepWatched, Seat: "alice", Total: 14, View: tableAfter()},
+			&sessionpb.TableStepAct{
+				Kind: sessionpb.TableStepKind_TABLE_STEP_KIND_WATCHED, SeatMemberId: "alice", Total: 14,
+				Table: tableconv.GameTableToProto(tableAfter()),
+			},
+		},
+		"turned": {
+			tableplay.Step{Kind: tableplay.StepTurned, Seat: "alice", From: 6, To: 1, Die: 3, View: tableAfter()},
+			&sessionpb.TableStepAct{
+				Kind: sessionpb.TableStepKind_TABLE_STEP_KIND_TURNED, SeatMemberId: "alice", FromFace: 6, ToFace: 1, Die: 3,
+				Table: tableconv.GameTableToProto(tableAfter()),
+			},
+		},
+		"spotted": {
+			tableplay.Step{Kind: tableplay.StepSpotted, Seat: "alice", Spotter: "gate-1", View: tableAfter()},
+			&sessionpb.TableStepAct{
+				Kind: sessionpb.TableStepKind_TABLE_STEP_KIND_SPOTTED, SeatMemberId: "alice", SpotterMemberId: "gate-1",
+				Table: tableconv.GameTableToProto(tableAfter()),
+			},
+		},
 		"shown, in time": {
 			tableplay.Step{Kind: tableplay.StepShown, Seat: "alice", Faces: []int{6, 5}, View: tableAfter()},
 			&sessionpb.TableStepAct{
@@ -1111,4 +1132,27 @@ func (s *ConvertActSuite) TestTableStepsOfTheCupConvert() {
 			s.True(proto.Equal(c.want, got), "got %v", got)
 		})
 	}
+}
+
+// TestAWatchedOrTurnedStepCarriesItsRollThroughTheSharedConverter: the roll
+// the session built is spelled by the one roll converter; the api decodes no
+// calculation, and a step with no roll carries none.
+func (s *ConvertActSuite) TestAWatchedOrTurnedStepCarriesItsRollThroughTheSharedConverter() {
+	watch := &sdk.Roll{Expression: "1d20+3", Dice: []int{14}, Total: 17}
+	got, err := tableStepToProto(sdk.TableStepAct{
+		By: alice, Table: "mess-hall-table", Roll: watch,
+		Step: tableplay.Step{Kind: tableplay.StepWatched, Seat: "alice", Total: 17, View: tableAfter()},
+	})
+	s.Require().NoError(err)
+	s.Require().NotNil(got.GetRoll())
+	s.Equal("1d20+3", got.GetRoll().GetExpression())
+	s.Equal([]int32{14}, got.GetRoll().GetDice())
+	s.Equal(int32(17), got.GetRoll().GetTotal())
+
+	none, err := tableStepToProto(sdk.TableStepAct{
+		By: alice, Table: "mess-hall-table",
+		Step: tableplay.Step{Kind: tableplay.StepSpotted, Seat: "alice", Spotter: "gate-1", View: tableAfter()},
+	})
+	s.Require().NoError(err)
+	s.Nil(none.GetRoll())
 }

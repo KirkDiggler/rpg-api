@@ -237,3 +237,30 @@ func handSeat(t *testing.T, table *storypb.GameTable, member string) *storypb.Ta
 	require.FailNow(t, "no such hand seat", member)
 	return nil
 }
+
+func TestGameTableToProto_AViewersOwnSeatSaysWatchingAndTurned(t *testing.T) {
+	view := midTurn()
+	view.Hand.Seats[1].Watching = true
+	view.Hand.Seats[1].Turned = true
+
+	got := GameTableToProto(view)
+
+	require.True(t, handSeat(t, got, "char-alice").GetWatching())
+	require.True(t, handSeat(t, got, "char-alice").GetTurned())
+	require.False(t, handSeat(t, got, "off-duty-gambler-1").GetWatching(), "a seat with no flag shows none")
+	require.False(t, handSeat(t, got, "off-duty-gambler-1").GetTurned())
+}
+
+func TestGameTableToProto_TheCheatsThisTableAllows(t *testing.T) {
+	view := midTurn()
+	view.Cheats = []tableplay.Cheat{{Name: "palm", Kind: "turn", Skill: "sleight-of-hand"}, {Name: "slip", Kind: "turn"}}
+
+	got := GameTableToProto(view)
+
+	require.Len(t, got.GetCheats(), 2)
+	require.Equal(t, "palm", got.GetCheats()[0].GetName())
+	require.Equal(t, "turn", got.GetCheats()[0].GetKind())
+	require.Equal(t, "sleight-of-hand", got.GetCheats()[0].GetSkill())
+	require.Equal(t, "slip", got.GetCheats()[1].GetName())
+	require.Empty(t, GameTableToProto(midTurn()).GetCheats(), "a table that allows none has none")
+}
