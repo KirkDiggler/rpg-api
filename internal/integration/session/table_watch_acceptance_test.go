@@ -215,6 +215,48 @@ func TestAcceptance_AWatchIsToldOnlyToTheWatcher(t *testing.T) {
 		require.False(t, tableFlagged(t, s.read(who), "bob", true), "%s's read of bob's seat", who)
 	}
 	require.False(t, tableFlagged(t, aliceRoll, "bob", true), "alice's move response, made while bob watches")
+
+	// And nothing else differs: with the same dice and no watch, alice's and
+	// carol's streams are the same, count for count and step for step, and
+	// alice's roll response is the same table.
+	plain := playACup(t, "no-watch-run", false, 0, nil)
+	watching := playACup(t, "watch-compare-run", false, bobWatch, nil)
+	for _, who := range []string{"alice", "carol"} {
+		requireSameSteps(t, who+": a watch by bob", watching.pre[who], plain.pre[who])
+	}
+	require.True(t, proto.Equal(plain.resp["roll"], watching.resp["roll"]), "alice's roll response is the same table")
+}
+
+// requireSameSteps fails unless two streams hold as many acts, and the same
+// table steps in the same order.
+func requireSameSteps(t *testing.T, what string, a, b []*storypb.Act) {
+	t.Helper()
+	require.Len(t, a, len(b), "%s: as many acts of any kind", what)
+	as, bs := tableSteps(a), tableSteps(b)
+	require.Len(t, as, len(bs), "%s: as many table steps", what)
+	for i := range as {
+		require.True(t, proto.Equal(as[i], bs[i]), "%s: step %d differs: %v vs %v", what, i, as[i], bs[i])
+	}
+}
+
+// TestAcceptance_TheTurnerCannotTellSheWasCaught: the same hand, the same
+// dice, with bob's watch score above the cheat total and below it. Alice's
+// stream, her story and her turn response are the same either way, so nothing
+// she is shown says whether anyone beat her.
+// Hand-break: making her stream differ when a seat beat the cheat (delivering
+// the spotted step to her) fails the "alice's stream" line.
+func TestAcceptance_TheTurnerCannotTellSheWasCaught(t *testing.T) {
+	caught := playACup(t, "caught-run", true, bobWatch, nil)
+	// Positive first: bob really did beat the cheat in the first hand.
+	require.Len(t, stepsOfKind(caught.pre["bob"], storypb.TableStepKind_TABLE_STEP_KIND_SPOTTED), 1, "precondition: bob spotted it")
+	missed := playACup(t, "missed-run", true, 1, nil)
+	require.Empty(t, stepsOfKind(missed.pre["bob"], storypb.TableStepKind_TABLE_STEP_KIND_SPOTTED), "precondition: bob's score of 2 did not")
+
+	requireSameSteps(t, "alice's stream", caught.pre["alice"], missed.pre["alice"])
+	requireSameSteps(t, "alice's stream after the show", caught.post["alice"], missed.post["alice"])
+	requireSameSteps(t, "alice's story", caught.scene.story("alice"), missed.scene.story("alice"))
+	require.True(t, proto.Equal(caught.resp["turn"], missed.resp["turn"]), "alice's turn response is the same table")
+	require.True(t, proto.Equal(caught.resp["roll"], missed.resp["roll"]), "alice's roll response is the same table")
 }
 
 type heldHand struct {
@@ -224,14 +266,15 @@ type heldHand struct {
 }
 
 // playACup rolls alice's hand under the cup, turning a die when turn is set,
-// then shows it at the beat. bobWatches has bob watch first.
-func playACup(t *testing.T, run string, turn, bobWatches bool, edit func(string) string) *heldHand {
+// then shows it at the beat. A bobFace above 0 has bob watch first, with that
+// d20.
+func playACup(t *testing.T, run string, turn bool, bobFace int, edit func(string) string) *heldHand {
 	t.Helper()
 	s := newCheatScene(t, run, edit)
 	hh := &heldHand{scene: s, resp: map[string]*storypb.GameTable{}}
 	hh.pre = s.watchEach(func() {
-		if bobWatches {
-			s.dice.queue(bobWatch)
+		if bobFace > 0 {
+			s.dice.queue(bobFace)
 			hh.resp["bob"] = s.move("bob", watchReq())
 		}
 		hh.resp["roll"] = s.move("alice", rollReq())
@@ -251,7 +294,7 @@ func playACup(t *testing.T, run string, turn, bobWatches bool, edit func(string)
 // sees any difference from a hand with no turn until the show.
 // A hand-break that makes the turned step public fails the "no TURNED" lines.
 func TestAcceptance_ATurnIsToldOnlyToTheTurner(t *testing.T) {
-	turned := playACup(t, "turn-run", true, false, nil)
+	turned := playACup(t, "turn-run", true, 0, nil)
 	s := turned.scene
 
 	// Positive first: the turner.
@@ -281,7 +324,7 @@ func TestAcceptance_ATurnIsToldOnlyToTheTurner(t *testing.T) {
 
 	// No difference at all, before the show, from a hand with the same dice and
 	// no turn: another member's whole stream is the same, step for step.
-	plain := playACup(t, "no-turn-run", false, false, nil)
+	plain := playACup(t, "no-turn-run", false, 0, nil)
 	for _, who := range []string{"bob", "carol"} {
 		a, b := tableSteps(turned.pre[who]), tableSteps(plain.pre[who])
 		require.Len(t, a, len(b), "%s is sent as many table steps for a turn as for none", who)
@@ -316,7 +359,7 @@ func TestAcceptance_ASpotIsToldToTheSpotterAndAFriendButNeverTheTurner(t *testin
 	}
 
 	t.Run("default sharing", func(t *testing.T) {
-		hh := playACup(t, "spot-run", true, true, nil)
+		hh := playACup(t, "spot-run", true, bobWatch, nil)
 		s := hh.scene
 		// Positive first: the spotter.
 		bobs := spotted(hh.pre["bob"])
@@ -339,7 +382,7 @@ func TestAcceptance_ASpotIsToldToTheSpotterAndAFriendButNeverTheTurner(t *testin
 	})
 
 	t.Run("sharing own", func(t *testing.T) {
-		hh := playACup(t, "spot-own-run", true, true, func(site string) string {
+		hh := playACup(t, "spot-own-run", true, bobWatch, func(site string) string {
 			return strings.Replace(site, "    cheats: [palm]\n", "    cheats: [palm]\n    sharing: own\n", 1)
 		})
 		s := hh.scene
