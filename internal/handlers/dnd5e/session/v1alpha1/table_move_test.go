@@ -108,9 +108,10 @@ func TestTableMove_ForeignMember_IsRefusedBeforeTheSDK(t *testing.T) {
 // SDK's kind, and a keep's picks arrive in the order sent.
 func TestTableMove_EachMoveReachesTheSDKAsItsKind(t *testing.T) {
 	for name, tc := range map[string]struct {
-		set   func(req *sessionpb.TableMoveRequest)
-		kind  sdk.TableMoveKind
-		picks []int
+		set         func(req *sessionpb.TableMoveRequest)
+		kind        sdk.TableMoveKind
+		picks       []int
+		index, face int
 	}{
 		"sit": {
 			set: func(req *sessionpb.TableMoveRequest) {
@@ -154,6 +155,19 @@ func TestTableMove_EachMoveReachesTheSDKAsItsKind(t *testing.T) {
 			},
 			kind: sdk.TableMoveShow,
 		},
+		"watch": {
+			set: func(req *sessionpb.TableMoveRequest) {
+				req.Move = &sessionpb.TableMoveRequest_Watch{Watch: &sessionpb.TableWatch{}}
+			},
+			kind: sdk.TableMoveWatch,
+		},
+		"turn": {
+			set: func(req *sessionpb.TableMoveRequest) {
+				req.Move = &sessionpb.TableMoveRequest_Turn{Turn: &sessionpb.TableTurn{Index: 2, Face: 1}}
+			},
+			kind:  sdk.TableMoveTurn,
+			index: 2, face: 1,
+		},
 		"keep": {
 			set: func(req *sessionpb.TableMoveRequest) {
 				req.Move = &sessionpb.TableMoveRequest_Keep{Keep: &sessionpb.TableKeep{Picks: []int32{2, 0}}}
@@ -170,7 +184,7 @@ func TestTableMove_EachMoveReachesTheSDKAsItsKind(t *testing.T) {
 			// zero time must be unreachable from a client.
 			mgr.EXPECT().TableMove(gomock.Any(), &sdk.TableMoveInput{
 				Session: tableSession, Member: tableMember, Table: tableID, Kind: tc.kind, Picks: tc.picks,
-				At: tableClock,
+				Index: tc.index, Face: tc.face, At: tableClock,
 			}).Return(&sdk.TableMoveOutput{}, nil)
 
 			h := &Handler{manager: mgr, characters: anyMemberOwnedBy(ctrl, "alice"), now: func() time.Time { return tableClock }}
@@ -227,6 +241,9 @@ func TestTableMove_ARefusalMapsThroughSdkerr(t *testing.T) {
 		"no cup":        {sdk.ErrNoCup, codes.FailedPrecondition},
 		"beat":          {sdk.ErrBeatNotPassed, codes.FailedPrecondition},
 		"not shown":     {sdk.ErrNotShown, codes.FailedPrecondition},
+		"watching":      {sdk.ErrAlreadyWatching, codes.FailedPrecondition},
+		"turned":        {sdk.ErrAlreadyTurned, codes.FailedPrecondition},
+		"no cheat":      {sdk.ErrCheatNotAllowed, codes.FailedPrecondition},
 	} {
 		t.Run(name, func(t *testing.T) {
 			ctrl := gomock.NewController(t)
@@ -277,6 +294,10 @@ func TestTableMove_TheCupRefusalsKeepTheirSentence(t *testing.T) {
 		"no cup":    {sdk.ErrNoCup, "You have no roll under the cup to show."},
 		"beat":      {sdk.ErrBeatNotPassed, "The roll has not been under the cup long enough to show yet."},
 		"not shown": {sdk.ErrNotShown, "Show the roll under the cup to the table first."},
+		"dealt out": {sdk.ErrNotAtTable, "You were not dealt in to this hand, so you cannot do that."},
+		"watching":  {sdk.ErrAlreadyWatching, "You are already watching this hand."},
+		"turned":    {sdk.ErrAlreadyTurned, "You have already turned a die this hand."},
+		"no cheat":  {sdk.ErrCheatNotAllowed, "This table does not allow that."},
 	} {
 		t.Run(name, func(t *testing.T) {
 			ctrl := gomock.NewController(t)

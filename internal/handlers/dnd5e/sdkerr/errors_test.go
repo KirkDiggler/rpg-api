@@ -212,6 +212,13 @@ func sentinelCases() []sentinelCase {
 		{"ErrNoCup", sdk.ErrNoCup, codes.FailedPrecondition},
 		{"ErrBeatNotPassed", sdk.ErrBeatNotPassed, codes.FailedPrecondition},
 		{"ErrNotShown", sdk.ErrNotShown, codes.FailedPrecondition},
+		// Watch and turn (rpg-project#1524).
+		{"ErrAlreadyWatching", sdk.ErrAlreadyWatching, codes.FailedPrecondition},
+		{"ErrAlreadyTurned", sdk.ErrAlreadyTurned, codes.FailedPrecondition},
+		{"ErrCheatNotAllowed", sdk.ErrCheatNotAllowed, codes.FailedPrecondition},
+		// The table's tools (session v0.259.0).
+		{"ErrBarred", sdk.ErrBarred, codes.FailedPrecondition},
+		{"ErrTableClosed", sdk.ErrTableClosed, codes.FailedPrecondition},
 		{"ErrNotInInventory", sdk.ErrNotInInventory, codes.FailedPrecondition},
 		// ErrNotAPack (Unpack, rpg-toolkit#1544): a real, resolvable item
 		// that simply isn't a Pack. Same shape as ErrNotAVendor above.

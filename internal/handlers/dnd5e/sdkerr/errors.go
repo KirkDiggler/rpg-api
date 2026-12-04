@@ -623,7 +623,20 @@ func StatusErrorFor(err error, viewer string) error {
 		errors.Is(err, sdk.ErrCannotCover),
 		errors.Is(err, sdk.ErrNoCup),
 		errors.Is(err, sdk.ErrBeatNotPassed),
-		errors.Is(err, sdk.ErrNotShown):
+		errors.Is(err, sdk.ErrNotShown),
+		// ErrAlreadyWatching, ErrAlreadyTurned, ErrCheatNotAllowed
+		// (rpg-project#1524): a second watch or a second turn in one hand,
+		// and a cheat the table does not allow. Each is the table's state
+		// refusing a well-formed move; the session's sentence stays.
+		errors.Is(err, sdk.ErrAlreadyWatching),
+		errors.Is(err, sdk.ErrAlreadyTurned),
+		errors.Is(err, sdk.ErrCheatNotAllowed),
+		// ErrBarred, ErrTableClosed (rpg-project#1458, the table's tools): a
+		// seat the table has barred asking to sit, and a sit or a deal at a
+		// table the author closed. The table's own state refusing a
+		// well-formed move; the session's sentence stays.
+		errors.Is(err, sdk.ErrBarred),
+		errors.Is(err, sdk.ErrTableClosed):
 		return status.Error(codes.FailedPrecondition, err.Error())
 
 	// ErrCannotMove (rpg-project#990) without its detail: the session's

@@ -1096,6 +1096,27 @@ func (s *ConvertActSuite) TestTableStepsOfTheCupConvert() {
 				Table: tableconv.GameTableToProto(tableAfter()),
 			},
 		},
+		"watched": {
+			tableplay.Step{Kind: tableplay.StepWatched, Seat: "alice", Total: 14, View: tableAfter()},
+			&sessionpb.TableStepAct{
+				Kind: sessionpb.TableStepKind_TABLE_STEP_KIND_WATCHED, SeatMemberId: "alice", Total: 14,
+				Table: tableconv.GameTableToProto(tableAfter()),
+			},
+		},
+		"turned": {
+			tableplay.Step{Kind: tableplay.StepTurned, Seat: "alice", From: 6, To: 1, Die: 3, View: tableAfter()},
+			&sessionpb.TableStepAct{
+				Kind: sessionpb.TableStepKind_TABLE_STEP_KIND_TURNED, SeatMemberId: "alice", FromFace: 6, ToFace: 1, Die: 3,
+				Table: tableconv.GameTableToProto(tableAfter()),
+			},
+		},
+		"spotted": {
+			tableplay.Step{Kind: tableplay.StepSpotted, Seat: "alice", Spotter: "gate-1", View: tableAfter()},
+			&sessionpb.TableStepAct{
+				Kind: sessionpb.TableStepKind_TABLE_STEP_KIND_SPOTTED, SeatMemberId: "alice", SpotterMemberId: "gate-1",
+				Table: tableconv.GameTableToProto(tableAfter()),
+			},
+		},
 		"shown, in time": {
 			tableplay.Step{Kind: tableplay.StepShown, Seat: "alice", Faces: []int{6, 5}, View: tableAfter()},
 			&sessionpb.TableStepAct{
@@ -1111,4 +1132,73 @@ func (s *ConvertActSuite) TestTableStepsOfTheCupConvert() {
 			s.True(proto.Equal(c.want, got), "got %v", got)
 		})
 	}
+}
+
+// TestAWatchedOrTurnedStepCarriesItsRollThroughTheSharedConverter: the roll
+// the session built is spelled by the one roll converter; the api decodes no
+// calculation, and a step with no roll carries none.
+func (s *ConvertActSuite) TestAWatchedOrTurnedStepCarriesItsRollThroughTheSharedConverter() {
+	watch := &sdk.Roll{Expression: "1d20+3", Dice: []int{14}, Total: 17}
+	got, err := tableStepToProto(sdk.TableStepAct{
+		By: alice, Table: "mess-hall-table", Roll: watch,
+		Step: tableplay.Step{Kind: tableplay.StepWatched, Seat: "alice", Total: 17, View: tableAfter()},
+	})
+	s.Require().NoError(err)
+	s.Require().NotNil(got.GetRoll())
+	s.Equal("1d20+3", got.GetRoll().GetExpression())
+	s.Equal([]int32{14}, got.GetRoll().GetDice())
+	s.Equal(int32(17), got.GetRoll().GetTotal())
+
+	none, err := tableStepToProto(sdk.TableStepAct{
+		By: alice, Table: "mess-hall-table",
+		Step: tableplay.Step{Kind: tableplay.StepSpotted, Seat: "alice", Spotter: "gate-1", View: tableAfter()},
+	})
+	s.Require().NoError(err)
+	s.Nil(none.GetRoll())
+}
+
+// engineScores is what the engine writes on a compared step.
+func engineScores() ([]tableplay.SeatScore, []string) {
+	return []tableplay.SeatScore{{Member: "bob", Score: 21, Source: "watch"}}, []string{"bob"}
+}
+
+// TestOnlyAComparedStepCarriesScoresAndBeatenSeats: a step of any other kind
+// that happens to carry engine scores (forced here) converts with both empty,
+// on either path; and the compare itself carries them only on the record path.
+func (s *ConvertActSuite) TestOnlyAComparedStepCarriesScoresAndBeatenSeats() {
+	scores, beaten := engineScores()
+	for _, kind := range []tableplay.StepKind{
+		tableplay.StepShown, tableplay.StepSpotted, tableplay.StepTurned, tableplay.StepFined, tableplay.StepKept,
+	} {
+		step := tableplay.Step{Kind: kind, Seat: "alice", Scores: scores, Beaten: beaten, View: tableAfter()}
+		for name, spell := range map[string]func(sdk.TableStepAct) (*sessionpb.TableStepAct, error){
+			"the player's path": tableStepToProto,
+			"the record path":   func(b sdk.TableStepAct) (*sessionpb.TableStepAct, error) { return spellTableStep(b, onTheRecordPath) },
+		} {
+			got, err := spell(sdk.TableStepAct{By: alice, Table: "mess-hall-table", Step: step})
+			s.Require().NoError(err, "%s %s", name, kind)
+			s.Empty(got.GetScores(), "%s %s carries no scores", name, kind)
+			s.Empty(got.GetBeatenMemberIds(), "%s %s carries no beaten seats", name, kind)
+		}
+	}
+	compare := tableplay.Step{Kind: tableplay.StepCompared, Seat: "alice", Total: 12, Scores: scores, Beaten: beaten, View: tableAfter()}
+	got, err := spellTableStep(sdk.TableStepAct{By: alice, Table: "mess-hall-table", Step: compare}, onTheRecordPath)
+	s.Require().NoError(err)
+	s.Len(got.GetScores(), 1, "the compare, on the record path, carries them")
+	s.Equal([]string{"bob"}, got.GetBeatenMemberIds())
+}
+
+// TestOnlyTheRecordPathMaySpellACompare: the act path's converter refuses a
+// compared step, and an act holding one goes out refused with no body.
+func (s *ConvertActSuite) TestOnlyTheRecordPathMaySpellACompare() {
+	scores, beaten := engineScores()
+	step := tableplay.Step{Kind: tableplay.StepCompared, Seat: "alice", Total: 12, Scores: scores, Beaten: beaten, View: tableAfter()}
+	got, err := tableStepToProto(sdk.TableStepAct{By: alice, Table: "mess-hall-table", Step: step})
+	s.Require().ErrorIs(err, errCompareOffTheRecord)
+	s.Nil(got)
+
+	out, err := actToProto(sdk.Act{ID: "id-1", Family: sdk.FamilyAct, Body: sdk.TableStepAct{By: alice, Table: "mess-hall-table", Step: step}})
+	s.Require().ErrorIs(err, errCompareOffTheRecord)
+	s.True(out.GetRefused())
+	s.Nil(out.GetBody())
 }
