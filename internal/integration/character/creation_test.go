@@ -58,11 +58,11 @@ func (s *CharacterCreationSuite) SetupTest() {
 	// Lease this package's shared Redis container (rpg-api#699) — see
 	// main_test.go. Released in TearDownTest. Each test still gets its
 	// own fresh TestServer (gRPC server, repos, brokers, clients); only
-	// the Redis container/connection is shared across tests.
+	// the Redis endpoint and compiled read-only shelf are shared.
 	s.release = sharedRedis.Lease()
 
 	var err error
-	s.server, err = harness.NewWithRedis(s.ctx, nil, sharedRedis.Addr)
+	s.server, err = harness.NewWithRedis(s.ctx, characterServerConfig(), sharedRedis.Addr)
 	s.Require().NoError(err, "failed to create test server")
 	s.Require().NoError(s.server.FlushRedis(s.ctx), "failed to flush redis")
 }
@@ -124,7 +124,7 @@ func TestUpdateAppearance_HidesForeignDraftExistence(t *testing.T) {
 	release := sharedRedis.Lease()
 	defer release()
 
-	server, err := harness.NewWithRedis(ctx, nil, sharedRedis.Addr)
+	server, err := harness.NewWithRedis(ctx, characterServerConfig(), sharedRedis.Addr)
 	require.NoError(t, err)
 	defer server.Close()
 	require.NoError(t, server.FlushRedis(ctx))
@@ -162,7 +162,7 @@ func TestHairCustomization_PersistsDraftFinalizationAndGetCharacter(t *testing.T
 	release := sharedRedis.Lease()
 	defer release()
 
-	server, err := harness.NewWithRedis(ctx, nil, sharedRedis.Addr)
+	server, err := harness.NewWithRedis(ctx, characterServerConfig(), sharedRedis.Addr)
 	require.NoError(t, err)
 	defer server.Close()
 	require.NoError(t, server.FlushRedis(ctx))

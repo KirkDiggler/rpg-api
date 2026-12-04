@@ -2,9 +2,11 @@
 
 [Story](https://github.com/KirkDiggler/rpg-project/issues/1353) ·
 [S1](https://github.com/KirkDiggler/rpg-project/issues/1358) ·
-[S2](https://github.com/KirkDiggler/rpg-project/issues/1360)
+[S2](https://github.com/KirkDiggler/rpg-project/issues/1360) ·
+[S3](https://github.com/KirkDiggler/rpg-project/issues/1362)
 
-Snapshot of `fce3cd81` plus S1's Docker-startup fix and S2's authoring fixtures. This is a map for choosing
+Snapshot of `fce3cd81` plus S1's Docker-startup fix, S2's authoring fixtures,
+and S3's shared character-harness content. This is a map for choosing
 the next slice, not a new test policy or a per-assertion audit. Mixed suites
 need closer reading before anything is removed.
 
@@ -64,8 +66,8 @@ package they cover.
 | `internal/repositories/character`, `internal/repositories/character_draft`, `internal/repositories/characterconfig` | Canonical data round-trip, indexing, isolation, absent/corrupt records, expiry — infrastructure | miniredis; no Docker |
 | `internal/repositories/composition`, `internal/repositories/dice_session`, `internal/repositories/lobby` | Snapshot/roll/lobby storage, ownership keys, TTL and indexes — infrastructure | miniredis; lobby also has in-memory adapter cases |
 | `internal/repositories/sessionpresentation`, `internal/repositories/world`, `internal/repositories/worlddungeons` | Pub/sub idempotence and TTL, world policy isolation, verbatim authored storage — infrastructure | miniredis; no Docker |
-| `internal/integration/character` | Native creation/finalization/private reads, all-class/catalog and seeding flows — infrastructure/contract/gameplay | **Skipped in short mode**; one shared Redis container, fresh full server per case. Compiles unrelated lobby content repeatedly |
-| `internal/integration/harness` | Real-server smoke plus client/lease/cleanup behavior — infrastructure | Smoke **skipped in short mode**; lifecycle/client tests still run without Docker |
+| `internal/integration/character` | Native creation/finalization/private reads, all-class/catalog and seeding flows — infrastructure/contract/gameplay | **Skipped in short mode**; one shared Redis container and one compiled reference shelf, fresh full server/mutable state per case |
+| `internal/integration/harness` | Real-server smoke plus client/lease/cleanup behavior — infrastructure | Smoke **skipped in short mode**; lifecycle/client and borrowed-shelf isolation tests run without Docker |
 | `internal/integration/sessionpresentation` | Cross-server delivery of a dice throw — infrastructure | **Skipped in short mode**; one Redis container shared by two server instances |
 | `internal/integration/world` | World-scoped auth/role admission over real gRPC — infrastructure/contract | Local HTTP, bufconn and miniredis; runs in short mode |
 | `internal/integration/session` | Full session verbs, storage/reload and story delivery; class/spell behavior and castle scenarios — gameplay/contract/content | miniredis and real toolkit. Runs in short mode; largest runtime. Spell/class permutations mix rule proof with useful wire/persistence checks |
@@ -91,7 +93,8 @@ go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}}{{end}}' ./...
   checks. Castle gate/arrest/interaction families repeatedly launch and walk
   the real castle. Keep the boundary claims; do not assume entire files can go.
 - `integration/character`: `CharacterCreationSuite`, `LevelUpClassesSuite`
-  and `SandboxSeedSuite` use the full harness. `knowledge_test.go` even calls
+  and `SandboxSeedSuite` keep the full harness but reuse its reference shelf in
+  S3. Rule-ownership review is still open: `knowledge_test.go` even calls
   toolkit skill-modifier arithmetic after its useful RPC round-trip checks.
 - Authoring-handler `ValidateOnlyWireSuite`, `TwoStoresWireSuite` and the
   scenery/geometry suites reuse read-only shelves in S2. Authoring-orchestrator
@@ -117,9 +120,10 @@ API `15b55b3e`, predates this snapshot. Full race+atomic coverage: 12m38s job,
 | `internal/orchestrators/authoring` | 57.7s |
 
 Packages overlap; do not sum these into wall time. S1 fixes Docker dependence;
-S2 reduces authoring-handler setup cost. Their verification and comparable timing
-evidence live on the slices/PRs; no speed target is inferred from these older
-numbers. Session gameplay and the other packages' compile costs remain.
+S2 reduces authoring-handler setup cost, and S3 removes per-case character
+harness compilation. Their verification and comparable timing evidence live on
+the slices/PRs; no speed target is inferred from these older numbers. Session
+gameplay and the other packages' compile costs remain.
 
 ## Checks outside the ordinary Go run
 

@@ -83,7 +83,7 @@ release-pin, content-allowlist and test-budget checks; see
 
 | Package | Redis ownership |
 | --- | --- |
-| `internal/integration/character` | One container in `TestMain` for a non-short run; each test leases it, builds a fresh server and flushes its data |
+| `internal/integration/character` | One container and one compiled read-only content shelf in `TestMain` for a non-short run; each test leases Redis, builds a fresh server and flushes its data |
 | `internal/integration/harness` | The standalone server smoke test owns one container; client/lifecycle tests need none |
 | `internal/integration/sessionpresentation` | One container shared by the test's two server instances |
 | `internal/integration/session`, `internal/integration/world` | In-process miniredis for normal tests; no Docker |
@@ -94,14 +94,22 @@ it. `harness.NewWithRedis(ctx, cfg, addr)` borrows an existing Redis address;
 The shared fixture's owner calls `Terminate` once after the tests finish.
 
 For a new character suite, follow `CharacterCreationSuite`: short-mode skip,
-lease the shared container, construct with `NewWithRedis`, flush, and release in
-teardown. Do not start another container for each case. Fresh server and mutable
-repository state remain per-test even when the container is shared.
+lease the shared container, construct with `NewWithRedis` and
+`characterServerConfig()`, flush, and release in teardown. Do not start another
+container or recompile the reference shelf for each case. Fresh server and
+mutable repository state remain per-test.
 
 The harness wires character, dice, lobby, session/story and session-presentation
-services over in-process gRPC (`bufconn`), using dev authentication. It still
-loads shipped dungeon content for the lobby, even in character-only tests;
-that cost is an inventory finding, not a requirement for future fixtures.
+services over in-process gRPC (`bufconn`), using dev authentication. By default
+it loads the shipped content for the lobby; `Config.ContentDir` selects a
+different directory. Tests may instead pass a caller-owned, compiled read-only
+`Config.ShippedStore`. Supplying both is an error. Closing a server does not
+close that borrowed shelf, and world stores/projectors remain per server.
+
+The character package compiles exactly the normal `content/` once after its
+short-mode guard, logs the load cost, and closes the shelf after all tests.
+Its full harness and existing lobby assertions remain; other callers keep
+normal loading unless they explicitly supply a shelf.
 
 ## Check the command boundary
 

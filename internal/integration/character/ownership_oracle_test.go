@@ -38,7 +38,7 @@ func TestOwnershipGates_AForeignUnprojectableSheetAnswersLikeAMissingOne(t *test
 	release := sharedRedis.Lease()
 	defer release()
 
-	server, err := harness.NewWithRedis(ctx, nil, sharedRedis.Addr)
+	server, err := harness.NewWithRedis(ctx, characterServerConfig(), sharedRedis.Addr)
 	require.NoError(t, err)
 	defer server.Close()
 	require.NoError(t, server.FlushRedis(ctx))

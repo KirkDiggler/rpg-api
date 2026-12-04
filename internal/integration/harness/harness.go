@@ -101,6 +101,12 @@ type Config struct {
 	// Optional — defaults to the repo's content/ found by walking up from
 	// the working directory (read-only; tests never write the shipped tree).
 	ContentDir string
+
+	// ShippedStore borrows an already-compiled read-only shelf instead of
+	// loading ContentDir. The caller owns its lifetime; Close never closes
+	// it. Mutable repositories, services and clients remain per server.
+	// Mutually exclusive with ContentDir; nil preserves normal loading.
+	ShippedStore *dungeons.FileRegistry
 }
 
 // DefaultConfig returns a config suitable for most integration tests.
@@ -151,9 +157,10 @@ func New(ctx context.Context, cfg *Config) (*TestServer, error) {
 // TestMain and shared across many tests) instead of starting its own
 // container. Every other piece of per-test state — the gRPC server,
 // bufconn listener, repositories, brokers, and proto clients — is fresh,
-// matching New. The returned TestServer does not own the Redis container
-// backing redisAddr: Close() closes this TestServer's own Redis client
-// connection but never attempts to terminate the shared container.
+// matching New. Immutable content may be borrowed via Config.ShippedStore.
+// The returned TestServer does not own the Redis container backing redisAddr:
+// Close() closes this TestServer's own Redis client connection but never
+// attempts to terminate the shared container.
 //
 // Callers are responsible for calling FlushRedis before (or after) each
 // test to keep the shared instance's state isolated between tests.
@@ -167,6 +174,9 @@ func NewWithRedis(ctx context.Context, cfg *Config, redisAddr string) (*TestServ
 func newWithClientSource(ctx context.Context, cfg *Config, redisAddr string) (*TestServer, error) {
 	if cfg == nil {
 		cfg = DefaultConfig()
+	}
+	if cfg.ContentDir != "" && cfg.ShippedStore != nil {
+		return nil, fmt.Errorf("harness: ContentDir and ShippedStore are mutually exclusive")
 	}
 
 	ts := &TestServer{}
@@ -422,24 +432,27 @@ func (ts *TestServer) wireServices(cfg *Config) error {
 	// LobbyService v1alpha1 -- broker and repo are stored on ts so tests can
 	// seed/inspect lobby state directly. StartEncounter builds onto
 	// ts.SessionOrch.Manager.
-	contentDir := cfg.ContentDir
-	if contentDir == "" {
-		wd, wdErr := os.Getwd()
-		if wdErr != nil {
-			return fmt.Errorf("content dir: getwd: %w", wdErr)
-		}
-		found, findErr := dungeons.FindContentDir(wd)
-		if findErr != nil {
-			return findErr
-		}
-		contentDir = found
-	}
-	// Two stores, as cmd/server wires them: the content directory is the
-	// shipped store; saves land in the world store over this harness's Redis.
+	// Only compiled references may be borrowed. World saves and their
+	// projector still belong to this server, as cmd/server wires them.
 	projector := dungeonstest.ProjectorFor(sessOrch.Manager)
-	shippedStore, err := dungeons.NewFileRegistry(contentDir, projector)
-	if err != nil {
-		return fmt.Errorf("content registry: %w", err)
+	shippedStore := cfg.ShippedStore
+	if shippedStore == nil {
+		contentDir := cfg.ContentDir
+		if contentDir == "" {
+			wd, wdErr := os.Getwd()
+			if wdErr != nil {
+				return fmt.Errorf("content dir: getwd: %w", wdErr)
+			}
+			found, findErr := dungeons.FindContentDir(wd)
+			if findErr != nil {
+				return findErr
+			}
+			contentDir = found
+		}
+		shippedStore, err = dungeons.NewFileRegistry(contentDir, projector)
+		if err != nil {
+			return fmt.Errorf("content registry: %w", err)
+		}
 	}
 	worldDungeons, err := worlddungeons.NewRedis(&worlddungeons.RedisConfig{Client: ts.redisClient})
 	if err != nil {
@@ -504,9 +517,9 @@ func newBufconnClientConn(dialer func(context.Context, string) (net.Conn, error)
 // terminates a Redis container when ts.redisContainer is set — that is
 // only true for TestServers constructed via New. TestServers constructed
 // via NewWithRedis leave redisContainer nil, so Close() closes their
-// per-instance Redis client but never terminates the shared container a
-// package-level fixture (e.g. TestMain) owns. Close is idempotent — safe
-// to call more than once (e.g. an explicit call plus a deferred one).
+// per-instance Redis client but never closes a borrowed ShippedStore or
+// terminates the shared container a package-level fixture (e.g. TestMain) owns.
+// Close is idempotent — safe to call more than once (e.g. an explicit call plus a deferred one).
 func (ts *TestServer) Close() {
 	ts.closeOnce.Do(ts.closeAll)
 }
