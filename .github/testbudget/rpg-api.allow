@@ -30,6 +30,7 @@ github.com/KirkDiggler/rpg-api/internal/integration/session/TestAcceptance_TheGa
 github.com/KirkDiggler/rpg-api/internal/integration/session/TestAcceptance_TheGateGuardChecksArrivals  # over budget, to be sized: rpg-api#1213; 30.55s
 github.com/KirkDiggler/rpg-api/internal/integration/session/TestAcceptance_TheGuardHoldsTheGate  # over budget, to be sized: rpg-api#1213; 8.72s
 github.com/KirkDiggler/rpg-api/internal/integration/session/TestAcceptance_TheGuardHoldsTheGatesPassage  # over budget, to be sized: rpg-api#1213; 11.86s
+github.com/KirkDiggler/rpg-api/internal/integration/session/TestAcceptance_TheKeepsMessHallHasATable  # launches the 28,934-hex reference keep with its 55 creatures, the launch the claim is about; launch cost to be sized: rpg-project#1541; 11.29s
 github.com/KirkDiggler/rpg-api/internal/integration/session/TestAcceptance_TheLetterArrivesAtRoundSixAndNotBefore  # over budget, to be sized: rpg-api#1213; 10.1s
 github.com/KirkDiggler/rpg-api/internal/integration/session/TestDivineFavorSuite  # over 5 s on CI runners (~1.5x local); rpg-api#1213; 5.03s
 github.com/KirkDiggler/rpg-api/internal/integration/session/TestFaerieFireSuite  # over 5 s on CI runners (~1.5x local); rpg-api#1213; 6.41s
