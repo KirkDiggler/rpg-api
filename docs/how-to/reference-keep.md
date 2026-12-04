@@ -12,9 +12,9 @@ The shipped file is `content/reference-keep.yaml`. Its native v5 document includ
 
 - A 28,934-hex footprint across 28 named areas, including exterior grounds and connected interiors.
 - 216 markers labeled `OBSTACLE`, `MOVE`, `NPC`, `AREA` and similar planning labels. They preserve the intended circulation and placement plan.
-- 59 creatures, each on a side and standing in their room; nobody new speaks yet. The gate: four neutral guards (the first offers entertainment, Performance DC 11, and invited guests, Deception DC 11) and four off-duty gamblers.
+- 55 creatures, each on a side and standing in their room; nobody new speaks yet. The gate: four neutral guards (the first offers entertainment, Performance DC 11, and invited guests, Deception DC 11) and four off-duty gamblers.
 - The captain's and barracks lieutenant's men, the prince and the prison and larder rats, servants and cook, six courtyard nobles, patrol and throne guards, ballroom, banquet and library folk, two priests.
-- Four crypt skeletons, the usurper, and four animated armours in the vault.
+- Four crypt skeletons and the usurper. The vault's four animated armours and the stable's two horses are not placed yet.
 - Successful checks give an admission reply and record `gate-admitted`; failed checks give a refusal reply and record `gate-first-warning`.
 - Ordinary placeholder guard combat loadouts, not the intended special lieutenant kit.
 

@@ -5601,30 +5601,6 @@ room:
           location:
             q: 24
             r: -55
-      - id: vault-armor-1
-        ref: dnd5e:monsters:animated-armor
-        startingCell:
-          location:
-            q: 43
-            r: -82
-      - id: vault-armor-2
-        ref: dnd5e:monsters:animated-armor
-        startingCell:
-          location:
-            q: 58
-            r: -82
-      - id: vault-armor-3
-        ref: dnd5e:monsters:animated-armor
-        startingCell:
-          location:
-            q: 38
-            r: -73
-      - id: vault-armor-4
-        ref: dnd5e:monsters:animated-armor
-        startingCell:
-          location:
-            q: 54
-            r: -73
     partyStart:
       q: -34
       r: 63
@@ -5789,14 +5765,6 @@ room:
         behaviors:
           - id: policy
             use: usurper-policy
-      vault-armor-1:
-        faction: vault-guardians
-      vault-armor-2:
-        faction: vault-guardians
-      vault-armor-3:
-        faction: vault-guardians
-      vault-armor-4:
-        faction: vault-guardians
     doorBindings:
       connection-01-door: {}
       connection-06-door: {}

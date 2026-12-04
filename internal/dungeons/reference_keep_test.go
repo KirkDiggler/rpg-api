@@ -60,8 +60,8 @@ func (s *ReferenceKeepSuite) TestShippedKeepCanBeCopiedWithoutChangingTheReferen
 }
 
 // keepCastDeclarations is the count the keep holds: the 8 creatures it shipped
-// with beside the 51 people the keep design names.
-const keepCastDeclarations = 59
+// with beside the 47 people the keep design names.
+const keepCastDeclarations = 55
 
 type keepCastFile struct {
 	Room struct {
@@ -159,10 +159,6 @@ func (s *ReferenceKeepSuite) TestShippedKeepPlacesItsCast() {
 		{"audience-guard-1", "dnd5e:monsters:guard", "throne-guard", -2, -23},
 		{"audience-guard-2", "dnd5e:monsters:guard", "throne-guard", 18, -23},
 		{"usurper", "dnd5e:monsters:usurper", "usurper", 24, -55},
-		{"vault-armor-1", "dnd5e:monsters:animated-armor", "vault-guardians", 43, -82},
-		{"vault-armor-2", "dnd5e:monsters:animated-armor", "vault-guardians", 58, -82},
-		{"vault-armor-3", "dnd5e:monsters:animated-armor", "vault-guardians", 38, -73},
-		{"vault-armor-4", "dnd5e:monsters:animated-armor", "vault-guardians", 54, -73},
 	} {
 		s.Equal(1, byID[want.id], "%s is declared once", want.id)
 		for _, d := range decls {
