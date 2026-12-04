@@ -47,7 +47,7 @@ func (s *LevelUpClassesSuite) SetupTest() {
 	s.release = sharedRedis.Lease()
 
 	var err error
-	s.server, err = harness.NewWithRedis(s.ctx, nil, sharedRedis.Addr)
+	s.server, err = harness.NewWithRedis(s.ctx, characterServerConfig(), sharedRedis.Addr)
 	s.Require().NoError(err, "failed to create test server")
 	s.Require().NoError(s.server.FlushRedis(s.ctx), "failed to flush redis")
 }
