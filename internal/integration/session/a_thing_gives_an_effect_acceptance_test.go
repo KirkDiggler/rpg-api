@@ -298,8 +298,8 @@ func TestAcceptance_ASalveHealsFiveWithNoDieAndKeepsTwoCharges(t *testing.T) {
 	t.Logf("salve roll: %v", salve.GetRoll())
 	require.Empty(t, salve.GetRoll().GetDice(), "the salve's result carries no die")
 	require.Contains(t, s.statLine("alice", "Salve"), "2 of 3 charges", "the wire carries two charges left")
-	require.Zero(t, countOf(s.shown("alice"), "You use up: Salve."), "it is not used up")
 	require.Equal(t, 1, countOf(s.shown("alice"), potionUsedUp), "the same stream does say the potion is used up")
+	require.Zero(t, countOf(s.shown("alice"), "You use up: Salve."), "it is not used up")
 }
 
 // Test 4. In a fight, on the member's turn, the salve says it costs a bonus
@@ -321,16 +321,27 @@ func TestAcceptance_InAFightASalveCostsABonusActionAndASecondUseIsRefused(t *tes
 
 	s.activate("alice", salveHeal)
 
+	// The fresh row, read after the use: unavailable, and its why says why.
 	second := s.row("alice", salveHeal)
 	require.NotNil(t, second, "the row is still carried")
 	require.False(t, second.GetAvailable(), "but it cannot be paid")
+	why := second.GetWhy()
+	require.NotNil(t, why, "the fresh row carries a reason")
+	t.Logf("fresh why: reason=%v currency=%v left=%d text=%q", why.GetReason(), why.GetCurrency(), why.GetLeft(), why.GetText())
+	require.Equal(t, sessionpb.Currency_CURRENCY_BONUS, why.GetCurrency(), "the bonus action is what is short")
+	require.Equal(t, sessionpb.ShortfallReason_SHORTFALL_REASON_NO_BUDGET, why.GetReason())
+	require.Equal(t, "bonus: 1 needed, 0 left", why.GetText(), "the engine's sentence: the bonus action is spent")
 	require.Contains(t, s.statLine("alice", "Salve"), "2 of 3 charges", "the first use spent one charge")
-	err = s.activateErr("alice", salveHeal)
+
+	// The second Activate carries that FRESH declaration's id.
+	_, err = s.h.handler.Activate(s.ctx("alice"), &sessionpb.ActivateRequest{
+		Session: effectRun, Member: "alice", DeclarationId: second.GetId(),
+	})
 	require.Error(t, err)
 	st, ok := status.FromError(err)
 	require.True(t, ok, "a refusal is a status error")
-	t.Logf("second use: code=%v text=%q", st.Code(), st.Message())
-	require.Equal(t, codes.Aborted, st.Code(), "refused as a stale offer, not an internal error")
-	require.Equal(t, "activate: declaration is stale", st.Message())
+	t.Logf("second use (fresh declaration): code=%v text=%q", st.Code(), st.Message())
+	require.Equal(t, codes.Aborted, st.Code())
+	require.NotEqual(t, codes.Internal, st.Code(), "not an internal error")
 	require.Contains(t, s.statLine("alice", "Salve"), "2 of 3 charges", "and the refused use spent no charge")
 }
