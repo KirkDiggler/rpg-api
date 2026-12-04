@@ -39,6 +39,9 @@ func GameTableToProto(v tableplay.View) *storypb.GameTable {
 			SittingOut:  seat.SittingOut,
 		})
 	}
+	for _, cheat := range v.Cheats {
+		out.Cheats = append(out.Cheats, &storypb.TableCheat{Name: cheat.Name, Kind: cheat.Kind, Skill: cheat.Skill})
+	}
 	if v.Last != nil {
 		out.LastHand = handResultToProto(*v.Last)
 	}
@@ -61,6 +64,8 @@ func GameTableToProto(v tableplay.View) *storypb.GameTable {
 			Kept:     i32s(seat.Kept),
 			Rolled:   i32s(seat.Rolled),
 			UnderCup: seat.UnderCup,
+			Watching: seat.Watching,
+			Turned:   seat.Turned,
 			Done:     seat.Done,
 			Total:    i32(seat.Total),
 		})

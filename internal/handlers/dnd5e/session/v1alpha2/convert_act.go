@@ -283,6 +283,9 @@ var tableStepKindToProto = map[tableplay.StepKind]sessionpb.TableStepKind{
 	tableplay.StepButton:  sessionpb.TableStepKind_TABLE_STEP_KIND_BUTTON,
 	tableplay.StepCupped:  sessionpb.TableStepKind_TABLE_STEP_KIND_CUPPED,
 	tableplay.StepShown:   sessionpb.TableStepKind_TABLE_STEP_KIND_SHOWN,
+	tableplay.StepWatched: sessionpb.TableStepKind_TABLE_STEP_KIND_WATCHED,
+	tableplay.StepTurned:  sessionpb.TableStepKind_TABLE_STEP_KIND_TURNED,
+	tableplay.StepSpotted: sessionpb.TableStepKind_TABLE_STEP_KIND_SPOTTED,
 }
 
 var senseToProto = map[sdk.Sense]sessionpb.Sense{
@@ -839,10 +842,15 @@ func tableStepToProto(b sdk.TableStepAct) (*sessionpb.TableStepAct, error) {
 	out := &sessionpb.TableStepAct{
 		By: p.one(b.By), TableId: b.Table, Kind: kind, SeatMemberId: b.Step.Seat,
 		Faces: int32s(b.Step.Faces), Kept: int32s(b.Step.Kept), Done: b.Step.Done,
-		Total:        int32(b.Step.Total),  //nolint:gosec // a total at a table fits int32
-		AmountCopper: int32(b.Step.Amount), //nolint:gosec // a copper amount at a table fits int32
-		Slow:         b.Step.Slow,
-		Table:        tableconv.GameTableToProto(b.Step.View),
+		Total:           int32(b.Step.Total),  //nolint:gosec // a total at a table fits int32
+		AmountCopper:    int32(b.Step.Amount), //nolint:gosec // a copper amount at a table fits int32
+		Slow:            b.Step.Slow,
+		Roll:            p.roll(b.Roll),
+		FromFace:        int32(b.Step.From), //nolint:gosec // a face fits int32
+		ToFace:          int32(b.Step.To),   //nolint:gosec // a face fits int32
+		Die:             int32(b.Step.Die),  //nolint:gosec // a die number fits int32; 1-based, as the session gives it
+		SpotterMemberId: b.Step.Spotter,
+		Table:           tableconv.GameTableToProto(b.Step.View),
 	}
 	return out, p.err
 }
