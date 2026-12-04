@@ -40,7 +40,7 @@ func GameTableToProto(v tableplay.View) *storypb.GameTable {
 		})
 	}
 	for _, cheat := range v.Cheats {
-		out.Cheats = append(out.Cheats, &storypb.TableCheat{Name: cheat.Name, Kind: cheat.Kind, Skill: cheat.Skill})
+		out.Cheats = append(out.Cheats, &storypb.TableCheat{Name: cheat.Name, Kind: cheat.Kind, Skill: cheat.Skill, UsesPerHand: i32(cheat.UsesPerHand)})
 	}
 	if v.Last != nil {
 		out.LastHand = handResultToProto(*v.Last)
@@ -60,14 +60,15 @@ func GameTableToProto(v tableplay.View) *storypb.GameTable {
 	}
 	for _, seat := range v.Hand.Seats {
 		hand.Seats = append(hand.Seats, &storypb.TableHandSeat{
-			MemberId: seat.Member,
-			Kept:     i32s(seat.Kept),
-			Rolled:   i32s(seat.Rolled),
-			UnderCup: seat.UnderCup,
-			Watching: seat.Watching,
-			Turned:   seat.Turned,
-			Done:     seat.Done,
-			Total:    i32(seat.Total),
+			MemberId:  seat.Member,
+			Kept:      i32s(seat.Kept),
+			Rolled:    i32s(seat.Rolled),
+			UnderCup:  seat.UnderCup,
+			Watching:  seat.Watching,
+			Turned:    seat.Turned,
+			TurnsLeft: turnsLeft(seat.TurnsLeft),
+			Done:      seat.Done,
+			Total:     i32(seat.Total),
 		})
 	}
 	out.Hand = hand
@@ -102,6 +103,15 @@ func handResultToProto(r tableplay.HandResult) *storypb.TableHandResult {
 		out.Paid = append(out.Paid, &storypb.TablePayment{MemberId: pay.Member, AmountCopper: i32(pay.Amount)})
 	}
 	return out
+}
+
+// turnsLeft keeps presence: nil stays unset, and zero is set to 0.
+func turnsLeft(left *int) *int32 {
+	if left == nil {
+		return nil
+	}
+	v := i32(*left)
+	return &v
 }
 
 func i32(v int) int32 {

@@ -37,6 +37,13 @@ type cupDice struct {
 	d20s []int
 }
 
+// pending is how many scripted d20s have not been rolled.
+func (d *cupDice) pending() int {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return len(d.d20s)
+}
+
 func (d *cupDice) queue(faces ...int) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -413,14 +420,14 @@ func TestAcceptance_ASpotIsToldToTheSpotterAndAFriendButNeverTheTurner(t *testin
 // TestAcceptance_TableRefusalsAreFailedPreconditionInWords: a second watch, a
 // second turn, and a turn at a table that allows no cheat.
 func TestAcceptance_TableRefusalsAreFailedPreconditionInWords(t *testing.T) {
-	s := newCheatScene(t, "refusal-run", nil)
+	s := newCheatScene(t, "refusal-run", limitOf(1))
 	require.Len(t, s.read("alice").GetCheats(), 1, "precondition: the table lists its one cheat")
 	require.Equal(t, "palm", s.read("alice").GetCheats()[0].GetName())
 	s.move("bob", watchReq())
 	require.ErrorContains(t, s.moveErr("bob", watchReq()), "You are already watching this hand.")
 	s.move("alice", rollReq())
 	s.move("alice", turnReq(0, 1))
-	require.ErrorContains(t, s.moveErr("alice", turnReq(1, 1)), "You have already turned a die this hand.")
+	require.ErrorContains(t, s.moveErr("alice", turnReq(1, 1)), "You have turned 1 die this hand, the most this table's game allows.")
 
 	none := newCheatScene(t, "no-cheat-run", func(site string) string {
 		return strings.Replace(site, "    cheats: [palm]\n", "", 1)

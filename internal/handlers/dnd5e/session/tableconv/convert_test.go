@@ -264,3 +264,29 @@ func TestGameTableToProto_TheCheatsThisTableAllows(t *testing.T) {
 	require.Equal(t, "slip", got.GetCheats()[1].GetName())
 	require.Empty(t, GameTableToProto(midTurn()).GetCheats(), "a table that allows none has none")
 }
+
+func TestGameTableToProto_TurnsLeftKeepsPresence(t *testing.T) {
+	view := midTurn()
+	// no limit: unset.
+	require.Nil(t, handSeat(t, GameTableToProto(view), "char-alice").TurnsLeft, "no limit leaves it unset")
+
+	two, zero := 2, 0
+	view.Hand.Seats[1].TurnsLeft = &two
+	got := handSeat(t, GameTableToProto(view), "char-alice")
+	require.NotNil(t, got.TurnsLeft)
+	require.Equal(t, int32(2), got.GetTurnsLeft())
+	require.Nil(t, handSeat(t, GameTableToProto(view), "off-duty-gambler-1").TurnsLeft, "another seat's stays unset")
+
+	view.Hand.Seats[1].TurnsLeft = &zero
+	got = handSeat(t, GameTableToProto(view), "char-alice")
+	require.NotNil(t, got.TurnsLeft, "a limit reached is set to zero, not unset")
+	require.Equal(t, int32(0), got.GetTurnsLeft())
+}
+
+func TestGameTableToProto_TheCheatCarriesItsLimit(t *testing.T) {
+	view := midTurn()
+	view.Cheats = []tableplay.Cheat{{Name: "palm", Kind: "turn", UsesPerHand: 2}, {Name: "slip", Kind: "turn"}}
+	got := GameTableToProto(view)
+	require.Equal(t, int32(2), got.GetCheats()[0].GetUsesPerHand())
+	require.Zero(t, got.GetCheats()[1].GetUsesPerHand(), "no limit is zero on the wire")
+}
