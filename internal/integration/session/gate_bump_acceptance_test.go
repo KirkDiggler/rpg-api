@@ -16,6 +16,8 @@ import (
 // gate-1's two lines in the castle (the-mad-king.yaml, rpg-project#842): his
 // question at the first bump, and the shorter one while he is challenged.
 const (
+	// Only the repeated bump needs the shipped castle; the other cases use this crossing.
+	bumpGateFixture   = "testdata/gate-bump.yaml"
 	theGuardsQuestion = "Whoa there, buddy. Can I help you?"
 
 	// theCaptainsBar is the captain's answer to a bump at the gate he holds
@@ -136,7 +138,7 @@ func TestAcceptance_TheGateGuardAnswersTheBump(t *testing.T) {
 	t.Run("a walk whose goal is his cell is the bump, not a bad position", func(t *testing.T) {
 		h := newAcceptanceHarnessWithDice(t, standAsideDice{})
 		const run = "gate-bump-goal-run"
-		out := launchTheMadKing(t, h, run, -1, 7)
+		out := launchGateFile(t, h, run, -1, 7, bumpGateFixture)
 		require.Empty(t, out.Formed, "precondition: nobody fights")
 		guard := launched(t, out, gatePosted)
 
@@ -167,7 +169,7 @@ func TestAcceptance_TheGateGuardAnswersTheBump(t *testing.T) {
 	t.Run("a hand on the held gate is refused by the nearest holder's name and heard", func(t *testing.T) {
 		h := newAcceptanceHarnessWithDice(t, standAsideDice{})
 		const run = "gate-bump-door-run"
-		out := launchTheMadKing(t, h, run, -1, 7)
+		out := launchGateFile(t, h, run, -1, 7, bumpGateFixture)
 		require.Empty(t, out.Formed, "precondition: nobody fights")
 		// Every gate guard holds the gate (rpg-project#928); the captain stands
 		// nearest the opening's gatehouse side, so the hand is his to answer.
@@ -205,7 +207,7 @@ func TestAcceptance_TheGateGuardAnswersTheBump(t *testing.T) {
 	t.Run("a wall bump writes no bump and no line", func(t *testing.T) {
 		h := newAcceptanceHarnessWithDice(t, standAsideDice{})
 		const run = "gate-bump-wall-run"
-		out := launchTheMadKing(t, h, run, -1, 7)
+		out := launchGateFile(t, h, run, -1, 7, bumpGateFixture)
 		require.Empty(t, out.Formed, "precondition: nobody fights")
 		guard := launched(t, out, gatePosted)
 

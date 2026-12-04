@@ -37,13 +37,18 @@ const (
 // launches it with alice seated on an offset cell.
 func launchTheMadKing(t *testing.T, h *acceptanceHarness, run string, col, row int) *sdk.LaunchOutput {
 	t.Helper()
+	return launchGateFile(t, h, run, col, row, filepath.Join(dungeonstest.ContentDir(t), madKingKey+".yaml"))
+}
+
+func launchGateFile(t *testing.T, h *acceptanceHarness, run string, col, row int, path string) *sdk.LaunchOutput {
+	t.Helper()
 	ctx := auth.WithPlayerID(context.Background(), "player-alice")
 	_, err := h.charRepo.Create(ctx, characterrepo.CreateInput{
 		Character: &entities.Character{Data: armedFighter("alice", "player-alice")},
 	})
 	require.NoError(t, err)
 
-	raw, err := os.ReadFile(filepath.Join(dungeonstest.ContentDir(t), madKingKey+".yaml")) //nolint:gosec // the shipped content directory
+	raw, err := os.ReadFile(path) //nolint:gosec // test-owned fixture path
 	require.NoError(t, err)
 	dungeon, err := sessionworld.Compile(raw)
 	require.NoError(t, err)
