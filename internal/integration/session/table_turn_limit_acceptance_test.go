@@ -34,8 +34,9 @@ func leftIn(table *storypb.GameTable, member string) *int32 {
 
 // everyTableOf is every table the acts carry: each table step's table.
 func everyTableOf(acts []*storypb.Act) []*storypb.GameTable {
-	var out []*storypb.GameTable
-	for _, step := range tableSteps(acts) {
+	steps := tableSteps(acts)
+	out := make([]*storypb.GameTable, 0, len(steps))
+	for _, step := range steps {
 		out = append(out, step.GetTable())
 	}
 	return out
