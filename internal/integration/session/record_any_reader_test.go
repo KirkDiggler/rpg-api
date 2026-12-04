@@ -180,6 +180,17 @@ func (s *RecordAnyReaderSuite) TestALiveRunReadsForACallerNeverSeated() {
 // TestOutsideDevelopmentModeEveryReadIsRefused: the same calls, refused as
 // before, for a stranger and for the run's own member alike.
 func (s *RecordAnyReaderSuite) TestOutsideDevelopmentModeEveryReadIsRefused() {
+	// The record message now carries typed table steps, dice under a cup
+	// among them (rpg-project#1529), so every record RPC must be one this test
+	// refuses: a new method on the service fails here until it is covered.
+	var methods []string
+	for _, m := range recordpb.RecordService_ServiceDesc.Methods {
+		methods = append(methods, m.MethodName)
+	}
+	for _, st := range recordpb.RecordService_ServiceDesc.Streams {
+		methods = append(methods, st.StreamName)
+	}
+	s.ElementsMatch([]string{"GetRecord", "StreamRecord"}, methods, "the record service has exactly the two reads this test refuses")
 	for _, player := range []string{readerPlayer, s.host} {
 		_, err := s.release.GetRecord(as(player), &recordpb.GetRecordRequest{Session: s.run, Member: s.member})
 		s.Equal(codes.PermissionDenied, status.Code(err), player)

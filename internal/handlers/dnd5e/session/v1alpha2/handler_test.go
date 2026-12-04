@@ -367,3 +367,98 @@ func (s *RecordHandlerSuite) TestNewRefusesMissingDependencies() {
 		s.Error(err, name)
 	}
 }
+
+// stepRow is a table step record row as the encounter writes it: the actor,
+// the table, the step's kind and the step's own JSON.
+func stepRow(id, step, data string) sdk.RecordEvent {
+	evt := beat(id)
+	evt.Beat = "table_step"
+	evt.Fields = json.RawMessage(`{"beat":"table_step","actor":"alice","table":"mess-hall-table","step":"` + step + `","data":` + data + `}`)
+	return evt
+}
+
+// TestARecordEntryCarriesItsAudienceAsRecorded: the audience goes out as the
+// session gave it, empty included, and is a copy.
+func (s *RecordHandlerSuite) TestARecordEntryCarriesItsAudienceAsRecorded() {
+	told := beat("id-01")
+	told.Audience = []string{"alice"}
+	out, err := recordEventToProto(told)
+	s.Require().NoError(err)
+	s.Equal([]string{"alice"}, out.GetAudience())
+	told.Audience[0] = "mallory"
+	s.Equal([]string{"alice"}, out.GetAudience(), "the wire holds its own copy")
+
+	out, err = recordEventToProto(beat("id-02"))
+	s.Require().NoError(err)
+	s.Empty(out.GetAudience(), "the record only")
+	s.Nil(out.GetTableStep(), "a beat that is not a table step carries no typed step")
+}
+
+// TestATableStepEntryCarriesTheTypedStep: a told step names its seat, its kind
+// and its faces, through the act path's one converter.
+func (s *RecordHandlerSuite) TestATableStepEntryCarriesTheTypedStep() {
+	evt := stepRow("id-01", "rolled", `{"kind":"rolled","seat":"alice","faces":[6,5,3]}`)
+	evt.Audience = []string{"alice"}
+	out, err := recordEventToProto(evt)
+	s.Require().NoError(err)
+	s.Require().NotNil(out.GetTableStep())
+	s.Equal(sessionpb.TableStepKind_TABLE_STEP_KIND_ROLLED, out.GetTableStep().GetKind())
+	s.Equal("alice", out.GetTableStep().GetSeatMemberId())
+	s.Equal([]int32{6, 5, 3}, out.GetTableStep().GetFaces())
+	s.Equal("mess-hall-table", out.GetTableStep().GetTableId())
+	s.Equal([]string{"alice"}, out.GetAudience())
+	s.JSONEq(string(evt.Fields), string(out.GetFieldsJson()), "the raw fields stay")
+}
+
+// TestAnUnknownKindRowKeepsItsRawFieldsAndNoTypedStep: a kind this build has
+// no wire word for leaves table_step unset (never a part-filled step), keeps
+// the audience and the raw fields, and is reported.
+func (s *RecordHandlerSuite) TestAnUnknownKindRowKeepsItsRawFieldsAndNoTypedStep() {
+	for name, evt := range map[string]sdk.RecordEvent{
+		"a kind with no wire word": stepRow("id-01", "brand_new", `{"kind":"brand_new","seat":"alice"}`),
+		"compared, which has none": stepRow("id-02", "compared", `{"kind":"compared","seat":"alice","total":12}`),
+		"data that is no step":     stepRow("id-03", "rolled", `"nope"`),
+		"fields that are no row":   {ID: "id-04", Beat: "table_step", Fields: json.RawMessage(`[1,2]`)},
+	} {
+		evt.Audience = []string{"bob"}
+		out, err := recordEventToProto(evt)
+		s.Require().Error(err, name)
+		s.Nil(out.GetTableStep(), name)
+		s.Equal([]string{"bob"}, out.GetAudience(), name)
+		s.Equal(string(evt.Fields), string(out.GetFieldsJson()), name)
+	}
+}
+
+// TestGetRecordAndStreamRecordCarryTheTypedStepAndSurviveABadRow: one
+// unreadable table step row degrades its own entry, never the read.
+func (s *RecordHandlerSuite) TestGetRecordAndStreamRecordCarryTheTypedStepAndSurviveABadRow() {
+	good := stepRow("id-01", "shown", `{"kind":"shown","seat":"alice","faces":[6,6],"slow":true}`)
+	good.Audience = []string{"alice", "bob"}
+	bad := stepRow("id-02", "shown", `{"kind":`)
+	rows := []sdk.RecordEvent{good, bad, beat("id-03")}
+	s.manager.EXPECT().Record(gomock.Any(), gomock.Any()).Return(&sdk.RecordReadOutput{Events: rows}, nil).Times(2)
+
+	out, err := s.handler(sessionorch.NewRecordBroker(8)).GetRecord(s.ctx, &sessionpb.GetRecordRequest{Session: "sess-1", Member: "char-1"})
+	s.Require().NoError(err)
+	s.requireTypedThenDegraded(out.GetEvents())
+
+	stream, done := s.run(s.handler(sessionorch.NewRecordBroker(8)), "")
+	events := make([]*sessionpb.RecordEvent, 0, 3)
+	for i := 0; i < 3; i++ {
+		events = append(events, stream.next(s.T()).GetEvent())
+	}
+	s.requireTypedThenDegraded(events)
+	s.cancel()
+	s.NoError(s.ended(done))
+}
+
+func (s *RecordHandlerSuite) requireTypedThenDegraded(events []*sessionpb.RecordEvent) {
+	s.Require().Len(events, 3)
+	s.Require().NotNil(events[0].GetTableStep())
+	s.True(events[0].GetTableStep().GetSlow())
+	s.Equal([]string{"alice", "bob"}, events[0].GetAudience())
+	s.Nil(events[1].GetTableStep(), "an unreadable row has no typed step")
+	s.Equal("id-02", events[1].GetId(), "and is not dropped")
+	s.Equal(`{"beat":"table_step","actor":"alice","table":"mess-hall-table","step":"shown","data":{"kind":}`, string(events[1].GetFieldsJson()))
+	s.Equal("id-03", events[2].GetId(), "the read goes on")
+}
