@@ -1,0 +1,70 @@
+version: 5
+key: props-site
+room:
+  id: props-room
+  name: Props Room
+  scene:
+    id: props-scene
+    name: Props Scene
+    items:
+      - id: table
+        kind: prop
+        assetRef: test:props:table
+        label: Table
+        transform:
+          x: 2
+          y: 0
+          z: 2
+      - id: bell
+        kind: prop
+        assetRef: test:props:bell
+        label: Bell
+        transform:
+          x: 4
+          y: 0
+          z: 3
+      - id: chair
+        kind: prop
+        assetRef: test:props:chair
+        label: Chair
+        transform:
+          x: 3
+          y: 0
+          z: 2
+      - id: shelf
+        kind: prop
+        assetRef: test:props:shelf
+        label: Shelf
+        transform:
+          x: 0
+          y: 0
+          z: 4
+    groups:
+      - id: group-props
+        itemIds: [table, chair]
+    mapLabels: []
+  room:
+    walls:
+      - id: wall-props-a
+        from: {q: 0, r: 0}
+        to: {q: 5, r: 0}
+      - id: wall-props-b
+        from: {q: 0, r: 1}
+        to: {q: 5, r: 1}
+    regions:
+      - id: region-props
+        cells:
+          - r: 0
+            q: [[0, 5]]
+    propDeclarations:
+      table:
+        blocksMovement: true
+      bell:
+        blocksMovement: false
+      chair:
+        blocksMovement: false
+      shelf:
+        blocksMovement: true
+    arrangementDeclarations: {}
+    monsterDeclarations: []
+    partyStart: []

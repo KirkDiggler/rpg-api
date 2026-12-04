@@ -27,3 +27,13 @@ This reference deliberately preserves the implemented Performance/Deception choi
 This is a large reference. Compiling a valid document does not certify populated multiplayer performance. The related scale work is tracked in [rpg-project#753](https://github.com/KirkDiggler/rpg-project/issues/753) and [#766](https://github.com/KirkDiggler/rpg-project/issues/766).
 
 Publication scope and verification: [rpg-project#789](https://github.com/KirkDiggler/rpg-project/issues/789). Private story documents, session data and personal worldbuilding are not part of this reference.
+
+## Joining a propped copy with the shipped people
+
+When one copy of a site carries the newest people and configuration and another carries the newest furniture and layout, `keepjoin` writes one site file that has both. It takes the people file as the base, replaces its props, walls, regions, groups and arrangements with the props file's (keeping any prop only the people file has), and prints a warning for a prop binding with no placed prop or a creature that starts outside every region.
+
+```
+go run ./cmd/keepjoin -people <file> -props <file> -identity people|props -out <file>
+```
+
+`-identity` names the file whose `key`, room id and name, and scene id and name the joined site carries; all four flags are required, and `-out` must be a different path from both inputs. To check a join, compile the result: `keepjoin` does not validate, the compiler does.
