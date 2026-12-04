@@ -321,7 +321,7 @@ func TestAcceptance_ASecondTonicWhileHeldIsRefusedBecauseHeldAndNotSpent(t *test
 	st, ok := status.FromError(err)
 	require.True(t, ok, "a refusal is a status error")
 	require.Equal(t, codes.FailedPrecondition, st.Code())
-	require.Contains(t, st.Message(), "already holding Bull's strength", "the reason is the held status")
+	require.Equal(t, "Already holding Bull's strength.", st.Message(), "the reason is the held status, as its sentence")
 
 	after := s.items("alice", "Bull's tonic")
 	require.Len(t, after, 1, "the second tonic is still in the inventory, by the reader that showed the first gone")
