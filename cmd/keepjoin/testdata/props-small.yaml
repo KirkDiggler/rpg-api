@@ -65,6 +65,8 @@ room:
         blocksMovement: false
       shelf:
         blocksMovement: true
-    arrangementDeclarations: {}
+    arrangementDeclarations:
+      props-arrangement:
+        kind: ring
     monsterDeclarations: []
     partyStart: []

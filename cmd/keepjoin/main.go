@@ -67,8 +67,17 @@ func run(args []string) int {
 	return 0
 }
 
+// sameFile reports whether two paths name the same file, following symlinks
+// for each path that exists.
 func sameFile(a, b string) bool {
-	absA, errA := filepath.Abs(a)
-	absB, errB := filepath.Abs(b)
-	return errA == nil && errB == nil && absA == absB
+	resolvedA, errA := resolve(a)
+	resolvedB, errB := resolve(b)
+	return errA == nil && errB == nil && resolvedA == resolvedB
+}
+
+func resolve(path string) (string, error) {
+	if resolved, err := filepath.EvalSymlinks(path); err == nil {
+		path = resolved
+	}
+	return filepath.Abs(path)
 }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -84,6 +85,9 @@ func TestJoin_PropsFileFurnitureReplacesThePeopleFiles(t *testing.T) {
 
 	require.Len(t, at(t, doc, "room", "room", "walls"), 2)
 	require.Len(t, at(t, doc, "room", "scene", "groups"), 1)
+	require.Equal(t, map[string]any{"props-arrangement": map[string]any{"kind": "ring"}},
+		at(t, doc, "room", "room", "arrangementDeclarations"))
+	require.Equal(t, "group-props", at(t, doc, "room", "scene", "groups").([]any)[0].(map[string]any)["id"])
 
 	require.Equal(t, []any{map[string]any{"id": "region-props", "cells": []any{map[string]any{"r": 0, "q": []any{[]any{0, 5}}}}}},
 		at(t, doc, "room", "room", "regions"))
@@ -219,4 +223,87 @@ func TestJoin_KeepsThePeopleFilesComments(t *testing.T) {
 	out, _, err := Join(readFixture(t, "people-small.yaml"), readFixture(t, "props-small.yaml"), identityPeople)
 	require.NoError(t, err)
 	require.Contains(t, string(out), "# the first creature stands by the bell\n      - id: guard-1")
+}
+
+func TestJoin_RegionEdgesAreInclusive(t *testing.T) {
+	// The props fixture's one region is row r 0, q [[0, 5]].
+	cases := []struct {
+		name string
+		q    int
+		warn bool
+	}{
+		{"on lo", 0, false},
+		{"on hi", 5, false},
+		{"below lo", -1, true},
+		{"above hi", 6, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			people := strings.Replace(string(readFixture(t, "people-small.yaml")), "            q: 2\n", fmt.Sprintf("            q: %d\n", tc.q), 1)
+			_, warnings, err := Join([]byte(people), readFixture(t, "props-small.yaml"), identityPeople)
+			require.NoError(t, err)
+			if tc.warn {
+				require.Equal(t, []string{fmt.Sprintf(`creature "guard-2" starts at q %d r 0, which is in no region`, tc.q)}, warnings)
+			} else {
+				require.Empty(t, warnings)
+			}
+		})
+	}
+}
+
+func TestJoin_ANullListOrMapIsAnEmptyOne(t *testing.T) {
+	people := string(readFixture(t, "people-small.yaml"))
+	props := string(readFixture(t, "props-small.yaml"))
+
+	t.Run("props items null keeps the people items", func(t *testing.T) {
+		nulled := strings.Replace(props, "    items:\n      - id: table", "    items:\n    xitems:\n      - id: table", 1)
+		out, _, err := Join([]byte(people), []byte(nulled), identityPeople)
+		require.NoError(t, err)
+		require.Equal(t, []string{"bell"}, itemIDs(t, decode(t, out)))
+	})
+	t.Run("people items null takes the props items", func(t *testing.T) {
+		nulled := strings.Replace(people, "    items:\n      - id: bell", "    items:\n    xitems:\n      - id: bell", 1)
+		out, _, err := Join([]byte(nulled), []byte(props), identityPeople)
+		require.NoError(t, err)
+		require.Equal(t, []string{"table", "bell", "chair", "shelf"}, itemIDs(t, decode(t, out)))
+	})
+	t.Run("props propDeclarations null keeps the people declarations", func(t *testing.T) {
+		nulled := strings.Replace(props, "    propDeclarations:\n      table:", "    propDeclarations:\n    xdecls:\n      table:", 1)
+		out, _, err := Join([]byte(people), []byte(nulled), identityPeople)
+		require.NoError(t, err)
+		require.Equal(t, []string{"bell"}, keysOf(t, at(t, decode(t, out), "room", "room", "propDeclarations")))
+	})
+	t.Run("people propDeclarations null takes the props declarations", func(t *testing.T) {
+		nulled := strings.Replace(people, "    propDeclarations:\n      bell:", "    propDeclarations:\n    xdecls:\n      bell:", 1)
+		out, _, err := Join([]byte(nulled), []byte(props), identityPeople)
+		require.NoError(t, err)
+		require.Len(t, at(t, decode(t, out), "room", "room", "propDeclarations"), 4)
+	})
+}
+
+func keysOf(t *testing.T, v any) []string {
+	t.Helper()
+	m, ok := v.(map[string]any)
+	require.True(t, ok)
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	return keys
+}
+
+func TestJoin_AnItemWithNoIDIsNeverDropped(t *testing.T) {
+	noID := "      - kind: prop\n        label: Nameless\n"
+	people := strings.Replace(string(readFixture(t, "people-small.yaml")), "    groups: []\n", noID+"    groups: []\n", 1)
+	props := strings.Replace(string(readFixture(t, "props-small.yaml")), "    groups:\n", strings.Replace(noID, "Nameless", "Anonymous", 1)+"    groups:\n", 1)
+
+	out, _, err := Join([]byte(people), []byte(props), identityPeople)
+	require.NoError(t, err)
+	items := at(t, decode(t, out), "room", "scene", "items").([]any)
+	labels := make([]any, 0, len(items))
+	for _, it := range items {
+		labels = append(labels, it.(map[string]any)["label"])
+	}
+	// The props file's five in order, then the people file's id-less one.
+	require.Equal(t, []any{"Table", "Bell", "Chair", "Shelf", "Anonymous", "Nameless"}, labels)
 }

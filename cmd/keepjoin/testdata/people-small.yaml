@@ -35,7 +35,9 @@ room:
         footprint:
           width: 0.5
           depth: 0.5
-    arrangementDeclarations: {}
+    arrangementDeclarations:
+      people-arrangement:
+        kind: line
     monsterDeclarations:
       # the first creature stands by the bell
       - id: guard-1

@@ -131,6 +131,11 @@ func withShape(kind yaml.Kind, like *yaml.Node, content []*yaml.Node) *yaml.Node
 	return n
 }
 
+// isNull reports whether a node is an absent value written as `key:` or `~`.
+func isNull(n *yaml.Node) bool {
+	return n.Kind == yaml.ScalarNode && n.Tag == "!!null"
+}
+
 func entryID(n *yaml.Node) string {
 	if n.Kind != yaml.MappingNode {
 		return ""
@@ -148,6 +153,9 @@ func mergeList(parent, props *yaml.Node, key string) error {
 	if pv == nil {
 		return nil
 	}
+	if isNull(pv) {
+		pv = withShape(yaml.SequenceNode, nil, nil)
+	}
 	if pv.Kind != yaml.SequenceNode {
 		return fmt.Errorf("%q: %w", key, ErrNotAListOrMap)
 	}
@@ -156,16 +164,22 @@ func mergeList(parent, props *yaml.Node, key string) error {
 		mapSet(parent, key, pv)
 		return nil
 	}
+	if isNull(mine) {
+		mine = withShape(yaml.SequenceNode, mine, nil)
+	}
 	if mine.Kind != yaml.SequenceNode {
 		return fmt.Errorf("%q: %w", key, ErrNotAListOrMap)
 	}
+	// An entry with no id is never matched, so never dropped.
 	seen := make(map[string]bool, len(pv.Content))
 	content := append([]*yaml.Node{}, pv.Content...)
 	for _, e := range pv.Content {
-		seen[entryID(e)] = true
+		if id := entryID(e); id != "" {
+			seen[id] = true
+		}
 	}
 	for _, e := range mine.Content {
-		if !seen[entryID(e)] {
+		if id := entryID(e); id == "" || !seen[id] {
 			content = append(content, e)
 		}
 	}
@@ -180,6 +194,9 @@ func mergeMap(parent, props *yaml.Node, key string) error {
 	if pv == nil {
 		return nil
 	}
+	if isNull(pv) {
+		pv = withShape(yaml.MappingNode, nil, nil)
+	}
 	if pv.Kind != yaml.MappingNode {
 		return fmt.Errorf("%q: %w", key, ErrNotAListOrMap)
 	}
@@ -187,6 +204,9 @@ func mergeMap(parent, props *yaml.Node, key string) error {
 	if mine == nil {
 		mapSet(parent, key, pv)
 		return nil
+	}
+	if isNull(mine) {
+		mine = withShape(yaml.MappingNode, mine, nil)
 	}
 	if mine.Kind != yaml.MappingNode {
 		return fmt.Errorf("%q: %w", key, ErrNotAListOrMap)
