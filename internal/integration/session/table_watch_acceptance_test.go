@@ -68,9 +68,20 @@ type cheatScene struct {
 
 func newCheatScene(t *testing.T, run string, edit func(string) string) *cheatScene {
 	t.Helper()
+	return newCheatSceneWith(t, run, edit)
+}
+
+// newCheatSceneWith is newCheatScene with more members in the run who never
+// sit at the table: they tell the table's seats from the whole run.
+func newCheatSceneWith(t *testing.T, run string, edit func(string) string, bystanders ...string) *cheatScene {
+	t.Helper()
 	dice := &cupDice{}
 	h := newAcceptanceHarnessWithDice(t, dice)
-	for _, c := range []struct{ id, player string }{{"alice", "player-alice"}, {"bob", "player-bob"}, {"carol", "player-carol"}} {
+	people := []struct{ id, player string }{{"alice", "player-alice"}, {"bob", "player-bob"}, {"carol", "player-carol"}}
+	for _, b := range bystanders {
+		people = append(people, struct{ id, player string }{b, "player-" + b})
+	}
+	for _, c := range people {
 		data := armedFighter(c.id, c.player)
 		data.Wallet = currency.FromSilver(10)
 		_, err := h.charRepo.Create(context.Background(), characterrepo.CreateInput{Character: &entities.Character{Data: data}})
@@ -83,7 +94,7 @@ func newCheatScene(t *testing.T, run string, edit func(string) string) *cheatSce
 	}
 	dungeon, err := sessionworld.Compile(raw)
 	require.NoError(t, err)
-	h.launchAtStart(t, run, dungeon.Spec, "alice", "bob", "carol")
+	h.launchAtStart(t, run, dungeon.Spec, append([]string{"alice", "bob", "carol"}, bystanders...)...)
 	s := &cheatScene{t: t, h: h, dice: dice, run: run}
 	for _, who := range []string{"alice", "bob", "carol"} {
 		s.move(who, &sessionpb.TableMoveRequest{Move: &sessionpb.TableMoveRequest_Sit{Sit: &sessionpb.TableSit{}}})

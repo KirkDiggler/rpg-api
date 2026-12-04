@@ -416,7 +416,6 @@ func (s *RecordHandlerSuite) TestATableStepEntryCarriesTheTypedStep() {
 func (s *RecordHandlerSuite) TestAnUnknownKindRowKeepsItsRawFieldsAndNoTypedStep() {
 	for name, evt := range map[string]sdk.RecordEvent{
 		"a kind with no wire word": stepRow("id-01", "brand_new", `{"kind":"brand_new","seat":"alice"}`),
-		"compared, which has none": stepRow("id-02", "compared", `{"kind":"compared","seat":"alice","total":12}`),
 		"data that is no step":     stepRow("id-03", "rolled", `"nope"`),
 		"fields that are no row":   {ID: "id-04", Beat: "table_step", Fields: json.RawMessage(`[1,2]`)},
 	} {
@@ -461,4 +460,49 @@ func (s *RecordHandlerSuite) requireTypedThenDegraded(events []*sessionpb.Record
 	s.Equal("id-02", events[1].GetId(), "and is not dropped")
 	s.Equal(`{"beat":"table_step","actor":"alice","table":"mess-hall-table","step":"shown","data":{"kind":}`, string(events[1].GetFieldsJson()))
 	s.Equal("id-03", events[2].GetId(), "the read goes on")
+}
+
+// TestTheComparedEntryIsTypedOnTheRecordPath: the compare is told to no one, so
+// its audience is empty, and the record (the author's view) types it: the
+// turner, the cheat total, every score and who beat it. A spotted step carries
+// the engine's shareable flag; a fine carries who got the coins.
+func (s *RecordHandlerSuite) TestTheComparedEntryIsTypedOnTheRecordPath() {
+	evt := stepRow("id-01", "compared", `{"kind":"compared","seat":"alice","total":12,`+
+		`"scores":[{"member":"bob","score":21,"source":"watch"},{"member":"gate-1","score":9,"source":"passive"}],"beaten":["bob"]}`)
+	out, err := recordEventToProto(evt)
+	s.Require().NoError(err)
+	s.Empty(out.GetAudience(), "told to no one")
+	step := out.GetTableStep()
+	s.Require().NotNil(step)
+	s.Equal(sessionpb.TableStepKind_TABLE_STEP_KIND_COMPARED, step.GetKind())
+	s.Equal("alice", step.GetSeatMemberId(), "the turner")
+	s.Equal(int32(12), step.GetTotal(), "the cheat total")
+	s.Require().Len(step.GetScores(), 2)
+	s.Equal("bob", step.GetScores()[0].GetMemberId())
+	s.Equal(int32(21), step.GetScores()[0].GetScore())
+	s.Equal("watch", step.GetScores()[0].GetSource())
+	s.Equal("passive", step.GetScores()[1].GetSource())
+	s.Equal([]string{"bob"}, step.GetBeatenMemberIds())
+
+	spotted := stepRow("id-02", "spotted", `{"kind":"spotted","seat":"alice","spotter":"bob","shareable":true}`)
+	out, err = recordEventToProto(spotted)
+	s.Require().NoError(err)
+	s.True(out.GetTableStep().GetShareable())
+	s.Equal("bob", out.GetTableStep().GetSpotterMemberId())
+
+	fined := stepRow("id-03", "fined", `{"kind":"fined","seat":"bob","amount":25,"payee":"pot"}`)
+	out, err = recordEventToProto(fined)
+	s.Require().NoError(err)
+	s.Equal(sessionpb.TableStepKind_TABLE_STEP_KIND_FINED, out.GetTableStep().GetKind())
+	s.Equal(int32(25), out.GetTableStep().GetAmountCopper(), "a fine's coins ride amount_copper")
+	s.Equal("pot", out.GetTableStep().GetPayee())
+	for kind, want := range map[string]sessionpb.TableStepKind{
+		"barred": sessionpb.TableStepKind_TABLE_STEP_KIND_BARRED, "unbarred": sessionpb.TableStepKind_TABLE_STEP_KIND_UNBARRED,
+		"called_off": sessionpb.TableStepKind_TABLE_STEP_KIND_CALLED_OFF, "closed": sessionpb.TableStepKind_TABLE_STEP_KIND_CLOSED,
+		"reopened": sessionpb.TableStepKind_TABLE_STEP_KIND_REOPENED,
+	} {
+		out, err = recordEventToProto(stepRow("id-04", kind, `{"kind":"`+kind+`","seat":"bob"}`))
+		s.Require().NoError(err, kind)
+		s.Equal(want, out.GetTableStep().GetKind(), kind)
+	}
 }
