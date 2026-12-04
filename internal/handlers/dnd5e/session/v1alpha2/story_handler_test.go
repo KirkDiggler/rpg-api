@@ -429,10 +429,10 @@ func comparedStoryAct(id string) sdk.Act {
 }
 
 // TestAComparedStepNeverReachesAPlayersStory: the compare is the author's, in
-// the record only. If one were ever in a member's story it goes out refused,
-// with its id and no body, like any act this build cannot spell, and the act
-// beside it is untouched: on a story read, on the stream's replay and on the
-// stream's live path.
+// the record only. If one were ever in a member's story it is dropped and
+// logged: nothing of it reaches the player, not even a refused act with its
+// id. The acts beside it arrive whole, on a story read, on the stream's replay
+// and on the stream's live path.
 func (s *StoryHandlerSuite) TestAComparedStepNeverReachesAPlayersStory() {
 	all := []sdk.Act{storyAct("A"), comparedStoryAct("B"), storyAct("C")}
 	broker := sessionorch.NewActBroker(8)
@@ -443,37 +443,41 @@ func (s *StoryHandlerSuite) TestAComparedStepNeverReachesAPlayersStory() {
 	// The story read.
 	page, err := h.GetStory(s.ctx, &sessionpb.GetStoryRequest{Session: "sess-1", Member: "char-1"})
 	s.Require().NoError(err)
-	s.requireNoCompare(page.GetActs())
+	s.requireOnlyOrdinary(page.GetActs(), "A", "C")
+	s.False(page.GetMore())
 
 	// The stream's replay.
 	stream, done := s.run(h, "")
 	var replayed []*sessionpb.Act
-	for i := 0; i < 3; i++ {
+	for i := 0; i < 2; i++ {
 		replayed = append(replayed, stream.next(s.T()).GetAct())
 	}
-	s.requireNoCompare(replayed)
+	s.requireOnlyOrdinary(replayed, "A", "C")
 
 	// The stream's live path.
 	s.Require().NoError(broker.PublishActs(s.ctx, []sdk.Act{storyAct("D"), comparedStoryAct("E"), storyAct("F")}))
 	var live []*sessionpb.Act
-	for i := 0; i < 3; i++ {
+	for i := 0; i < 2; i++ {
 		live = append(live, stream.next(s.T()).GetAct())
 	}
-	s.Equal([]string{"D", "E", "F"}, ids(live))
-	s.requireNoCompare(live)
+	s.requireOnlyOrdinary(live, "D", "F")
+	s.quiet(stream)
 	s.cancel()
 	s.NoError(s.ended(done))
 }
 
-// requireNoCompare: three acts, the first and last ordinary (positive first),
-// the middle one refused with nothing of the compare in it.
-func (s *StoryHandlerSuite) requireNoCompare(acts []*sessionpb.Act) {
-	s.Require().Len(acts, 3)
-	s.NotNil(acts[0].GetClock(), "an ordinary act beside it arrives with its body")
-	s.NotNil(acts[2].GetClock())
-	bad := acts[1]
-	s.True(bad.GetRefused(), "the compare is refused, never sent")
-	s.Nil(bad.GetBody(), "with no body: no scores, no beaten seats, no total")
-	s.Nil(bad.GetTableStep())
-	s.Contains(bad.GetRefusal(), "record only")
+// requireOnlyOrdinary: exactly the ordinary acts named, in order, each with
+// its body (positive first), and nothing else: no refused act, no id, no
+// reason of the dropped compare.
+func (s *StoryHandlerSuite) requireOnlyOrdinary(acts []*sessionpb.Act, want ...string) {
+	s.Require().Len(acts, len(want), "the member's story is exactly the ordinary acts")
+	for _, a := range acts {
+		s.NotNil(a.GetClock(), "an ordinary act arrives with its body")
+		s.False(a.GetRefused())
+	}
+	s.Equal(want, ids(acts))
+	for _, a := range acts {
+		s.NotContains(a.GetRefusal(), "record only")
+		s.NotContains(a.GetAct(), "table:")
+	}
 }
