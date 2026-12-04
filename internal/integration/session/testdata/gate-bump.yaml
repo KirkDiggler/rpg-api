@@ -1,0 +1,73 @@
+# The blocked crossing, with two holders so choosing the nearest is observable.
+# Keep the castle key: clients receive the site-qualified door ID.
+version: 5
+key: the-mad-king
+play: {void: transparent, lighting: bright, standing: centre-covered}
+templates:
+  guard: {base: 'dnd5e:monsters:human', name: Guard, hitDice: 2d8, actions: ['dnd5e:weapons:spear']}
+  captain: {base: 'dnd5e:monsters:human', name: Captain, hitDice: 3d8, actions: ['dnd5e:weapons:longsword']}
+factions:
+  - {id: garrison, mind: captain, temper: soldier}
+dispositions:
+  - {between: [garrison, party], stance: neutral}
+behaviorDefinitions:
+  guard-policy:
+    recipe:
+      ref: dnd5e:machines:gate-1
+      initial: posted
+      states:
+        posted: {transitions: [{on: barred, do: [{pick: barred}]}]}
+    table:
+      barred: [{say: 'Whoa there, buddy. Can I help you?'}]
+  captain-policy:
+    recipe:
+      ref: dnd5e:machines:captain
+      initial: ready
+      states:
+        ready: {transitions: [{on: barred, do: [{pick: barred}]}]}
+    table:
+      barred: [{say: 'Not one step further without my say.'}]
+room:
+  version: 3
+  id: room-1
+  name: Gate
+  coordinateFrame: {horizontalPlane: world-xz, verticalAxis: world-y-up, distanceUnit: world-scene-unit, hexRadius: 1, footprintFrame: owner-local-xz}
+  scene: {version: 3, id: scene-1, name: Gate, items: [], groups: []}
+  room:
+    propDeclarations: {}
+    arrangementDeclarations: {}
+    implicitRegionId: gatehouse
+    regions:
+      - id: gatehouse
+        name: Gatehouse
+        lighting: {intensity: 1}
+        cells: [{r: 7, q: [[-6, 0]]}, {r: 8, q: [[-6, 0]]}]
+      - id: courtyard
+        name: Courtyard
+        lighting: {intensity: 1}
+        cells: [{r: 5, q: [[-6, 0]]}, {r: 6, q: [[-6, 0]]}]
+    walls:
+      - id: gate-wall
+        label: Gate
+        line: {start: {x: -9.5, z: 9.75}, end: {x: 9.5, z: 9.75}}
+        appearance: {assetRef: 'dnd5e:env:dark-fortress:45_wall_01', height: 3, thickness: 0.3, elevation: 0}
+        blocker: {blocksMovement: true, blocksLineOfSight: true, footprint: {width: 19, depth: 0.5, offsetX: 0, offsetZ: 0}}
+        openings:
+          - {id: gate-wall-opening, position: 9.5, width: 2, door: {id: gate-wall-door, assetRef: 'dnd5e:env:dark-fortress:wall_door_double_01'}}
+    doorBindings: {gate-wall-door: {closed: true}}
+    partyStart: {q: -4, r: 7}
+    monsterDeclarations:
+      - {id: gate-1, ref: 'dnd5e:monsters:guard', startingCell: {location: {q: -3, r: 7}, facing: s}}
+      - {id: captain, ref: 'dnd5e:monsters:captain', startingCell: {location: {q: -4, r: 8}, facing: s}}
+    monsterBindings:
+      gate-1:
+        faction: garrison
+        behaviors: [{id: policy, use: guard-policy}]
+        behaviorState: policy
+        blockingStates: [posted]
+        posts: {posted: {door: gate-wall-door, against: entering, at: [{q: -3, r: 7}, {q: -4, r: 7}]}}
+      captain:
+        faction: garrison
+        behaviors: [{id: policy, use: captain-policy}]
+        behaviorState: policy
+        posts: {ready: {door: gate-wall-door, against: entering, at: [{q: -4, r: 8}]}}
