@@ -183,7 +183,7 @@ func (s *RecordAnyReaderSuite) TestOutsideDevelopmentModeEveryReadIsRefused() {
 	// The record message now carries typed table steps, dice under a cup
 	// among them (rpg-project#1529), so every record RPC must be one this test
 	// refuses: a new method on the service fails here until it is covered.
-	var methods []string
+	methods := make([]string, 0, len(recordpb.RecordService_ServiceDesc.Methods)+len(recordpb.RecordService_ServiceDesc.Streams))
 	for _, m := range recordpb.RecordService_ServiceDesc.Methods {
 		methods = append(methods, m.MethodName)
 	}

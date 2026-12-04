@@ -85,7 +85,7 @@ func TestAcceptance_TheRecordCarriesEachTableStepsAudienceAndTypedStep(t *testin
 	shown := byKind[storypb.TableStepKind_TABLE_STEP_KIND_SHOWN]
 	require.Len(t, shown, 1)
 	table := s.read("alice")
-	var seats []string
+	seats := make([]string, 0, len(table.GetSeats()))
 	for _, seat := range table.GetSeats() {
 		seats = append(seats, seat.GetMemberId())
 	}
