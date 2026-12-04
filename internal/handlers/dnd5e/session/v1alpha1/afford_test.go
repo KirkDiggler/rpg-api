@@ -429,91 +429,10 @@ func TestAfford_MalformedSpeakRowIsRefused(t *testing.T) {
 	}
 }
 
-// TestAfford_SpeakRowCarriesTheAddress pins the hail's projection
-// (rpg-project#923): the addressed member's Speak row crosses the guard and
-// the interaction as the SDK wrote them; a row with no address crosses none.
-func TestAfford_SpeakRowCarriesTheAddress(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	mgr := sessionv1alpha1mock.NewMockManager(ctrl)
-	mgr.EXPECT().Afford(gomock.Any(), gomock.Any()).Return(&sdk.AffordOutput{
-		Clock: sdk.ClockWorld,
-		Declarations: []sdk.Declaration{
-			{
-				Verb: sdk.VerbSpeak, Slot: sdk.SlotAction, Available: true, ID: "decl-speak",
-				SpeakOptions: []sdk.SpeakOptionRow{
-					{Target: "gate-1", OptionID: "claim-errand", Line: "We're expected.", Available: true},
-				},
-				Address: &sdk.Address{Guard: "gate-1", Interaction: "front-gate"},
-			},
-			{Verb: sdk.VerbMove, Slot: sdk.SlotNone, Available: true, ID: "decl-move"},
-		},
-	}, nil)
-
-	h := &Handler{manager: mgr, characters: anyMemberOwnedBy(ctrl, "alice")}
-	ctx := auth.WithPlayerID(context.Background(), "alice")
-	resp, err := h.Afford(ctx, &sessionpb.AffordRequest{Session: "sess-1", Member: "char-1"})
-	require.NoError(t, err)
-	require.Len(t, resp.GetDeclarations(), 2)
-
-	speak := resp.GetDeclarations()[0]
-	require.Equal(t, sessionpb.Verb_VERB_SPEAK, speak.GetVerb())
-	require.NotNil(t, speak.GetAddress())
-	require.Equal(t, "gate-1", speak.GetAddress().GetGuardMemberId())
-	require.Equal(t, "front-gate", speak.GetAddress().GetInteractionId())
-
-	require.Nil(t, resp.GetDeclarations()[1].GetAddress(), "a non-Speak row never carries an address")
-}
-
-// TestAfford_UnaddressedSpeakRowCarriesNoAddress pins absence: nil in is nil
-// out, so the panel opens only when the SDK says a guard is speaking.
-func TestAfford_UnaddressedSpeakRowCarriesNoAddress(t *testing.T) {
-	got, err := declarationToProto(sdk.Declaration{
-		Verb: sdk.VerbSpeak, Slot: sdk.SlotAction, Available: true, ID: "decl-speak",
-		SpeakOptions: []sdk.SpeakOptionRow{{Target: "gate-1", OptionID: "o", Line: "x", Available: true}},
-	})
-	require.NoError(t, err)
-	require.Nil(t, got.GetAddress())
-}
-
-// TestAfford_MalformedAddressIsRefused pins the address's fail-closed rule:
-// an address on a non-Speak row, or naming no guard or no interaction, is a
-// producer defect and the whole Afford read answers Internal.
-func TestAfford_MalformedAddressIsRefused(t *testing.T) {
-	for name, decl := range map[string]sdk.Declaration{
-		"on a move row": {
-			Verb: sdk.VerbMove, Slot: sdk.SlotNone, Available: true, ID: "decl-move",
-			Address: &sdk.Address{Guard: "gate-1", Interaction: "front-gate"},
-		},
-		"no guard": {
-			Verb: sdk.VerbSpeak, Slot: sdk.SlotAction, Available: true, ID: "decl-speak",
-			Address: &sdk.Address{Interaction: "front-gate"},
-		},
-		"no interaction": {
-			Verb: sdk.VerbSpeak, Slot: sdk.SlotAction, Available: true, ID: "decl-speak",
-			Address: &sdk.Address{Guard: "gate-1"},
-		},
-	} {
-		t.Run(name, func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			mgr := sessionv1alpha1mock.NewMockManager(ctrl)
-			mgr.EXPECT().Afford(gomock.Any(), gomock.Any()).Return(&sdk.AffordOutput{
-				Clock: sdk.ClockWorld, Declarations: []sdk.Declaration{decl},
-			}, nil)
-
-			h := &Handler{manager: mgr, characters: anyMemberOwnedBy(ctrl, "alice")}
-			ctx := auth.WithPlayerID(context.Background(), "alice")
-			resp, err := h.Afford(ctx, &sessionpb.AffordRequest{Session: "sess-1", Member: "char-1"})
-			requireCode(t, err, codes.Internal)
-			require.Nil(t, resp)
-		})
-	}
-}
-
-// TestAfford_SpeakRowCarriesRevisionAndPending pins gate slice 4 (reserve
-// before dice, rpg-project#924): each Speak row crosses the interaction it
-// reads, that interaction's revision, and whether it is pending on somebody's
-// roll -- copied as the SDK wrote them. A line touching no interaction crosses
-// none of the four.
+// TestAfford_SpeakRowCarriesRevisionAndPending pins that each Speak row
+// crosses the revision the SDK offered it at and whether it is available,
+// copied as the SDK wrote them. A line that carries no revision crosses none.
+// (The name keeps "Pending" from the test it was cut down from.)
 func TestAfford_SpeakRowCarriesRevisionAndPending(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	mgr := sessionv1alpha1mock.NewMockManager(ctrl)
@@ -522,15 +441,8 @@ func TestAfford_SpeakRowCarriesRevisionAndPending(t *testing.T) {
 		Declarations: []sdk.Declaration{{
 			Verb: sdk.VerbSpeak, Slot: sdk.SlotAction, Available: true, ID: "decl-speak",
 			SpeakOptions: []sdk.SpeakOptionRow{
-				{
-					Target: "gate-1", OptionID: "guest", Line: "We're expected.", Available: false,
-					Interaction: "front-gate", Revision: 7, Pending: true, PendingOn: "char-alice",
-					Why: &sdk.Shortfall{Reason: sdk.ShortfallLineReserved, Text: "this line waits on somebody's roll"},
-				},
-				{
-					Target: "gate-1", OptionID: "stand-aside", Line: "Stand aside.", Available: true,
-					Interaction: "front-gate", Revision: 7,
-				},
+				{Target: "gate-1", OptionID: "guest", Line: "We're expected.", Available: false, Revision: 7},
+				{Target: "gate-1", OptionID: "stand-aside", Line: "Stand aside.", Available: true, Revision: 7},
 				{Target: "gate-1", OptionID: "greet", Line: "Evening.", Available: true},
 			},
 		}},
@@ -543,53 +455,12 @@ func TestAfford_SpeakRowCarriesRevisionAndPending(t *testing.T) {
 	menu := resp.GetDeclarations()[0].GetSpeakOptions()
 	require.Len(t, menu, 3)
 
-	pending := menu[0]
-	require.False(t, pending.GetAvailable())
-	require.True(t, pending.GetPending())
-	require.Equal(t, "char-alice", pending.GetPendingOnMemberId())
-	require.Equal(t, "front-gate", pending.GetInteractionId())
-	require.Equal(t, uint64(7), pending.GetRevision())
-	require.Equal(t, sessionpb.ShortfallReason_SHORTFALL_REASON_LINE_RESERVED, pending.GetShortfall())
+	require.False(t, menu[0].GetAvailable())
+	require.Equal(t, uint64(7), menu[0].GetRevision())
 
-	open := menu[1]
-	require.True(t, open.GetAvailable())
-	require.False(t, open.GetPending())
-	require.Empty(t, open.GetPendingOnMemberId())
-	require.Equal(t, "front-gate", open.GetInteractionId())
-	require.Equal(t, uint64(7), open.GetRevision())
+	require.True(t, menu[1].GetAvailable())
+	require.Equal(t, uint64(7), menu[1].GetRevision())
 
-	plain := menu[2]
-	require.True(t, plain.GetAvailable())
-	require.False(t, plain.GetPending())
-	require.Empty(t, plain.GetInteractionId())
-	require.Zero(t, plain.GetRevision())
-}
-
-// TestSpeakOptionsToProto_InconsistentHoldIsRefused pins the fail-closed
-// rule for the conversation fields (rpg-project#924): a row whose fields
-// contradict the SDK's own law for them is a producer defect, refused rather
-// than crossed.
-func TestSpeakOptionsToProto_InconsistentHoldIsRefused(t *testing.T) {
-	for name, row := range map[string]sdk.SpeakOptionRow{
-		"holder named but not pending": {
-			Target: "gate-1", OptionID: "guest", Line: "x", Available: true,
-			Interaction: "front-gate", Revision: 3, PendingOn: "char-alice",
-		},
-		"pending and available": {
-			Target: "gate-1", OptionID: "guest", Line: "x", Available: true,
-			Interaction: "front-gate", Revision: 3, Pending: true,
-		},
-		"pending on no interaction": {
-			Target: "gate-1", OptionID: "guest", Line: "x",
-			Pending: true, Why: &sdk.Shortfall{Reason: sdk.ShortfallLineReserved},
-		},
-		"revision on no interaction": {
-			Target: "gate-1", OptionID: "greet", Line: "x", Available: true, Revision: 3,
-		},
-	} {
-		t.Run(name, func(t *testing.T) {
-			_, err := speakOptionsToProto([]sdk.SpeakOptionRow{row})
-			require.Error(t, err)
-		})
-	}
+	require.True(t, menu[2].GetAvailable())
+	require.Zero(t, menu[2].GetRevision())
 }

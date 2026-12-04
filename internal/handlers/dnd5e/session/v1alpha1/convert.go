@@ -1281,17 +1281,11 @@ func speakOptionsToProto(rows []sdk.SpeakOptionRow) ([]*sessionpb.SpeakOption, e
 	}
 	out := make([]*sessionpb.SpeakOption, len(rows))
 	for i, row := range rows {
-		if err := speakOptionHoldConsistent(row); err != nil {
-			return nil, err
-		}
 		option := &sessionpb.SpeakOption{
-			OptionId:          row.OptionID,
-			Line:              row.Line,
-			Available:         row.Available,
-			InteractionId:     row.Interaction,
-			Revision:          row.Revision,
-			Pending:           row.Pending,
-			PendingOnMemberId: row.PendingOn,
+			OptionId:  row.OptionID,
+			Line:      row.Line,
+			Available: row.Available,
+			Revision:  row.Revision,
 		}
 		switch {
 		case row.Target != "" && row.Prop == "":
@@ -1310,33 +1304,6 @@ func speakOptionsToProto(rows []sdk.SpeakOptionRow) ([]*sessionpb.SpeakOption, e
 	return out, nil
 }
 
-// speakOptionHoldConsistent refuses a Speak row whose conversation fields
-// (rpg-project#924) contradict each other in a way the row alone shows. Every
-// check is the SDK's own documented law for the row, read back, never a rule
-// of the game:
-//
-//   - PendingOn is named only on a pending row.
-//   - A pending row is not available: sending it is ErrLineReserved.
-//   - A pending row reads an interaction; nothing else can be held.
-//   - A revision belongs to an interaction; a line touching none carries zero.
-//
-// FAIL CLOSED, the way speakOptionsToProto refuses a row naming no target.
-// Crossing such a row would offer a line as open that the server will refuse,
-// or name a holder for a line nobody holds.
-func speakOptionHoldConsistent(row sdk.SpeakOptionRow) error {
-	switch {
-	case row.PendingOn != "" && !row.Pending:
-		return fmt.Errorf("speak option %q names %q as its holder but is not pending", row.OptionID, row.PendingOn)
-	case row.Pending && row.Available:
-		return fmt.Errorf("speak option %q is pending and available; a pending line is never available", row.OptionID)
-	case row.Pending && row.Interaction == "":
-		return fmt.Errorf("speak option %q is pending but reads no interaction", row.OptionID)
-	case row.Revision != 0 && row.Interaction == "":
-		return fmt.Errorf("speak option %q carries revision %d but reads no interaction", row.OptionID, row.Revision)
-	}
-	return nil
-}
-
 // interactOptionsToProto mirrors the things a member may do on props
 // (rpg-project#959) field for field: `do` is the words of the deed, the row's
 // shortfall is its reason only. Nil in is nil out, so a row without things
@@ -1349,8 +1316,7 @@ func interactOptionsToProto(rows []sdk.InteractOptionRow) []*sessionpb.InteractO
 	for i, row := range rows {
 		option := &sessionpb.InteractOption{
 			PropId: row.Prop, OptionId: row.OptionID, DoWords: row.Do, Available: row.Available,
-			InteractionId: row.Interaction, Revision: row.Revision,
-			Pending: row.Pending, PendingOnMemberId: row.PendingOn,
+			Revision: row.Revision,
 		}
 		if row.Why != nil {
 			option.Shortfall = shortfallReasonToProto(row.Why.Reason)
@@ -1358,28 +1324,6 @@ func interactOptionsToProto(rows []sdk.InteractOptionRow) []*sessionpb.InteractO
 		out[i] = option
 	}
 	return out
-}
-
-// speakAddressToProto mirrors the Speak row's address (rpg-project#923) as
-// the SDK wrote it. Nil in is nil out: an unaddressed member's row carries no
-// address, and the api never derives one.
-//
-// FAIL CLOSED, the way speakOptionsToProto refuses a row naming no target. An
-// address on a non-Speak row, or one naming no guard or no interaction, is a
-// producer defect; crossing it would open a reply panel on the wrong verb or
-// on nobody.
-func speakAddressToProto(verb sdk.Verb, a *sdk.Address) (*sessionpb.SpeakAddress, error) {
-	if a == nil {
-		return nil, nil
-	}
-	if verb != sdk.VerbSpeak {
-		return nil, fmt.Errorf("declaration %q carries an address; only a Speak row may", verb)
-	}
-	if a.Guard == "" || a.Interaction == "" {
-		return nil, fmt.Errorf("speak address names guard %q and interaction %q; both must be set",
-			a.Guard, a.Interaction)
-	}
-	return &sessionpb.SpeakAddress{GuardMemberId: a.Guard, InteractionId: a.Interaction}, nil
 }
 
 // footprintShapeToProto mirrors the provider's closed outline vocabulary.
@@ -1443,10 +1387,6 @@ func declarationToProto(d sdk.Declaration) (*sessionpb.Declaration, error) {
 	if err != nil {
 		return nil, err
 	}
-	address, err := speakAddressToProto(d.Verb, d.Address)
-	if err != nil {
-		return nil, err
-	}
 	out := &sessionpb.Declaration{
 		Verb:       verbToProto(d.Verb),
 		Slot:       slotToProto(d.Slot),
@@ -1469,10 +1409,6 @@ func declarationToProto(d sdk.Declaration) (*sessionpb.Declaration, error) {
 		// line) pair. Empty on every other verb. A Speak request brings back
 		// the option id AND the same target, since an id alone names nothing.
 		SpeakOptions: speakOptions,
-		// WHO IS SPEAKING TO THIS MEMBER (rpg-project#923): the guard who
-		// hailed them and the interaction he speaks for, present only on the
-		// addressed member's own Speak row while the address stands.
-		Address: address,
 		// THE THINGS TO DO ON PROPS (rpg-project#959): one entry per (prop,
 		// option) pair this member may do, on the Speak row beside its lines.
 		// An Interact request brings back the option id, the prop and the
@@ -1540,11 +1476,6 @@ func shortfallReasonToProto(r sdk.ShortfallReason) sessionpb.ShortfallReason {
 		// collapsing it into NO_BUDGET would tell a raging barbarian to come
 		// back next turn.
 		return sessionpb.ShortfallReason_SHORTFALL_REASON_UNAVAILABLE
-	case sdk.ShortfallLineReserved:
-		// A pending Speak line (rpg-project#924): somebody's checked line
-		// holds the conversation, waiting on their roll. The row's own
-		// pending/pending_on_member_id name who it waits on.
-		return sessionpb.ShortfallReason_SHORTFALL_REASON_LINE_RESERVED
 	case sdk.ShortfallWindowOpen:
 		// The freeze (rpg-project#316 rung 3). Somebody at this table is
 		// being asked whether they react, and until that answer arrives
@@ -1941,9 +1872,11 @@ func doorStateToProto(s string) sessionpb.DoorState {
 // doorApproachToProto mirrors one accepted route through a lock (the
 // multi-approach ruling, rpg-project#350): an ability/skill ref, an optional
 // tool, and this route's own DC -- forcing a door and picking its lock need
-// not cost the same, so the DC lives per approach, not per lock.
+// not cost the same, so the DC lives per approach, not per lock. A key way is
+// the item that opens the lock (rpg-project#1448): it names the key and has no
+// ability and no DC.
 func doorApproachToProto(a sdk.DoorApproach) *sessionpb.CheckApproach {
-	return &sessionpb.CheckApproach{Ability: a.Ability, Tool: a.Tool, Dc: int32(a.DC)}
+	return &sessionpb.CheckApproach{Ability: a.Ability, Tool: a.Tool, Dc: int32(a.DC), Key: a.Key}
 }
 
 func doorApproachesToProto(as []sdk.DoorApproach) []*sessionpb.CheckApproach {

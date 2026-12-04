@@ -62,7 +62,6 @@ func (h *Handler) React(ctx context.Context, req *sessionpb.ReactRequest) (*sess
 		// A WALKED-AWAY ROLL IS KEPT (rpg-project#938): the answer reached a
 		// waiting line its speaker had walked away from, so the SDK settled it
 		// declined whatever the answer was. The client says so.
-		RollKept: out.RollKept,
 	}, nil
 }
 

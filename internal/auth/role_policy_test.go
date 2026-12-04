@@ -101,6 +101,20 @@ func (s *PolicySuite) TestWaitRequiresPlayPermission() {
 	s.Equal(auth.PermissionPlay, permission)
 }
 
+// TestTableMoveAndListTablesRequirePlayPermission pins rpg-project#1458: a
+// move at a game table is a play verb as Wait and Trade are, and the read of
+// the run's tables takes the class Afford and GetView have.
+func (s *PolicySuite) TestTableMoveAndListTablesRequirePlayPermission() {
+	for _, method := range []string{
+		sessionpb.SessionService_TableMove_FullMethodName,
+		sessionpb.SessionService_ListTables_FullMethodName,
+	} {
+		permission, known := auth.GameMethodPermission(method)
+		s.Require().True(known, method)
+		s.Equal(auth.PermissionPlay, permission, method)
+	}
+}
+
 func (s *PolicySuite) TestWritesRequireBuildAndRenderingReadsRequirePlay() {
 	for method, want := range map[string]auth.Permissions{
 		"/api.composition.v1alpha1.CompositionService/CreateComposition": auth.PermissionBuild,

@@ -11,17 +11,11 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
-	"github.com/KirkDiggler/rpg-api/internal/auth"
 	sessionorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/session"
-	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 	"github.com/KirkDiggler/rpg-toolkit/core"
 	"github.com/KirkDiggler/rpg-toolkit/play/intel"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/conditions"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 )
 
 // The gate guards' line for a stranger asking after their friends, and what
@@ -70,17 +64,6 @@ func holds(t *testing.T, h *acceptanceHarness, run, guard, member, topic string)
 	return ok
 }
 
-// bobHoldsGuidance is whether bob's stored sheet still holds the Guidance
-// die.
-func bobHoldsGuidance(t *testing.T, h *acceptanceHarness) bool {
-	t.Helper()
-	stored, err := h.charRepo.Get(context.Background(), characterrepo.GetInput{ID: "bob"})
-	require.NoError(t, err)
-	held, err := conditions.HoldsRef(stored.Character.Data.Conditions, refs.Conditions.Guided())
-	require.NoError(t, err)
-	return held
-}
-
 // TestAcceptance_AStragglerHasOneTry: bob makes his own case and misses.
 // Both gate guards hold that they turned him away, so the case is gone from
 // his row on both while their other lines stay (he sights them both); the
@@ -101,37 +84,4 @@ func TestAcceptance_AStragglerHasOneTry(t *testing.T) {
 	require.NoError(t, err, "bob asks after his friends and is answered")
 
 	vouchFromTheRoad(t, h, run)
-}
-
-// TestAcceptance_AStragglerWhoWalksAwayKeepsTheRoll: bob holds a Guidance
-// die, so his case pauses on it, with a total below the mark. He walks back
-// down the road without answering. That Move settles the case as rolled:
-// both guards turned him away, his die is still his, his question is gone,
-// and a later answer to it is refused as there is no window.
-//
-// The staged case (an answer reaching a hold abandoned behind the session's
-// back, answered roll_kept) is not staged here: the api offers no honest way
-// to write the encounter record from outside a verb. It is covered by the
-// session's castle tests and by the handler's mapping of roll_kept.
-func TestAcceptance_AStragglerWhoWalksAwayKeepsTheRoll(t *testing.T) {
-	const run = "gate-roll-kept-run"
-	h := admittedWithBobComingUp(t, run, true, 2)
-	claim, err := sayTo(t, h, run, "bob", "player-bob", gatePosted, stragglerLine)
-	require.NoError(t, err)
-	require.True(t, claim.GetPaused(), "precondition: his Guidance die stops the check to ask")
-	react := reactRowOf(t, h, run, "bob", "player-bob")
-	require.NotNil(t, react, "precondition: he is asked")
-
-	away := walkAs(t, h, run, "bob", "player-bob", []*sessionpb.Position{pbAt(-1, 8), pbAt(-1, 9), pbAt(-1, 10), pbAt(-1, 11)})
-	require.Equal(t, sessionpb.MovementStatus_MOVEMENT_STATUS_COMPLETED, away.GetStatus(), "bob walks away: %s", away.GetStopReason())
-	require.True(t, holds(t, h, run, gatePosted, "bob", turnedAwayTopic), "the walk settled the case as rolled: turned away")
-	require.True(t, holds(t, h, run, gateLoop, "bob", turnedAwayTopic), "by both guards")
-	require.True(t, bobHoldsGuidance(t, h), "and his die is kept")
-	require.Nil(t, reactRowOf(t, h, run, "bob", "player-bob"), "his question is gone")
-
-	_, err = h.handler.React(auth.WithPlayerID(context.Background(), "player-bob"), &sessionpb.ReactRequest{
-		Session: run, Member: "bob", DeclarationId: react.GetId(), Choice: sessionpb.ReactChoice_REACT_CHOICE_STRIKE,
-	})
-	require.Equal(t, codes.FailedPrecondition, status.Code(err), "a later answer finds no window: %v", err)
-	require.True(t, bobHoldsGuidance(t, h), "and spends nothing")
 }

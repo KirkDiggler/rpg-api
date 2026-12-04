@@ -27,6 +27,7 @@ import (
 const (
 	sandboxFighterID   = "toolkit-sandbox-fighter"
 	sandboxBarbarianID = "toolkit-sandbox-barbarian"
+	sandboxClericID    = "toolkit-sandbox-cleric"
 
 	levelUpFighterID = "level-up-fighter"
 	levelUpBardID    = "level-up-bard"
@@ -146,6 +147,19 @@ func (s *SandboxSeedSuite) TestSandboxSeed_ResetsThreeIdentitiesThroughRPCs() {
 		"toolkit-sandbox-bard:FinalizeDraft",
 		"toolkit-sandbox-bard:ListCharacters",
 		"toolkit-sandbox-bard:GetCharacter",
+		// The cleric equips nothing either: it lists twice, never EquipItem.
+		"toolkit-sandbox-cleric:ListCharacters",
+		"toolkit-sandbox-cleric:DeleteCharacter",
+		"toolkit-sandbox-cleric:CreateDraft",
+		"toolkit-sandbox-cleric:UpdateName",
+		"toolkit-sandbox-cleric:UpdateRace",
+		"toolkit-sandbox-cleric:UpdateClass",
+		"toolkit-sandbox-cleric:UpdateBackground",
+		"toolkit-sandbox-cleric:UpdateAbilityScores",
+		"toolkit-sandbox-cleric:GetDraft",
+		"toolkit-sandbox-cleric:FinalizeDraft",
+		"toolkit-sandbox-cleric:ListCharacters",
+		"toolkit-sandbox-cleric:GetCharacter",
 		// The two level-up fixtures: created the same way, then read back
 		// once each to confirm the experience the repository wrote is what
 		// the wire reports.
@@ -218,6 +232,29 @@ func (s *SandboxSeedSuite) TestSandboxSeed_ResetsThreeIdentitiesThroughRPCs() {
 
 	s.assertPartyOrder("toolkit-sandbox-fighter-then-barbarian", sandboxFighterID, fighter.GetId(), sandboxBarbarianID, barbarian.GetId())
 	s.assertPartyOrder("toolkit-sandbox-barbarian-then-fighter", sandboxBarbarianID, barbarian.GetId(), sandboxFighterID, fighter.GetId())
+}
+
+// TestSandboxSeed_SeedsAHumanClericUnderItsOwnIdentity (rpg-project#989):
+// the fourth sandbox character exists after Seed, found by its own identity.
+func (s *SandboxSeedSuite) TestSandboxSeed_SeedsAHumanClericUnderItsOwnIdentity() {
+	require.NoError(s.T(), s.seed(s.server.CharacterClient))
+
+	cleric := s.listExactlyOne(sandboxClericID)
+	require.Equal(s.T(), "Toolkit Sandbox Cleric", cleric.GetName())
+	require.Equal(s.T(), dnd5ev1alpha1.Class_CLASS_CLERIC, cleric.GetClass())
+	require.Equal(s.T(), dnd5ev1alpha1.Race_RACE_HUMAN, cleric.GetRace())
+}
+
+// TestSandboxSeed_TheSeededClericKnowsGuidance (rpg-project#989): the sheet the
+// server serves lists Guidance among the cleric's known cantrips.
+func (s *SandboxSeedSuite) TestSandboxSeed_TheSeededClericKnowsGuidance() {
+	require.NoError(s.T(), s.seed(s.server.CharacterClient))
+
+	listed := s.listExactlyOne(sandboxClericID)
+	served, err := s.server.CharacterClient.GetCharacter(s.authCtx(sandboxClericID),
+		&dnd5ev1alpha1.GetCharacterRequest{CharacterId: listed.GetId()})
+	require.NoError(s.T(), err)
+	require.Contains(s.T(), served.GetCharacter().GetKnownCantrips(), "dnd5e:spells:guidance")
 }
 
 // TestSandboxSeed_LevelUpFixturesHoldTheLevelTwoThreshold is design done-when 8

@@ -183,8 +183,7 @@ func TestInteract_APropDeedCarriesWhatWasDone(t *testing.T) {
 func TestAfford_InteractOptionsCrossOnTheSpeakRow(t *testing.T) {
 	rows := interactOptionsToProto([]sdk.InteractOptionRow{
 		{Prop: "grate", OptionID: "to-chapel", Do: "You lift the grate and take the way up.", Available: true},
-		{Prop: "altar", OptionID: "examine", Do: "You examine the altar.", Interaction: "shrine", Revision: 3, Pending: true, PendingOn: "bob",
-			Why: &sdk.Shortfall{Reason: sdk.ShortfallLineReserved, Text: "waits"}},
+		{Prop: "altar", OptionID: "examine", Do: "You examine the altar.", Revision: 3},
 	})
 	require.Len(t, rows, 2)
 	require.Equal(t, "grate", rows[0].GetPropId())
@@ -192,10 +191,6 @@ func TestAfford_InteractOptionsCrossOnTheSpeakRow(t *testing.T) {
 	require.Equal(t, "You lift the grate and take the way up.", rows[0].GetDoWords())
 	require.True(t, rows[0].GetAvailable())
 	require.Equal(t, sessionpb.ShortfallReason_SHORTFALL_REASON_UNSPECIFIED, rows[0].GetShortfall())
-	require.Equal(t, sessionpb.ShortfallReason_SHORTFALL_REASON_LINE_RESERVED, rows[1].GetShortfall())
-	require.Equal(t, "shrine", rows[1].GetInteractionId())
 	require.Equal(t, uint64(3), rows[1].GetRevision())
-	require.True(t, rows[1].GetPending())
-	require.Equal(t, "bob", rows[1].GetPendingOnMemberId())
 	require.Nil(t, interactOptionsToProto(nil))
 }

@@ -8,6 +8,9 @@ import (
 
 	tkencounter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/tableplay"
+
+	"github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/session/tableconv"
 
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
 )
@@ -116,14 +119,14 @@ func setBody(out *sessionpb.Act, body sdk.ActBody) error {
 		var v *sessionpb.ShowAct
 		v, err = showToProto(b)
 		out.Body = &sessionpb.Act_Show{Show: v}
+	case sdk.TableStepAct:
+		var v *sessionpb.TableStepAct
+		v, err = tableStepToProto(b)
+		out.Body = &sessionpb.Act_TableStep{TableStep: v}
 	case sdk.InteractAct:
 		var v *sessionpb.InteractAct
 		v, err = interactToProto(b)
 		out.Body = &sessionpb.Act_Interact{Interact: v}
-	case sdk.ArrestAct:
-		var v *sessionpb.ArrestAct
-		v, err = arrestToProto(b)
-		out.Body = &sessionpb.Act_Arrest{Arrest: v}
 	case sdk.DeathSaveAct:
 		var v *sessionpb.DeathSaveAct
 		v, err = deathSaveToProto(b)
@@ -260,6 +263,36 @@ var showKindToProto = map[sdk.ShowKind]sessionpb.ShowKind{
 	sdk.ShowFadeOut: sessionpb.ShowKind_SHOW_KIND_FADE_OUT,
 	sdk.ShowWords:   sessionpb.ShowKind_SHOW_KIND_WORDS,
 	sdk.ShowFadeIn:  sessionpb.ShowKind_SHOW_KIND_FADE_IN,
+}
+
+// tableStepKindToProto is each step at a game table (rpg-project#1458); a
+// kind this table does not know refuses the act, never UNSPECIFIED.
+var tableStepKindToProto = map[tableplay.StepKind]sessionpb.TableStepKind{
+	tableplay.StepSat:     sessionpb.TableStepKind_TABLE_STEP_KIND_SAT,
+	tableplay.StepLeft:    sessionpb.TableStepKind_TABLE_STEP_KIND_LEFT,
+	tableplay.StepSatOut:  sessionpb.TableStepKind_TABLE_STEP_KIND_SAT_OUT,
+	tableplay.StepSatIn:   sessionpb.TableStepKind_TABLE_STEP_KIND_SAT_IN,
+	tableplay.StepDealt:   sessionpb.TableStepKind_TABLE_STEP_KIND_DEALT,
+	tableplay.StepTurn:    sessionpb.TableStepKind_TABLE_STEP_KIND_TURN,
+	tableplay.StepRolled:  sessionpb.TableStepKind_TABLE_STEP_KIND_ROLLED,
+	tableplay.StepKept:    sessionpb.TableStepKind_TABLE_STEP_KIND_KEPT,
+	tableplay.StepFolded:  sessionpb.TableStepKind_TABLE_STEP_KIND_FOLDED,
+	tableplay.StepPaid:    sessionpb.TableStepKind_TABLE_STEP_KIND_PAID,
+	tableplay.StepSettled: sessionpb.TableStepKind_TABLE_STEP_KIND_SETTLED,
+	tableplay.StepVoided:  sessionpb.TableStepKind_TABLE_STEP_KIND_VOIDED,
+	tableplay.StepButton:  sessionpb.TableStepKind_TABLE_STEP_KIND_BUTTON,
+	tableplay.StepCupped:  sessionpb.TableStepKind_TABLE_STEP_KIND_CUPPED,
+	tableplay.StepShown:   sessionpb.TableStepKind_TABLE_STEP_KIND_SHOWN,
+	tableplay.StepWatched: sessionpb.TableStepKind_TABLE_STEP_KIND_WATCHED,
+	tableplay.StepTurned:  sessionpb.TableStepKind_TABLE_STEP_KIND_TURNED,
+	tableplay.StepSpotted: sessionpb.TableStepKind_TABLE_STEP_KIND_SPOTTED,
+	// The table's tools are told to the whole table: a step like any other.
+	tableplay.StepBarred:    sessionpb.TableStepKind_TABLE_STEP_KIND_BARRED,
+	tableplay.StepUnbarred:  sessionpb.TableStepKind_TABLE_STEP_KIND_UNBARRED,
+	tableplay.StepFined:     sessionpb.TableStepKind_TABLE_STEP_KIND_FINED,
+	tableplay.StepCalledOff: sessionpb.TableStepKind_TABLE_STEP_KIND_CALLED_OFF,
+	tableplay.StepClosed:    sessionpb.TableStepKind_TABLE_STEP_KIND_CLOSED,
+	tableplay.StepReopened:  sessionpb.TableStepKind_TABLE_STEP_KIND_REOPENED,
 }
 
 var senseToProto = map[sdk.Sense]sessionpb.Sense{
@@ -805,6 +838,81 @@ func showToProto(b sdk.ShowAct) (*sessionpb.ShowAct, error) {
 	return out, p.err
 }
 
+// errCompareOffTheRecord is the refusal of a compared step on a player's path.
+// The compare is told to no player; it is the author's, in the record only.
+var errCompareOffTheRecord = errors.New("a compared step is told to no player: it is in the record only")
+
+// stepPath is where a table step is being spelled. A compared step may be
+// spelled on the record path alone, and only recordTableStep passes it.
+type stepPath int
+
+const (
+	// onThePlayersPath is the act stream and a story read.
+	onThePlayersPath stepPath = iota
+	// onTheRecordPath is the development-mode record read.
+	onTheRecordPath
+)
+
+// compareKind is the wire kind of the compare, spelled on the record path only.
+// It is not in tableStepKindToProto, so a player's path cannot reach it.
+const compareKind = sessionpb.TableStepKind_TABLE_STEP_KIND_COMPARED
+
+// tableStepToProto spells one step at a game table for a player's path, part
+// for part, and the whole table after it through the one table converter. It
+// refuses a compared step: nothing on a player's path ever sends one.
+func tableStepToProto(b sdk.TableStepAct) (*sessionpb.TableStepAct, error) {
+	return spellTableStep(b, onThePlayersPath)
+}
+
+// spellTableStep is the one spelling of a table step. The compare's own parts
+// (scores, beaten seats) are set only for a compared step, and a compared step
+// is spelled only on the record path.
+func spellTableStep(b sdk.TableStepAct, path stepPath) (*sessionpb.TableStepAct, error) {
+	var kind sessionpb.TableStepKind
+	if b.Step.Kind == tableplay.StepCompared {
+		if path != onTheRecordPath {
+			return nil, errCompareOffTheRecord
+		}
+		kind = compareKind
+	} else {
+		var err error
+		kind, err = lookup(tableStepKindToProto, b.Step.Kind, "table step kind")
+		if err != nil {
+			return nil, err
+		}
+	}
+	var p parties
+	out := &sessionpb.TableStepAct{
+		By: p.one(b.By), TableId: b.Table, Kind: kind, SeatMemberId: b.Step.Seat,
+		Faces: int32s(b.Step.Faces), Kept: int32s(b.Step.Kept), Done: b.Step.Done,
+		Total:           int32(b.Step.Total),  //nolint:gosec // a total at a table fits int32
+		AmountCopper:    int32(b.Step.Amount), //nolint:gosec // a copper amount at a table fits int32
+		Slow:            b.Step.Slow,
+		Roll:            p.roll(b.Roll),
+		FromFace:        int32(b.Step.From), //nolint:gosec // a face fits int32
+		ToFace:          int32(b.Step.To),   //nolint:gosec // a face fits int32
+		Die:             int32(b.Step.Die),  //nolint:gosec // a die number fits int32; 1-based, as the session gives it
+		SpotterMemberId: b.Step.Spotter,
+		Table:           tableconv.GameTableToProto(b.Step.View),
+	}
+	if kind == compareKind {
+		out.Scores = make([]*sessionpb.TableSeatScore, 0, len(b.Step.Scores))
+		for _, sc := range b.Step.Scores {
+			out.Scores = append(out.Scores, &sessionpb.TableSeatScore{
+				MemberId: sc.Member, Score: int32(sc.Score), Source: sc.Source, //nolint:gosec // a score fits int32
+			})
+		}
+		out.BeatenMemberIds = append([]string(nil), b.Step.Beaten...)
+	}
+	if kind == sessionpb.TableStepKind_TABLE_STEP_KIND_FINED {
+		out.Payee = b.Step.Payee
+	}
+	if kind == sessionpb.TableStepKind_TABLE_STEP_KIND_SPOTTED {
+		out.Shareable = b.Step.Shareable
+	}
+	return out, p.err
+}
+
 // interactToProto spells something done to a prop (rpg-project#959) part
 // for part, each part only when the session's is set: a recipient who saw
 // the deed and not where is sent no place, never the cell (0,0); beaten,
@@ -822,15 +930,6 @@ func interactToProto(b sdk.InteractAct) (*sessionpb.InteractAct, error) {
 		beaten := *b.Beaten
 		out.Beaten = &beaten
 	}
-	return out, p.err
-}
-
-// arrestToProto spells a party arrested (rpg-project#925): the interaction
-// that arrested, the members taken as this recipient perceived them, and the
-// cell region. Who is wanted is never on it.
-func arrestToProto(b sdk.ArrestAct) (*sessionpb.ArrestAct, error) {
-	var p parties
-	out := &sessionpb.ArrestAct{Interaction: b.Interaction, Taken: p.many(b.Taken), Cell: b.Cell}
 	return out, p.err
 }
 
@@ -856,7 +955,7 @@ func lootToProto(b sdk.LootAct) (*sessionpb.LootAct, error) {
 
 func holdToProto(b sdk.HoldAct) (*sessionpb.HoldAct, error) {
 	var p parties
-	out := &sessionpb.HoldAct{By: p.one(b.By), Prop: p.one(b.Prop)}
+	out := &sessionpb.HoldAct{By: p.one(b.By), Prop: p.one(b.Prop), From: p.one(b.From)}
 	return out, p.err
 }
 
@@ -868,7 +967,7 @@ func dropToProto(b sdk.DropAct) (*sessionpb.DropAct, error) {
 
 func doorToProto(b sdk.DoorAct) (*sessionpb.DoorAct, error) {
 	var p parties
-	out := &sessionpb.DoorAct{By: p.one(b.By), Door: b.Door, State: b.State, Roll: p.roll(b.Roll)}
+	out := &sessionpb.DoorAct{By: p.one(b.By), Door: b.Door, State: b.State, Roll: p.roll(b.Roll), Key: b.Key}
 	return out, p.err
 }
 

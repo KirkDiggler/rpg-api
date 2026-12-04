@@ -51,27 +51,17 @@ func StatusError(err error) error {
 
 // StatusErrorFor is [StatusError] for a verb a member makes: viewer is the
 // member acting, so a refusal the session words for whoever is shown it
-// (a held member's custody, rpg-project#925) is worded for them -- in the
-// second person when it is their own character it names. An empty viewer is
-// the third-person form.
+// is worded for them -- in the second person when it is their own character
+// it names. An empty viewer is the third-person form.
 func StatusErrorFor(err error, viewer string) error {
 	if err == nil {
 		return nil
 	}
 
-	// HELD BY THE GUARDS (rpg-project#925): a move imposed on a member the
-	// guards hold. Like the held door below, its sentence is for the player
-	// and is the whole message -- no verb prefix -- worded for the viewer.
-	// It is also ErrInCustody, so it is asked first.
-	var custody *sdk.CustodyMoveError
-	if errors.As(err, &custody) {
-		return status.Error(codes.FailedPrecondition, custody.Sentence(viewer))
-	}
-
 	// HELD BY AN EFFECT (rpg-project#990): a member a status holds trying to
 	// move by their own will. The session's sentence names what holds them
 	// ("You are Held; you cannot move.") and is the whole message, with no
-	// verb prefix, as custody's is. The bare sentinel has its case below.
+	// verb prefix. The bare sentinel has its case below.
 	var stuck *sdk.CannotMoveError
 	if errors.As(err, &stuck) {
 		return status.Error(codes.FailedPrecondition, stuck.Error())
@@ -177,7 +167,13 @@ func StatusErrorFor(err error, viewer string) error {
 		// The other three sentinels below it in FAILED_PRECONDITION are
 		// reachable only for a prop the member CAN see, where refusing by
 		// name costs nothing: there is no secret in a pillar.
-		errors.Is(err, sdk.ErrNoProp):
+		errors.Is(err, sdk.ErrNoProp),
+		// ErrNoTable (rpg-project#1458) -- a move or a read names a game
+		// table the run does not have; an empty id is the same answer. The
+		// caller named something that is not there, as ErrNoProp and
+		// ErrNoConnection are: a table is no secret, so there is nothing to
+		// collapse.
+		errors.Is(err, sdk.ErrNoTable):
 		return status.Error(codes.NotFound, err.Error())
 
 	// INVALID_ARGUMENT -- the request itself is malformed: bad shape, bad
@@ -258,7 +254,13 @@ func StatusErrorFor(err error, viewer string) error {
 		errors.Is(err, sdk.ErrDuplicateMember),
 		// ErrBadRecordID (rpg-project#628) -- a record read's after_id that
 		// is not a record id. Refused rather than read as "caught up".
-		errors.Is(err, sdk.ErrBadRecordID):
+		errors.Is(err, sdk.ErrBadRecordID),
+		// ErrBadTableMove (rpg-project#1458) -- a move at a game table the
+		// request built wrong: a pick that is not a die of the roll, fewer
+		// kept than the game asks, a kind that is not one of the seven,
+		// picks on a move that takes none. Rebuilding the request is the
+		// remedy, as for ErrBadCast and ErrBadEquip.
+		errors.Is(err, sdk.ErrBadTableMove):
 		return status.Error(codes.InvalidArgument, err.Error())
 
 	// FAILED_PRECONDITION -- the request is well-formed but the world's
@@ -562,38 +564,89 @@ func StatusErrorFor(err error, viewer string) error {
 		// down). Its *sdk.DoorHeldError detail is answered above with the
 		// reason alone; this case is the bare sentinel's.
 		errors.Is(err, sdk.ErrDoorHeld),
-		// ErrLineReserved (rpg-project#924) -- a Speak line that is pending:
-		// somebody's checked line holds the conversation it reads, waiting on
-		// their roll. The line is real and offered; it becomes legal once the
-		// roll settles or the hold is let go. Afford already marks the row
-		// pending (SpeakOption.pending), so the only caller who reaches this
-		// is one who sent it anyway. NOT the ABORTED stale reply below: the
-		// conversation has not moved, it is waiting.
-		errors.Is(err, sdk.ErrLineReserved),
+		// ErrLineWeighed, ErrLockWorked (rpg-project#989) -- another member's
+		// roll waits on this checked line, or on this lock: "the words are
+		// heard when they are said". The request is well formed and the line
+		// or the lock is real; it becomes legal once the first member's die is
+		// answered. The engine's sentence names who is at it, and is the whole
+		// message, the shape of a held door.
+		errors.Is(err, sdk.ErrLineWeighed),
+		errors.Is(err, sdk.ErrLockWorked),
+		// ErrLockNeedsKey (rpg-project#1448) -- a lock that lists no check and
+		// whose key the member does not carry: it opens only to its key. Well
+		// formed, refused before anything is rolled or written, and it
+		// becomes legal once the member holds the key: the code a worked lock
+		// gets, with the engine's sentence.
+		errors.Is(err, sdk.ErrLockNeedsKey),
 		// ErrSharingNotBuilt (rpg-project#935) -- a launch of a dungeon whose
 		// party's sharing dial is at a stop not built yet (shared knowledge,
 		// rpg-project#937). The dungeon is valid and its author can change
 		// the setting: a precondition, never ErrInvalidWorld's broken world.
 		// The engine's sentence names the stop.
-		errors.Is(err, sdk.ErrSharingNotBuilt):
+		errors.Is(err, sdk.ErrSharingNotBuilt),
+		// The game table's own state refusing a well-formed move
+		// (rpg-project#1458). Each becomes legal when the table changes,
+		// never by rebuilding the request:
+		//
+		//   ErrAlreadyAtTable -- the member already has a seat. State, not
+		//   shape, as ErrAlreadyHeld is; ALREADY_EXISTS stays ErrSessionExists's
+		//   alone.
+		//
+		//   ErrNotAtTable -- the member has no seat at this table. The
+		//   table's state, never ErrNotSeated's PERMISSION_DENIED, which
+		//   means "not in this run".
+		//
+		//   ErrTableFull -- a well-formed sit the table has no seat for.
+		//   Nothing here answers RESOURCE_EXHAUSTED.
+		//
+		//   ErrHandOpen, ErrNoHand, ErrNotEnoughSeats -- the wrong moment:
+		//   a deal or a leave while a hand is being played, a roll or a keep
+		//   with none, a deal with too few seats to deal in. The shape of
+		//   ErrInBubble.
+		//
+		//   ErrCannotCover -- the seat's coins do not cover the stake. The
+		//   shape of ErrInsufficientFunds.
+		//
+		//   ErrNoCup, ErrBeatNotPassed, ErrNotShown -- the roll under the
+		//   cup (rpg-project#1523): a show with nothing under the cup, a
+		//   show before the game's beat has passed, a roll or a keep while
+		//   a roll is still under the cup. Each is the table's moment
+		//   refusing a well-formed move, and each becomes legal as the
+		//   table changes (the beat passes, the roll is shown). The
+		//   sentence the session wrote stays.
+		errors.Is(err, sdk.ErrAlreadyAtTable),
+		errors.Is(err, sdk.ErrNotAtTable),
+		errors.Is(err, sdk.ErrTableFull),
+		errors.Is(err, sdk.ErrHandOpen),
+		errors.Is(err, sdk.ErrNoHand),
+		errors.Is(err, sdk.ErrNotEnoughSeats),
+		errors.Is(err, sdk.ErrCannotCover),
+		errors.Is(err, sdk.ErrNoCup),
+		errors.Is(err, sdk.ErrBeatNotPassed),
+		errors.Is(err, sdk.ErrNotShown),
+		// ErrAlreadyWatching, ErrAlreadyTurned, ErrCheatNotAllowed
+		// (rpg-project#1524): a second watch or a second turn in one hand,
+		// and a cheat the table does not allow. Each is the table's state
+		// refusing a well-formed move; the session's sentence stays.
+		errors.Is(err, sdk.ErrAlreadyWatching),
+		errors.Is(err, sdk.ErrAlreadyTurned),
+		errors.Is(err, sdk.ErrCheatNotAllowed),
+		// ErrBarred, ErrTableClosed (rpg-project#1458, the table's tools): a
+		// seat the table has barred asking to sit, and a sit or a deal at a
+		// table the author closed. The table's own state refusing a
+		// well-formed move; the session's sentence stays.
+		errors.Is(err, sdk.ErrBarred),
+		errors.Is(err, sdk.ErrTableClosed):
 		return status.Error(codes.FailedPrecondition, err.Error())
 
-	// FAILED_PRECONDITION, THE SENTENCE ALONE (rpg-project#925): a member the
-	// guards hold trying to walk away (ErrInCustody), and a line refused
-	// whole because the cells cannot take the party now (ErrJailRefused).
-	// Each sentinel's text is the sentence the player is shown, so it is the
-	// whole message, without the verb's "move: " or "speak: ".
-	case errors.Is(err, sdk.ErrInCustody):
-		return status.Error(codes.FailedPrecondition, sdk.ErrInCustody.Error())
 	// ErrCannotMove (rpg-project#990) without its detail: the session's
 	// sentence for a hold it does not name.
 	case errors.Is(err, sdk.ErrCannotMove):
 		return status.Error(codes.FailedPrecondition, (&sdk.CannotMoveError{}).Error())
 	// ErrNoRoom (rpg-project#959): a line or a thing done that would set its
 	// doer down where nobody can stand now -- the cells full, a passage's far
-	// end crowded. ErrJailRefused is its alias, the arrest's name for it.
-	case errors.Is(err, sdk.ErrNoRoom),
-		errors.Is(err, sdk.ErrJailRefused): //nolint:staticcheck // the deprecated alias stays mapped while the SDK exports it
+	// end crowded.
+	case errors.Is(err, sdk.ErrNoRoom):
 		return status.Error(codes.FailedPrecondition, sdk.ErrNoRoom.Error())
 
 	// PERMISSION_DENIED -- the authenticated principal is real but owns no

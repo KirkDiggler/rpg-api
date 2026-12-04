@@ -245,6 +245,9 @@ func TestSeed_DefaultStillDeletesAndRecreatesToolkitFixtures(t *testing.T) {
 		// there is no post-equip confirmation list.
 		{Characters: []*dnd5ev1alpha1.Character{{Id: "old-bard", Name: bardName}}},
 		{Characters: []*dnd5ev1alpha1.Character{{Id: "new-bard", Name: bardName}}},
+		// The cleric lists twice as well, and equips nothing.
+		{Characters: []*dnd5ev1alpha1.Character{{Id: "old-cleric", Name: clericName}}},
+		{Characters: []*dnd5ev1alpha1.Character{{Id: "new-cleric", Name: clericName}}},
 	}
 
 	client.listResponses = append(client.listResponses,
@@ -260,12 +263,13 @@ func TestSeed_DefaultStillDeletesAndRecreatesToolkitFixtures(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Equal(t, []string{
-		"old-fighter", "old-barbarian", "old-bard", "old-level-up-fighter", "old-level-up-bard",
+		"old-fighter", "old-barbarian", "old-bard", "old-cleric", "old-level-up-fighter", "old-level-up-bard",
 	}, client.deletedIDs)
-	require.Equal(t, 5, client.createDrafts)
+	require.Equal(t, 6, client.createDrafts)
 	require.Contains(t, client.authHeaders, "Dev "+fighterIdentity)
 	require.Contains(t, client.authHeaders, "Dev "+barbarianIdentity)
 	require.Contains(t, client.authHeaders, "Dev "+bardIdentity)
+	require.Contains(t, client.authHeaders, "Dev "+clericIdentity)
 }
 
 // The caster fixture's whole point is that it arrives already able to cast, so
@@ -279,6 +283,7 @@ func TestSeed_BardAsksForBothCantripsAndBothSupportedLevelOneSpells(t *testing.T
 		{}, {Characters: []*dnd5ev1alpha1.Character{{Id: "new-barbarian", Name: barbarianName}}},
 		{Characters: []*dnd5ev1alpha1.Character{{Id: "new-barbarian", Name: barbarianName}}},
 		{}, {Characters: []*dnd5ev1alpha1.Character{{Id: "new-bard", Name: bardName}}},
+		{}, {Characters: []*dnd5ev1alpha1.Character{{Id: "new-cleric", Name: clericName}}},
 	}
 
 	client.listResponses = append(client.listResponses,
@@ -821,13 +826,16 @@ type galleryFakeClient struct {
 	// fixture's real refs and overridable so the seeder's own refusal -- a
 	// character that finalized knowing nothing -- can be exercised.
 	knownCantrips []string
-	knownSpells   []string
+	// clericCantrips is what the fake answers for the cleric ("new-cleric").
+	clericCantrips []string
+	knownSpells    []string
 }
 
 func newGalleryFakeClient() *galleryFakeClient {
 	return &galleryFakeClient{
-		knownCantrips: []string{bladeWardRef, viciousMockeryRef},
-		knownSpells:   []string{baneRef, thunderwaveRef},
+		knownCantrips:  []string{bladeWardRef, viciousMockeryRef},
+		clericCantrips: []string{flameCantripRef, guidanceRef, lightRef},
+		knownSpells:    []string{baneRef, thunderwaveRef},
 	}
 }
 
@@ -923,12 +931,16 @@ func (c *galleryFakeClient) GetCharacter(ctx context.Context, request *dnd5ev1al
 			return &dnd5ev1alpha1.GetCharacterResponse{Character: projected}, nil
 		}
 	}
+	known := c.knownCantrips
+	if request.GetCharacterId() == "new-cleric" {
+		known = c.clericCantrips
+	}
 	character := &dnd5ev1alpha1.Character{
 		Id:             request.GetCharacterId(),
 		AbilityScores:  &dnd5ev1alpha1.AbilityScores{Strength: 15},
 		EquipmentSlots: &dnd5ev1alpha1.EquipmentSlots{},
 		Inventory:      []*dnd5ev1alpha1.InventoryItem{{ItemId: shieldItemID}},
-		KnownCantrips:  c.knownCantrips,
+		KnownCantrips:  known,
 		KnownSpells:    c.knownSpells,
 	}
 	return &dnd5ev1alpha1.GetCharacterResponse{Character: character}, nil
@@ -983,6 +995,28 @@ func TestSeed_RefusesABardThatFinalizedKnowingNothing(t *testing.T) {
 			require.ErrorContains(t, err, tc.want)
 		})
 	}
+}
+
+// A cleric that finalized without Guidance is a fixture that cannot raise the
+// question it exists for (rpg-project#989): the seeder refuses it, as it refuses
+// a bard that learned nothing.
+func TestSeed_RefusesAClericThatFinalizedWithoutGuidance(t *testing.T) {
+	client := newGalleryFakeClient()
+	client.clericCantrips = []string{flameCantripRef, lightRef}
+	client.listResponses = []*dnd5ev1alpha1.ListCharactersResponse{
+		{}, {Characters: []*dnd5ev1alpha1.Character{{Id: "new-fighter", Name: fighterName}}},
+		{Characters: []*dnd5ev1alpha1.Character{{Id: "new-fighter", Name: fighterName}}},
+		{}, {Characters: []*dnd5ev1alpha1.Character{{Id: "new-barbarian", Name: barbarianName}}},
+		{Characters: []*dnd5ev1alpha1.Character{{Id: "new-barbarian", Name: barbarianName}}},
+		{}, {Characters: []*dnd5ev1alpha1.Character{{Id: "new-bard", Name: bardName}}},
+		{}, {Characters: []*dnd5ev1alpha1.Character{{Id: "new-cleric", Name: clericName}}},
+	}
+	store := newSeedFakeStore("level-up-fighter-id", "level-up-bard-id")
+	client.seedStore = store
+
+	err := Seed(context.Background(), &SeedInput{Client: client, Store: store})
+
+	require.ErrorContains(t, err, "without Guidance")
 }
 
 // projectStoredCharacter answers the way the real server does: the armour

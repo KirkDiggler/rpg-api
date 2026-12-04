@@ -14,7 +14,9 @@ import (
 	"github.com/KirkDiggler/rpg-api/internal/repositories/worlddungeons"
 )
 
-const beforeCastle = "../../internal/notedwords/testdata/the-mad-king-v0.220.0.yaml"
+// oldWords is a few lines in the words retired in rpg-project#1005; it is not a
+// castle.
+const oldWords = "../../internal/notedwords/testdata/old-words.yaml"
 
 var shippedCastle = filepath.Join("..", "..", "content", "the-mad-king.yaml")
 
@@ -34,7 +36,7 @@ func TestCommandSuite(t *testing.T) {
 func (s *CommandSuite) SetupTest() {
 	s.ctx = context.Background()
 	var err error
-	s.before, err = os.ReadFile(beforeCastle)
+	s.before, err = os.ReadFile(oldWords)
 	s.Require().NoError(err)
 	s.after, err = os.ReadFile(shippedCastle) //nolint:gosec // the repository's own content
 	s.Require().NoError(err)
@@ -53,7 +55,7 @@ func (s *CommandSuite) run(args ...string) (int, string, string) {
 	return code, out.String(), errOut.String()
 }
 
-// TestAContentFolder: the old castle in a folder converts in place, its
+// TestAContentFolder: the old-words file in a folder converts in place, its
 // original kept beside it; a dry run first writes nothing; a second run is a
 // no-op.
 func (s *CommandSuite) TestAContentFolder() {
@@ -63,7 +65,7 @@ func (s *CommandSuite) TestAContentFolder() {
 
 	code, out, _ := s.run("--dry-run", dir)
 	s.Equal(0, code)
-	s.Contains(out, castle+":1589:17: recognized -> noted: recognized -> noted")
+	s.Contains(out, castle+":10:23: recognized -> noted: recognized -> noted")
 	s.Contains(out, "would convert (dry run, nothing written) 1")
 	onDisk, err := os.ReadFile(castle) //nolint:gosec // a temp dir
 	s.Require().NoError(err)
@@ -71,7 +73,7 @@ func (s *CommandSuite) TestAContentFolder() {
 
 	code, out, errOut := s.run(dir)
 	s.Equal(0, code, errOut)
-	s.Contains(out, castle+": 39 changes")
+	s.Contains(out, castle+": 4 changes")
 	onDisk, err = os.ReadFile(castle) //nolint:gosec // a temp dir
 	s.Require().NoError(err)
 	s.NotEqual(s.before, onDisk)
@@ -94,7 +96,7 @@ func (s *CommandSuite) TestTheWorldStore() {
 
 	code, out, errOut := s.run("--world-store", "--backup-dir", backups)
 	s.Equal(0, code, errOut)
-	s.Contains(out, "world w1, dungeon my-castle (owner alice): 39 changes")
+	s.Contains(out, "world w1, dungeon my-castle (owner alice): 4 changes")
 	s.Contains(out, "converted 1, already in the new words 1")
 
 	got, err := s.store.repo.Get(s.ctx, &worlddungeons.GetInput{WorldID: "w1", Key: "my-castle"})

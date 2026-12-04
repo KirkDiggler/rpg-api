@@ -64,6 +64,9 @@ func sentinelCases() []sentinelCase {
 		// refusal about a prop the member cannot see, so this is one row
 		// for one sentinel exactly as ErrBadAttack below is.
 		{"ErrNoProp", sdk.ErrNoProp, codes.NotFound},
+		// A game table the run does not have, an empty id too
+		// (rpg-project#1458).
+		{"ErrNoTable", sdk.ErrNoTable, codes.NotFound},
 		{"ErrNoCharacter", sdk.ErrNoCharacter, codes.NotFound},
 		{"ErrNoMember", sdk.ErrNoMember, codes.NotFound},
 		{"ErrNoSeat", sdk.ErrNoSeat, codes.NotFound},
@@ -114,6 +117,8 @@ func sentinelCases() []sentinelCase {
 		// reach that fell short -- ErrOutOfRange keeps FAILED_PRECONDITION.
 		{"ErrBadReach", sdk.ErrBadReach, codes.InvalidArgument},
 		{"ErrBadRecordID", sdk.ErrBadRecordID, codes.InvalidArgument},
+		// A move at a game table the request built wrong (rpg-project#1458).
+		{"ErrBadTableMove", sdk.ErrBadTableMove, codes.InvalidArgument},
 		{"ErrBadEquip", sdk.ErrBadEquip, codes.InvalidArgument},
 		{"ErrBadRest", sdk.ErrBadRest, codes.InvalidArgument},
 		{"ErrDuplicateMember", sdk.ErrDuplicateMember, codes.InvalidArgument},
@@ -192,6 +197,28 @@ func sentinelCases() []sentinelCase {
 		// well-formed-call-the-world-refuses family as the sentinels above.
 		{"ErrWrongPrice", sdk.ErrWrongPrice, codes.FailedPrecondition},
 		{"ErrInsufficientFunds", sdk.ErrInsufficientFunds, codes.FailedPrecondition},
+		// The game table's present state refusing a well-formed move
+		// (rpg-project#1458): a seat already taken or not taken, a full
+		// table, a hand open or not open, too few seats to deal, a stake
+		// the seat cannot cover.
+		{"ErrAlreadyAtTable", sdk.ErrAlreadyAtTable, codes.FailedPrecondition},
+		{"ErrNotAtTable", sdk.ErrNotAtTable, codes.FailedPrecondition},
+		{"ErrTableFull", sdk.ErrTableFull, codes.FailedPrecondition},
+		{"ErrHandOpen", sdk.ErrHandOpen, codes.FailedPrecondition},
+		{"ErrNoHand", sdk.ErrNoHand, codes.FailedPrecondition},
+		{"ErrNotEnoughSeats", sdk.ErrNotEnoughSeats, codes.FailedPrecondition},
+		{"ErrCannotCover", sdk.ErrCannotCover, codes.FailedPrecondition},
+		// The roll under the cup (rpg-project#1523).
+		{"ErrNoCup", sdk.ErrNoCup, codes.FailedPrecondition},
+		{"ErrBeatNotPassed", sdk.ErrBeatNotPassed, codes.FailedPrecondition},
+		{"ErrNotShown", sdk.ErrNotShown, codes.FailedPrecondition},
+		// Watch and turn (rpg-project#1524).
+		{"ErrAlreadyWatching", sdk.ErrAlreadyWatching, codes.FailedPrecondition},
+		{"ErrAlreadyTurned", sdk.ErrAlreadyTurned, codes.FailedPrecondition},
+		{"ErrCheatNotAllowed", sdk.ErrCheatNotAllowed, codes.FailedPrecondition},
+		// The table's tools (session v0.259.0).
+		{"ErrBarred", sdk.ErrBarred, codes.FailedPrecondition},
+		{"ErrTableClosed", sdk.ErrTableClosed, codes.FailedPrecondition},
 		{"ErrNotInInventory", sdk.ErrNotInInventory, codes.FailedPrecondition},
 		// ErrNotAPack (Unpack, rpg-toolkit#1544): a real, resolvable item
 		// that simply isn't a Pack. Same shape as ErrNotAVendor above.
@@ -286,12 +313,12 @@ func sentinelCases() []sentinelCase {
 		{"ErrArmorInFight", sdk.ErrArmorInFight, codes.FailedPrecondition},
 		{"ErrSeatedElsewhere", sdk.ErrSeatedElsewhere, codes.FailedPrecondition},
 		{"ErrDoorHeld", sdk.ErrDoorHeld, codes.FailedPrecondition},
-		{"ErrLineReserved", sdk.ErrLineReserved, codes.FailedPrecondition},
+		{"ErrLineWeighed", sdk.ErrLineWeighed, codes.FailedPrecondition},
+		{"ErrLockWorked", sdk.ErrLockWorked, codes.FailedPrecondition},
+		{"ErrLockNeedsKey", sdk.ErrLockNeedsKey, codes.FailedPrecondition},
 		{"ErrSharingNotBuilt", sdk.ErrSharingNotBuilt, codes.FailedPrecondition},
-		{"ErrInCustody", sdk.ErrInCustody, codes.FailedPrecondition},
 		{"ErrCannotMove", sdk.ErrCannotMove, codes.FailedPrecondition},
 		{"ErrSavedByOlderVersion", sdk.ErrSavedByOlderVersion, codes.FailedPrecondition},
-		{"ErrJailRefused", sdk.ErrJailRefused, codes.FailedPrecondition},
 		{"ErrNoRoom", sdk.ErrNoRoom, codes.FailedPrecondition},
 		{"ErrStaleOption", sdk.ErrStaleOption, codes.Aborted},
 		// Already in the pinned SDK before this feature (v0.21.4) and unmapped
@@ -504,21 +531,16 @@ func TestStatusError_StaleSaveIsAbortedNotUnavailable(t *testing.T) {
 	require.Contains(t, st.Message(), "stale checkpoint")
 }
 
-// TestStatusError_CustodyRefusalsAreTheSentenceAlone pins rpg-project#925:
-// each custody refusal reaches the player as FAILED_PRECONDITION whose whole
-// message is the session's sentence -- no "move: " or "speak: " -- and a
-// move imposed on a held member is worded for the member acting: in the
-// second person when it is their own character it names.
-func TestStatusError_CustodyRefusalsAreTheSentenceAlone(t *testing.T) {
+// TestStatusError_RefusalsAreTheSentenceAlone pins that a refusal whose text
+// is the sentence for the player reaches them as FAILED_PRECONDITION whose
+// whole message is that sentence -- no "move: " or "speak: " -- for no room,
+// a member a status holds, and a game saved by an older version.
+func TestStatusError_RefusalsAreTheSentenceAlone(t *testing.T) {
 	for _, tc := range []struct {
 		name, viewer, want string
 		err                error
 	}{
-		{"walking away", "alice", "The guards hold you; you cannot walk away.", fmt.Errorf("move: %w", sdk.ErrInCustody)},
 		{"no room", "alice", "There is no room for you there now.", fmt.Errorf("speak: %w", sdk.ErrNoRoom)},
-		{"the cells refuse, by the alias", "alice", "There is no room for you there now.", fmt.Errorf("speak: %w", sdk.ErrJailRefused)},
-		{"a move imposed on yourself", "alice", "The guards hold you; you cannot be moved.", fmt.Errorf("cast: %w", &sdk.CustodyMoveError{Member: "alice"})},
-		{"a move imposed on another", "bob", "The guards hold alice; they cannot be moved.", fmt.Errorf("attack: %w", &sdk.CustodyMoveError{Member: "alice"})},
 		// HELD BY AN EFFECT (rpg-project#990): the hold's own sentence, naming it.
 		{"held by a status", "alice", "You are Held; you cannot move.", fmt.Errorf("move: %w", &sdk.CannotMoveError{Member: "alice", HeldBy: []string{"Held"}})},
 		{"held, the bare sentinel", "alice", "You cannot move.", fmt.Errorf("move: %w", sdk.ErrCannotMove)},
@@ -558,7 +580,6 @@ func TestStatusError_AThingRefusedIsItsSentenceWithItsSentinelsCode(t *testing.T
 		{sdk.ErrNoProp, codes.NotFound},
 		{sdk.ErrNoOption, codes.FailedPrecondition},
 		{sdk.ErrOutOfRange, codes.FailedPrecondition},
-		{sdk.ErrLineReserved, codes.FailedPrecondition},
 	} {
 		t.Run(tc.sentinel.Error(), func(t *testing.T) {
 			err := fmt.Errorf("interact: %w", &sdk.ThingRefusal{Sentence: "You cannot reach that from here.", Err: fmt.Errorf("prop: %w", tc.sentinel)})

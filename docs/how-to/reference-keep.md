@@ -12,7 +12,9 @@ The shipped file is `content/reference-keep.yaml`. Its native v5 document includ
 
 - A 28,934-hex footprint across 28 named areas, including exterior grounds and connected interiors.
 - 216 markers labeled `OBSTACLE`, `MOVE`, `NPC`, `AREA` and similar planning labels. They preserve the intended circulation and placement plan.
-- Four neutral gate guards. The first offers entertainment (Performance DC 11) and invited guests (Deception DC 11).
+- 55 creatures, each on a side and standing in their room; nobody new speaks yet. The gate: four neutral guards (the first offers entertainment, Performance DC 11, and invited guests, Deception DC 11) and four off-duty gamblers.
+- The captain's and barracks lieutenant's men, the prince and the prison and larder rats, servants and cook, six courtyard nobles, patrol and throne guards, ballroom, banquet and library folk, two priests.
+- Four crypt skeletons and the usurper. The vault's four animated armours and the stable's two horses are not placed yet.
 - Successful checks give an admission reply and record `gate-admitted`; failed checks give a refusal reply and record `gate-first-warning`.
 - Ordinary placeholder guard combat loadouts, not the intended special lieutenant kit.
 
@@ -27,3 +29,13 @@ This reference deliberately preserves the implemented Performance/Deception choi
 This is a large reference. Compiling a valid document does not certify populated multiplayer performance. The related scale work is tracked in [rpg-project#753](https://github.com/KirkDiggler/rpg-project/issues/753) and [#766](https://github.com/KirkDiggler/rpg-project/issues/766).
 
 Publication scope and verification: [rpg-project#789](https://github.com/KirkDiggler/rpg-project/issues/789). Private story documents, session data and personal worldbuilding are not part of this reference.
+
+## Joining a propped copy with the shipped people
+
+When one copy of a site carries the newest people and configuration and another carries the newest furniture and layout, `keepjoin` writes one site file that has both. It takes the people file as the base, replaces its props, walls, regions, groups and arrangements with the props file's (keeping any prop only the people file has), and prints a warning for a prop binding with no placed prop or a creature that starts outside every region.
+
+```
+go run ./cmd/keepjoin -people <file> -props <file> -identity people|props -out <file>
+```
+
+`-identity` names the file whose `key`, room id and name, and scene id and name the joined site carries; all four flags are required, and `-out` must be a different path from both inputs. To check a join, compile the result: `keepjoin` does not validate, the compiler does.

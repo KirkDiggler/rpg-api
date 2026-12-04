@@ -538,6 +538,8 @@ func compileEntry(ctx context.Context, projector AtlasProjector, raw []byte) (*E
 //
 //   - a status the rules refuse: at `statuses.<id>`, the place the session says;
 //   - a custom item the rules refuse: at its place under `customItems:`;
+//   - a sum of coins the rules cannot read: on no path, naming the line and
+//     the amount (the compiled site does not know the line's place in the file);
 //   - a table row whose `activate` word is no ability: at the row, for EVERY row
 //     of the file that says the word (`behaviorDefinitions.<id>.table.<answer>[n]`,
 //     in path order, one error each, the session's message at each, in the file's order). The
@@ -563,6 +565,12 @@ func contentRefusals(spec *tkdungeonspec.Compiled, raw []byte) ([]FieldError, er
 	}
 	for _, r := range checked.Items {
 		out = append(out, FieldError{Path: r.Path, Message: r.Message})
+	}
+	// A sum that is no amount of coins has no place in the compiled site (a row
+	// is not told which line of the file it came from), so it is reported on no
+	// path with the session's own message, which names the line and the amount.
+	for _, r := range checked.Coins {
+		out = append(out, FieldError{Message: r.Message})
 	}
 	if len(checked.Activations) > 0 {
 		// The read-back decodes and compiles the file a second time, so it is

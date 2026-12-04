@@ -1,0 +1,37 @@
+package sessionv1alpha1
+
+import (
+	"context"
+
+	"github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/sdkerr"
+	"github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/session/tableconv"
+
+	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+
+	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
+
+	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
+)
+
+// ListTables reads every game table of the run as the caller's member sees
+// it (rpg-project#1458). A read: nothing is saved.
+func (h *Handler) ListTables(ctx context.Context, req *sessionpb.ListTablesRequest) (*sessionpb.ListTablesResponse, error) {
+	if err := h.callerActingAs(ctx, req.GetMember()); err != nil {
+		return nil, err
+	}
+
+	out, err := h.manager.Tables(ctx, &sdk.TablesInput{
+		Session: req.GetSession(),
+		Member:  req.GetMember(),
+	})
+	if err != nil {
+		return nil, sdkerr.StatusErrorFor(err, req.GetMember())
+	}
+
+	tables := make([]*storypb.GameTable, 0, len(out.Tables))
+	for _, table := range out.Tables {
+		tables = append(tables, tableconv.GameTableToProto(table))
+	}
+
+	return &sessionpb.ListTablesResponse{Tables: tables}, nil
+}
