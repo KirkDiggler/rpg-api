@@ -7,8 +7,7 @@
 # is judged on CI's timing: the seconds below are from CI run 42695344817's
 # test.json (the test-json artifact), -race with atomic coverage.
 
-github.com/KirkDiggler/rpg-api/internal/dungeons/TestOldWords_MountedDefaultStopsTheBoot  # seeds the shipped shelf and boots the registry, one compile of the 55-creature reference keep; compile cost to be sized: rpg-project#1541; 13.82s
-github.com/KirkDiggler/rpg-api/internal/dungeons/TestReferenceKeepSuite  # saves and reads back a copy of the 130 KB reference keep: two compiles of the keep the claim is about; 34.36s with the 55-creature keep and its cast test, compile cost to be sized: rpg-project#1541
+github.com/KirkDiggler/rpg-api/internal/dungeons/TestReferenceKeepSuite  # saves and reads back a copy of the 130 KB reference keep: two compiles of the keep the claim is about; 12.27s
 github.com/KirkDiggler/rpg-api/internal/dungeons/TestRegistrySuite  # 38 cases in one suite; the seed row compiles the shipped content it seeded, the atlas row reads every shelf atlas; 17.39s
 github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/authoring/v1alpha1/TestReadBackWireSuite  # the castle's check plus its read-back: two compiles of the file the claim is about (rpg-project#967); 5.07s on CI run 43694975074, 2.44s on 43694998321
 github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/authoring/v1alpha1/TestSceneryWireSuite  # over budget, to be sized: rpg-api#1213; 8.19s
@@ -31,7 +30,6 @@ github.com/KirkDiggler/rpg-api/internal/integration/session/TestAcceptance_TheGa
 github.com/KirkDiggler/rpg-api/internal/integration/session/TestAcceptance_TheGateGuardChecksArrivals  # over budget, to be sized: rpg-api#1213; 30.55s
 github.com/KirkDiggler/rpg-api/internal/integration/session/TestAcceptance_TheGuardHoldsTheGate  # over budget, to be sized: rpg-api#1213; 8.72s
 github.com/KirkDiggler/rpg-api/internal/integration/session/TestAcceptance_TheGuardHoldsTheGatesPassage  # over budget, to be sized: rpg-api#1213; 11.86s
-github.com/KirkDiggler/rpg-api/internal/integration/session/TestAcceptance_TheKeepsMessHallHasATable  # launches the 28,934-hex reference keep with its 55 creatures, the launch the claim is about; launch cost to be sized: rpg-project#1541; 11.29s
 github.com/KirkDiggler/rpg-api/internal/integration/session/TestAcceptance_TheLetterArrivesAtRoundSixAndNotBefore  # over budget, to be sized: rpg-api#1213; 10.1s
 github.com/KirkDiggler/rpg-api/internal/integration/session/TestDivineFavorSuite  # over 5 s on CI runners (~1.5x local); rpg-api#1213; 5.03s
 github.com/KirkDiggler/rpg-api/internal/integration/session/TestFaerieFireSuite  # over 5 s on CI runners (~1.5x local); rpg-api#1213; 6.41s
