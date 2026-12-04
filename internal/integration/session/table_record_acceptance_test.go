@@ -81,7 +81,10 @@ func TestAcceptance_TheRecordCarriesEachTableStepsAudienceAndTypedStep(t *testin
 	}
 	rolled := false
 	for _, evt := range byKind[storypb.TableStepKind_TABLE_STEP_KIND_ROLLED] {
-		if len(evt.GetAudience()) == 1 && evt.GetAudience()[0] == "alice" {
+		if len(evt.GetAudience()) != 1 || evt.GetAudience()[0] != "alice" {
+			continue
+		}
+		{
 			rolled = true
 			require.Equal(t, cupFaces, evt.GetTableStep().GetFaces(), "the author's record holds her faces under the cup")
 			matched := false

@@ -77,7 +77,10 @@ func newCheatSceneWith(t *testing.T, run string, edit func(string) string, bysta
 	t.Helper()
 	dice := &cupDice{}
 	h := newAcceptanceHarnessWithDice(t, dice)
-	people := []struct{ id, player string }{{"alice", "player-alice"}, {"bob", "player-bob"}, {"carol", "player-carol"}}
+	people := make([]struct{ id, player string }, 0, 3+len(bystanders))
+	for _, who := range []string{"alice", "bob", "carol"} {
+		people = append(people, struct{ id, player string }{who, "player-" + who})
+	}
 	for _, b := range bystanders {
 		people = append(people, struct{ id, player string }{b, "player-" + b})
 	}
