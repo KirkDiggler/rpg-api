@@ -5422,13 +5422,13 @@ room:
             q: 103
             r: -50
       - id: crypt-archer-1
-        ref: dnd5e:monsters:skeleton-archer
+        ref: dnd5e:monsters:skeleton
         startingCell:
           location:
             q: 82
             r: -37
       - id: crypt-archer-2
-        ref: dnd5e:monsters:skeleton-archer
+        ref: dnd5e:monsters:skeleton
         startingCell:
           location:
             q: 103
