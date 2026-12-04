@@ -30,6 +30,7 @@ games:
     dice: 5
     sides: 6
     keepAtLeast: 1
+    rollBeatSeconds: 3
     faceScores: [1, 2, 0, 4, 5, 6]
     wins: low
     slots: [Wish, Wager, Leap, Favor, Fortune]

@@ -19,7 +19,7 @@ import (
 const errTableMoveNamesNoMove = "tablemove: name exactly one move"
 
 // TableMove is one move at a game table (rpg-project#1458): sit, leave, sit
-// out or in, deal, roll, keep. The api decides nothing: it binds the member
+// out or in, deal, roll, show, keep. The api decides nothing: it binds the member
 // to the caller, names the move, and spells the table the session returns.
 func (h *Handler) TableMove(ctx context.Context, req *sessionpb.TableMoveRequest) (*sessionpb.TableMoveResponse, error) {
 	if err := h.callerActingAs(ctx, req.GetMember()); err != nil {
@@ -30,6 +30,15 @@ func (h *Handler) TableMove(ctx context.Context, req *sessionpb.TableMoveRequest
 	if err != nil {
 		return nil, err
 	}
+	// The time of EVERY table move is the server's own clock, and nothing in
+	// the request is read for it: a roll is stamped with it and a show is
+	// judged against that stamp, so a client's time would be a cheat.
+	//
+	// STANDING CONSTRAINT (rpg-project#851): this is one server instance
+	// reading its own wall clock. That is a shortcut which must be done
+	// properly before release (a clock every instance agrees on, kept
+	// server-authoritative); the client is never trusted.
+	in.At = h.clock()
 
 	out, err := h.manager.TableMove(ctx, in)
 	if err != nil {
@@ -67,6 +76,8 @@ func tableMoveInputFromProto(req *sessionpb.TableMoveRequest) (*sdk.TableMoveInp
 		in.Kind = sdk.TableMoveDeal
 	case *sessionpb.TableMoveRequest_Roll:
 		in.Kind = sdk.TableMoveRoll
+	case *sessionpb.TableMoveRequest_Show:
+		in.Kind = sdk.TableMoveShow
 	case *sessionpb.TableMoveRequest_Keep:
 		in.Kind = sdk.TableMoveKeep
 		picks := move.Keep.GetPicks()

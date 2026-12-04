@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
@@ -19,6 +20,9 @@ import (
 	"github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/session/tableconv"
 	sessionv1alpha1mock "github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/session/v1alpha1/mock"
 )
+
+// tableClock is the server's time in these tests.
+var tableClock = time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
 
 const (
 	tableSession = "sess-1"
@@ -144,6 +148,12 @@ func TestTableMove_EachMoveReachesTheSDKAsItsKind(t *testing.T) {
 			},
 			kind: sdk.TableMoveRoll,
 		},
+		"show": {
+			set: func(req *sessionpb.TableMoveRequest) {
+				req.Move = &sessionpb.TableMoveRequest_Show{Show: &sessionpb.TableShow{}}
+			},
+			kind: sdk.TableMoveShow,
+		},
 		"keep": {
 			set: func(req *sessionpb.TableMoveRequest) {
 				req.Move = &sessionpb.TableMoveRequest_Keep{Keep: &sessionpb.TableKeep{Picks: []int32{2, 0}}}
@@ -155,11 +165,15 @@ func TestTableMove_EachMoveReachesTheSDKAsItsKind(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			ctrl := gomock.NewController(t)
 			mgr := sessionv1alpha1mock.NewMockManager(ctrl)
+			// Every move is stamped with the server's own clock, whatever its
+			// kind: a roll or a show with no time would be refused, so the
+			// zero time must be unreachable from a client.
 			mgr.EXPECT().TableMove(gomock.Any(), &sdk.TableMoveInput{
 				Session: tableSession, Member: tableMember, Table: tableID, Kind: tc.kind, Picks: tc.picks,
+				At: tableClock,
 			}).Return(&sdk.TableMoveOutput{}, nil)
 
-			h := &Handler{manager: mgr, characters: anyMemberOwnedBy(ctrl, "alice")}
+			h := &Handler{manager: mgr, characters: anyMemberOwnedBy(ctrl, "alice"), now: func() time.Time { return tableClock }}
 			ctx := auth.WithPlayerID(context.Background(), "alice")
 			req := &sessionpb.TableMoveRequest{Session: tableSession, Member: tableMember, TableId: tableID}
 			tc.set(req)
@@ -210,6 +224,9 @@ func TestTableMove_ARefusalMapsThroughSdkerr(t *testing.T) {
 		"not your turn": {sdk.ErrNotYourTurn, codes.FailedPrecondition},
 		"no table":      {sdk.ErrNoTable, codes.NotFound},
 		"bad move":      {sdk.ErrBadTableMove, codes.InvalidArgument},
+		"no cup":        {sdk.ErrNoCup, codes.FailedPrecondition},
+		"beat":          {sdk.ErrBeatNotPassed, codes.FailedPrecondition},
+		"not shown":     {sdk.ErrNotShown, codes.FailedPrecondition},
 	} {
 		t.Run(name, func(t *testing.T) {
 			ctrl := gomock.NewController(t)
@@ -221,6 +238,57 @@ func TestTableMove_ARefusalMapsThroughSdkerr(t *testing.T) {
 			ctx := auth.WithPlayerID(context.Background(), "alice")
 			_, err := h.TableMove(ctx, sitRequest())
 			requireCode(t, err, tc.want)
+		})
+	}
+}
+
+// TestTableMove_WithoutAnInjectedClockTheWallClockStampsEveryMove: a handler
+// built with no clock still stamps the move, so the session's "no time for
+// this move" refusal is unreachable from a client.
+func TestTableMove_WithoutAnInjectedClockTheWallClockStampsEveryMove(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	mgr := sessionv1alpha1mock.NewMockManager(ctrl)
+	var got time.Time
+	mgr.EXPECT().TableMove(gomock.Any(), gomock.Any()).DoAndReturn(
+		func(_ context.Context, in *sdk.TableMoveInput) (*sdk.TableMoveOutput, error) {
+			got = in.At
+			return &sdk.TableMoveOutput{}, nil
+		})
+
+	h := &Handler{manager: mgr, characters: anyMemberOwnedBy(ctrl, "alice")}
+	ctx := auth.WithPlayerID(context.Background(), "alice")
+	before := time.Now()
+	_, err := h.TableMove(ctx, &sessionpb.TableMoveRequest{
+		Session: tableSession, Member: tableMember, TableId: tableID,
+		Move: &sessionpb.TableMoveRequest_Show{Show: &sessionpb.TableShow{}},
+	})
+	require.NoError(t, err)
+	require.False(t, got.IsZero(), "a show always carries a time")
+	require.False(t, got.Before(before))
+}
+
+// TestTableMove_TheCupRefusalsKeepTheirSentence: each refusal reaches the
+// player in the words the session wrote.
+func TestTableMove_TheCupRefusalsKeepTheirSentence(t *testing.T) {
+	for name, tc := range map[string]struct {
+		sentinel error
+		sentence string
+	}{
+		"no cup":    {sdk.ErrNoCup, "You have no roll under the cup to show."},
+		"beat":      {sdk.ErrBeatNotPassed, "The roll has not been under the cup long enough to show yet."},
+		"not shown": {sdk.ErrNotShown, "Show the roll under the cup to the table first."},
+	} {
+		t.Run(name, func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			mgr := sessionv1alpha1mock.NewMockManager(ctrl)
+			mgr.EXPECT().TableMove(gomock.Any(), gomock.Any()).
+				Return(nil, fmt.Errorf("table move: %w: %s", tc.sentinel, tc.sentence))
+
+			h := &Handler{manager: mgr, characters: anyMemberOwnedBy(ctrl, "alice")}
+			ctx := auth.WithPlayerID(context.Background(), "alice")
+			_, err := h.TableMove(ctx, sitRequest())
+			requireCode(t, err, codes.FailedPrecondition)
+			require.Contains(t, err.Error(), tc.sentence)
 		})
 	}
 }

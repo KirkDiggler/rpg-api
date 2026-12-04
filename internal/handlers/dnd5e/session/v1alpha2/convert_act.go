@@ -281,6 +281,8 @@ var tableStepKindToProto = map[tableplay.StepKind]sessionpb.TableStepKind{
 	tableplay.StepSettled: sessionpb.TableStepKind_TABLE_STEP_KIND_SETTLED,
 	tableplay.StepVoided:  sessionpb.TableStepKind_TABLE_STEP_KIND_VOIDED,
 	tableplay.StepButton:  sessionpb.TableStepKind_TABLE_STEP_KIND_BUTTON,
+	tableplay.StepCupped:  sessionpb.TableStepKind_TABLE_STEP_KIND_CUPPED,
+	tableplay.StepShown:   sessionpb.TableStepKind_TABLE_STEP_KIND_SHOWN,
 }
 
 var senseToProto = map[sdk.Sense]sessionpb.Sense{
@@ -839,6 +841,7 @@ func tableStepToProto(b sdk.TableStepAct) (*sessionpb.TableStepAct, error) {
 		Faces: int32s(b.Step.Faces), Kept: int32s(b.Step.Kept), Done: b.Step.Done,
 		Total:        int32(b.Step.Total),  //nolint:gosec // a total at a table fits int32
 		AmountCopper: int32(b.Step.Amount), //nolint:gosec // a copper amount at a table fits int32
+		Slow:         b.Step.Slow,
 		Table:        tableconv.GameTableToProto(b.Step.View),
 	}
 	return out, p.err
