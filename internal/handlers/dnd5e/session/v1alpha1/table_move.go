@@ -19,7 +19,7 @@ import (
 const errTableMoveNamesNoMove = "tablemove: name exactly one move"
 
 // TableMove is one move at a game table (rpg-project#1458): sit, leave, sit
-// out or in, deal, roll, show, keep. The api decides nothing: it binds the member
+// out or in, deal, roll, show, watch, turn, keep. The api decides nothing: it binds the member
 // to the caller, names the move, and spells the table the session returns.
 func (h *Handler) TableMove(ctx context.Context, req *sessionpb.TableMoveRequest) (*sessionpb.TableMoveResponse, error) {
 	if err := h.callerActingAs(ctx, req.GetMember()); err != nil {
@@ -78,6 +78,13 @@ func tableMoveInputFromProto(req *sessionpb.TableMoveRequest) (*sdk.TableMoveInp
 		in.Kind = sdk.TableMoveRoll
 	case *sessionpb.TableMoveRequest_Show:
 		in.Kind = sdk.TableMoveShow
+	case *sessionpb.TableMoveRequest_Watch:
+		in.Kind = sdk.TableMoveWatch
+	case *sessionpb.TableMoveRequest_Turn:
+		// Index and face go as sent: the session checks the die and the face.
+		in.Kind = sdk.TableMoveTurn
+		in.Index = int(move.Turn.GetIndex())
+		in.Face = int(move.Turn.GetFace())
 	case *sessionpb.TableMoveRequest_Keep:
 		in.Kind = sdk.TableMoveKeep
 		picks := move.Keep.GetPicks()
