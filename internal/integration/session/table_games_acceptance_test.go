@@ -238,36 +238,43 @@ func TestAcceptance_AHandAtTheTableIsPlayedThrough(t *testing.T) {
 	}
 }
 
-// TestAcceptance_TheKeepsMessHallHasATable: the served keep launches with its
-// Lady's Favor table and its four off-duty gamblers seated.
+// TestAcceptance_TheKeepsMessHallHasATable: the served keep, compiled the way
+// the server compiles it, holds its Lady's Favor table as authored: the game,
+// the stake and the purses as written, and the four off-duty gamblers seated,
+// each one placed in the keep.
+//
+// It reads the compiled site and does not launch the keep: a launch of the
+// whole keep costs about 3 s of sight work under -race for nothing this test
+// reads (it was 10 s of CI's test budget). What a launch makes of an authored
+// table on the wire -- the table id, the stake in copper, a guard seat and its
+// purse -- is read by TestAcceptance_AHandAtTheTableIsPlayedThrough on the walk
+// site, and every keep scene launches the keep itself.
 func TestAcceptance_TheKeepsMessHallHasATable(t *testing.T) {
-	const run = "keep-table-run"
-	ctx := auth.WithPlayerID(context.Background(), "player-alice")
-	h := newAcceptanceHarness(t)
-	gamblerWithCoins(ctx, t, h)
-
 	raw, err := os.ReadFile(filepath.Join(dungeonstest.ContentDir(t), keepSiteFile)) //nolint:gosec // the shipped content directory
 	require.NoError(t, err)
 	dungeon, err := sessionworld.Compile(raw)
 	require.NoError(t, err)
-	h.launchAtStart(t, run, dungeon.Spec, "alice")
 
-	listed, err := h.handler.ListTables(ctx, &sessionpb.ListTablesRequest{Session: run, Member: "alice"})
-	require.NoError(t, err)
-	require.Len(t, listed.GetTables(), 1)
-	table := listed.GetTables()[0]
-	require.Equal(t, messHallTable, table.GetId())
-	require.Equal(t, "The mess hall table", table.GetName())
-	require.Equal(t, "Lady's Favor", table.GetGame().GetName())
-	require.True(t, table.GetGame().GetLowWins())
-	require.Equal(t, []int32{1, 2, 0, 4, 5, 6}, table.GetGame().GetFaceScores())
-	require.Equal(t, int32(tableStakeCopp), table.GetStakeCopper())
-	require.Len(t, table.GetSeats(), 4)
+	tables := dungeon.Spec.GameTables
+	require.Len(t, tables, 1)
+	table := tables[0]
+	require.Equal(t, messHallTable, table.ID)
+	require.Equal(t, "The mess hall table", table.Name)
+	require.Equal(t, "Lady's Favor", table.Game.Name)
+	require.Equal(t, "low", table.Game.Wins)
+	require.Equal(t, []int{1, 2, 0, 4, 5, 6}, table.Game.FaceScores)
+	require.Equal(t, "2 sp", table.Stake, "twenty copper, as the walk site's table")
+	require.Equal(t, "pot", table.Pay)
+
+	placed := map[string]bool{}
+	for _, m := range dungeon.Spec.Monsters {
+		placed[m.MemberID] = true
+	}
+	require.Len(t, table.Seats, 4)
 	for i, want := range []string{tableGambler1, tableGambler2, "off-duty-gambler-3", "off-duty-gambler-4"} {
-		seat := table.GetSeats()[i]
-		require.Equal(t, want, seat.GetMemberId())
-		require.True(t, seat.GetGuard())
-		require.Equal(t, int32(tablePurseCopp), seat.GetPurseCopper())
+		require.Equal(t, want, table.Seats[i].Member)
+		require.Equal(t, "3 gp", table.Seats[i].Purse, "three hundred copper, as the walk site's guards")
+		require.True(t, placed[want], "%s is placed in the keep", want)
 	}
 }
 
