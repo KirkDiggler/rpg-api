@@ -1,0 +1,83 @@
+# TABLE SIGHT SITE (rpg-project#1544): a test fixture. A room with a wall that has an
+# open gap, a Lady's Favor table with two guards on one side, and a far corner on the
+# other side that cannot see the table until it moves to the gap's line.
+version: 5
+key: table-sight-site
+play: {void: transparent, lighting: bright, standing: centre-covered}
+
+# The guard template is copied from content/reference-keep.yaml (name changed to the gamblers').
+templates:
+  guard:
+    base: dnd5e:monsters:human
+    name: Off-duty gambler
+    hitDice: 2d8
+    armor: dnd5e:armor:chain-shirt
+    abilities: {str: 13, con: 12, wis: 11}
+    skills: [perception]
+    actions: ['dnd5e:weapons:spear']
+
+factions:
+  - id: off-duty
+
+dispositions:
+  - {between: [off-duty, party], stance: neutral}
+
+games:
+  ladys-favor:
+    name: Lady's Favor
+    dice: 5
+    sides: 6
+    keepAtLeast: 1
+    rollBeatSeconds: 3
+    faceScores: [1, 2, 0, 4, 5, 6]
+    wins: low
+    slots: [Wish, Wager, Leap, Favor, Fortune]
+
+gameTables:
+  - id: mess-hall-table
+    name: The mess hall table
+    game: ladys-favor
+    pay: pot
+    stake: "2 sp"
+    seats:
+      - {npc: off-duty-gambler-1, purse: "3 gp"}
+      - {npc: off-duty-gambler-2, purse: "3 gp"}
+
+room:
+  version: 3
+  id: table-sight-site
+  name: Table sight site
+  coordinateFrame: {horizontalPlane: world-xz, verticalAxis: world-y-up, distanceUnit: world-scene-unit, hexRadius: 1, footprintFrame: owner-local-xz}
+  scene: {version: 1, id: table-sight-site-scene, name: Table sight site, items: [], groups: []}
+  room:
+    implicitRegionId: floor
+    regions:
+      - id: floor
+        name: Floor
+        lighting: {intensity: 1}
+        cells:
+          - {r: 0, q: [[-3, 3]]}
+          - {r: 1, q: [[2, 3]]}
+          - {r: 2, q: [[1, 3]]}
+    propDeclarations: {}
+    arrangementDeclarations: {}
+    partyStart: {q: 1, r: 0}
+    monsterDeclarations:
+      - {id: off-duty-gambler-1, ref: 'dnd5e:monsters:guard', startingCell: {location: {q: -1, r: 0}}}
+      - {id: off-duty-gambler-2, ref: 'dnd5e:monsters:guard', startingCell: {location: {q: 0, r: 0}}}
+    monsterBindings:
+      off-duty-gambler-1: {faction: off-duty}
+      off-duty-gambler-2: {faction: off-duty}
+    walls:
+      - id: wall
+        label: Wall
+        line: {start: {x: 2.598076211353316, z: -6}, end: {x: 2.598076211353316, z: 6}}
+        appearance: {assetRef: 'dnd5e:env:dark-fortress:45_wall_01', height: 2, thickness: 0.25, elevation: 0}
+        blocker:
+          blocksMovement: true
+          blocksLineOfSight: true
+          footprint: {width: 12, depth: 0.25, offsetX: 0, offsetZ: 0}
+        openings:
+          - id: gap
+            position: 6
+            width: 2

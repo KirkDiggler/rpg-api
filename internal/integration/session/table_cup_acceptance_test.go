@@ -126,7 +126,12 @@ func TestAcceptance_ARollUnderTheCupIsToldOnlyToTheRoller(t *testing.T) {
 	require.Contains(t, kindsOf(streams["bob"]), storypb.TableStepKind_TABLE_STEP_KIND_CUPPED, "bob is told a cup is down")
 	require.NotContains(t, kindsOf(streams["bob"]), storypb.TableStepKind_TABLE_STEP_KIND_ROLLED, "bob is never sent alice's rolled step")
 	require.Empty(t, facesOfAliceIn(streams["bob"]), "no face of alice's reaches bob's stream")
-	// Then carol, who is not seated: no faces either.
+	// Then carol, who is not seated: no faces either. Carol stands in sight of
+	// the table: the walk site is one open room, so the table is hers to read
+	// (ruling 16: a table is told to its seats and to those who see one), and
+	// the outcome shows it, her read below lists the table and carries the cup.
+	// A member out of sight is not shown the table at all, which
+	// TestAcceptance_ATableIsToldToItsSeatsAndToThoseWhoCanSeeIt reads.
 	require.NotContains(t, kindsOf(streams["carol"]), storypb.TableStepKind_TABLE_STEP_KIND_ROLLED)
 	require.Empty(t, facesOfAliceIn(streams["carol"]), "no face of alice's reaches carol's stream")
 	// The same holds for the catch-up read of each story.
@@ -151,7 +156,7 @@ func TestAcceptance_ARollUnderTheCupIsToldOnlyToTheRoller(t *testing.T) {
 	seen = readTable(bob, t, h, run, "bob")
 	require.True(t, handSeatOf(t, seen, "alice").GetUnderCup())
 	require.Empty(t, handSeatOf(t, seen, "alice").GetRolled(), "bob's read holds no faces")
-	seen = readTable(carol, t, h, run, "carol")
+	seen = readTable(carol, t, h, run, "carol") // fails if she is shown no table: she stands in sight
 	require.True(t, handSeatOf(t, seen, "alice").GetUnderCup(), "carol is shown a cup")
 	require.Empty(t, handSeatOf(t, seen, "alice").GetRolled(), "carol's read holds no faces")
 
