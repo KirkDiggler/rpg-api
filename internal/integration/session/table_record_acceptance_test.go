@@ -28,7 +28,7 @@ func (s *cheatScene) records(enabled bool) *recordhandler.Handler {
 // entry was told to and carries the typed step; a step told to one member
 // equals what that member's act stream gave her.
 func TestAcceptance_TheRecordCarriesEachTableStepsAudienceAndTypedStep(t *testing.T) {
-	s := newCheatScene(t, "record-run", nil)
+	s := newCheatSceneWith(t, "record-run", nil, "dan")
 	s.dice.queue(bobWatch)
 	s.move("bob", watchReq())
 	s.move("alice", rollReq())
@@ -71,33 +71,62 @@ func TestAcceptance_TheRecordCarriesEachTableStepsAudienceAndTypedStep(t *testin
 		}
 		require.True(t, matched, "the typed %s step equals what %s's act stream gave her", kind, who)
 	}
-	rolled := false
-	for _, evt := range byKind[storypb.TableStepKind_TABLE_STEP_KIND_ROLLED] {
-		if len(evt.GetAudience()) == 1 && evt.GetAudience()[0] == "alice" {
-			rolled = true
-			require.Equal(t, cupFaces, evt.GetTableStep().GetFaces(), "the author's record holds her faces under the cup")
-		}
-	}
-	require.True(t, rolled, "alice's own roll is told to her alone")
-
-	// A public step names every member at the table, and the record does not
-	// work out "the whole table" or any sharing: the list is only the list.
-	shown := byKind[storypb.TableStepKind_TABLE_STEP_KIND_SHOWN]
-	require.Len(t, shown, 1)
+	// Alice's own roll is told to her alone, equals her act, and holds her
+	// faces (the author sees them); the cupped entry that tells everyone else
+	// names the other seats, not her.
 	table := s.read("alice")
 	seats := make([]string, 0, len(table.GetSeats()))
 	for _, seat := range table.GetSeats() {
 		seats = append(seats, seat.GetMemberId())
 	}
-	require.ElementsMatch(t, seats, shown[0].GetAudience(), "a public step names every member at the table")
-
-	// The compare is told to no one. The wire has no kind for it, so it is
-	// untyped here: no audience, raw fields kept, nothing invented.
-	require.NotEmpty(t, untyped, "the compare is in the record")
-	for _, evt := range untyped {
-		require.Empty(t, evt.GetAudience(), "the compare is in the record only")
-		require.Contains(t, string(evt.GetFieldsJson()), `"compared"`)
+	rolled := false
+	for _, evt := range byKind[storypb.TableStepKind_TABLE_STEP_KIND_ROLLED] {
+		if len(evt.GetAudience()) != 1 || evt.GetAudience()[0] != "alice" {
+			continue
+		}
+		{
+			rolled = true
+			require.Equal(t, cupFaces, evt.GetTableStep().GetFaces(), "the author's record holds her faces under the cup")
+			matched := false
+			for _, act := range tableSteps(s.story("alice")) {
+				matched = matched || proto.Equal(act, evt.GetTableStep())
+			}
+			require.True(t, matched, "alice's rolled entry equals the step her act stream gave her")
+		}
 	}
+	require.True(t, rolled, "alice's own roll is told to her alone")
+	cupped := byKind[storypb.TableStepKind_TABLE_STEP_KIND_CUPPED]
+	require.Len(t, cupped, 1)
+	others := make([]string, 0, len(seats))
+	for _, member := range seats {
+		if member != "alice" {
+			others = append(others, member)
+		}
+	}
+	require.ElementsMatch(t, others, cupped[0].GetAudience(), "the cupped entry is told to every other seat, and not to her")
+
+	// A public step names every member of the RUN, seated or not: dan is in
+	// the run and never sat, and the public shown step names him. So the
+	// audience cannot say "everyone at the table" by itself; the screen reads
+	// that by comparing it with the table's seats. The record works out no
+	// "whole table" and no sharing.
+	shown := byKind[storypb.TableStepKind_TABLE_STEP_KIND_SHOWN]
+	require.Len(t, shown, 1)
+	require.ElementsMatch(t, append(append([]string{}, seats...), "dan"), shown[0].GetAudience(),
+		"a public step names every member of the run, an unseated one included")
+	require.Contains(t, shown[0].GetAudience(), "dan")
+
+	// The compare is told to no one, and the record, the author's view, types
+	// it: the turner, the cheat total, every score and who beat it.
+	compared := byKind[storypb.TableStepKind_TABLE_STEP_KIND_COMPARED]
+	require.Len(t, compared, 1, "the compare is in the record")
+	require.Empty(t, compared[0].GetAudience(), "told to no one")
+	cmp := compared[0].GetTableStep()
+	require.Equal(t, "alice", cmp.GetSeatMemberId(), "the turner")
+	require.Positive(t, cmp.GetTotal(), "the cheat total")
+	require.NotEmpty(t, cmp.GetScores())
+	require.Equal(t, []string{"bob"}, cmp.GetBeatenMemberIds(), "bob's watch beat it; carol's passive Perception did not")
+	require.Empty(t, untyped, "every table step entry here is typed")
 
 	// Outside development mode no record call answers, with these entries
 	// in the run.

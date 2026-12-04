@@ -51,14 +51,14 @@ func recordEventToProto(evt sdk.RecordEvent) (*sessionpb.RecordEvent, error) {
 const recordTableStepBeat = "table_step"
 
 // recordTableStep is a table step entry's typed step: decoded by the session,
-// spelled by tableStepToProto, the act path's one converter. It is all or
-// nothing.
+// spelled by spellTableStep, the act path's one converter, on the record path:
+// the only path that may spell a compared step. It is all or nothing.
 func recordTableStep(evt sdk.RecordEvent) (*sessionpb.TableStepAct, error) {
 	act, err := sdk.TableStepOfRecord(evt.Fields)
 	if err != nil {
 		return nil, err
 	}
-	return tableStepToProto(act)
+	return spellTableStep(act, onTheRecordPath)
 }
 
 // fieldsToStruct decodes a JSON object into a Struct. An empty payload is no

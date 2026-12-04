@@ -630,7 +630,13 @@ func StatusErrorFor(err error, viewer string) error {
 		// refusing a well-formed move; the session's sentence stays.
 		errors.Is(err, sdk.ErrAlreadyWatching),
 		errors.Is(err, sdk.ErrAlreadyTurned),
-		errors.Is(err, sdk.ErrCheatNotAllowed):
+		errors.Is(err, sdk.ErrCheatNotAllowed),
+		// ErrBarred, ErrTableClosed (rpg-project#1458, the table's tools): a
+		// seat the table has barred asking to sit, and a sit or a deal at a
+		// table the author closed. The table's own state refusing a
+		// well-formed move; the session's sentence stays.
+		errors.Is(err, sdk.ErrBarred),
+		errors.Is(err, sdk.ErrTableClosed):
 		return status.Error(codes.FailedPrecondition, err.Error())
 
 	// ErrCannotMove (rpg-project#990) without its detail: the session's
