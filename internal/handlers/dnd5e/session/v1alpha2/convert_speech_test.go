@@ -56,6 +56,18 @@ func TestSpeechToProtoEachPerceiver(t *testing.T) {
 			want:      &sessionpb.Speech{Utterance: "u", Words: strp(shout), Place: cellP, Hops: hopsP(1), Loudness: sessionpb.Loudness_LOUDNESS_SHOUT},
 			wantSense: []sessionpb.Sense{hearingP},
 		},
+		"only the addressee is named": {
+			body:      sdk.SpeechAct{Utterance: "u", SpokenTo: gate1, Words: strp(shout), Place: cell, Hops: hopsp(1), Loudness: "shout"},
+			senses:    []sdk.Sense{hearing},
+			want:      &sessionpb.Speech{Utterance: "u", SpokenTo: gate1P, Words: strp(shout), Place: cellP, Hops: hopsP(1), Loudness: sessionpb.Loudness_LOUDNESS_SHOUT},
+			wantSense: []sessionpb.Sense{hearingP},
+		},
+		"only the speaker is named": {
+			body:      sdk.SpeechAct{Utterance: "u", Speaker: alice, Words: strp(shout), Place: cell, Loudness: "shout"},
+			senses:    []sdk.Sense{sight, hearing},
+			want:      &sessionpb.Speech{Utterance: "u", Speaker: aliceP, Words: strp(shout), Place: cellP, Loudness: sessionpb.Loudness_LOUDNESS_SHOUT},
+			wantSense: []sessionpb.Sense{sightP, hearingP},
+		},
 		"voice only": {
 			body:      sdk.SpeechAct{Utterance: "u", Place: cell, Hops: hopsp(0), Loudness: "scream"},
 			senses:    []sdk.Sense{hearing},
