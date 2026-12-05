@@ -105,15 +105,18 @@ func TestAcceptance_TheRecordCarriesEachTableStepsAudienceAndTypedStep(t *testin
 	}
 	require.ElementsMatch(t, others, cupped[0].GetAudience(), "the cupped entry is told to every other seat, and not to her")
 
-	// A public step names every member of the RUN, seated or not: dan is in
-	// the run and never sat, and the public shown step names him. So the
-	// audience cannot say "everyone at the table" by itself; the screen reads
+	// A public step names the seats and every member who sees one (ruling 16).
+	// Dan is in the run and never sat, and he stands in sight: the walk site is
+	// one open room, so the public shown step names him. A member out of sight
+	// is not named; TestAcceptance_ATableIsToldToItsSeatsAndToThoseWhoCanSeeIt
+	// places one behind a wall and reads the record. The
+	// audience alone cannot say "everyone at the table"; the screen reads
 	// that by comparing it with the table's seats. The record works out no
 	// "whole table" and no sharing.
 	shown := byKind[storypb.TableStepKind_TABLE_STEP_KIND_SHOWN]
 	require.Len(t, shown, 1)
 	require.ElementsMatch(t, append(append([]string{}, seats...), "dan"), shown[0].GetAudience(),
-		"a public step names every member of the run, an unseated one included")
+		"a public step names the seats and an unseated member who sees one")
 	require.Contains(t, shown[0].GetAudience(), "dan")
 
 	// The compare is told to no one, and the record, the author's view, types

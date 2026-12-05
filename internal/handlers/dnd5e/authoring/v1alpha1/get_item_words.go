@@ -55,6 +55,7 @@ func itemWordList(words []magicitems.Word) []*authoringpb.ItemWord {
 			Label:    w.Label,
 			Holds:    string(w.Holds),
 			Required: w.Required,
+			OrWord:   w.OrWord,
 		}
 		for _, v := range w.Values {
 			word.Values = append(word.Values, &authoringpb.ItemWordValue{
