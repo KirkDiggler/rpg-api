@@ -19,8 +19,8 @@ require (
 	github.com/KirkDiggler/rpg-toolkit/rpgerr v0.1.3
 	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e v0.278.0
 	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter v0.320.0
-	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resolution v0.98.1
-	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session v0.270.0
+	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resolution v0.99.0
+	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session v0.271.0
 	github.com/KirkDiggler/rpg-toolkit/tools/spatial v0.17.0
 	github.com/KirkDiggler/rpg-toolkit/world v0.4.3
 	github.com/alicebob/miniredis/v2 v2.35.0
