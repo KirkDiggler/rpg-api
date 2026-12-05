@@ -20,7 +20,7 @@ github.com/KirkDiggler/rpg-api/internal/integration/session/TestAcceptance_AStra
 github.com/KirkDiggler/rpg-api/internal/integration/session/TestAcceptance_AStragglerHasOneTry  # over budget, to be sized: rpg-api#1213; two players launch the castle and walk the gate, as its siblings above (17.90s local, -race)
 github.com/KirkDiggler/rpg-api/internal/integration/session/TestAcceptance_AStragglerWhoWalksAwayKeepsTheRoll  # over budget, to be sized: rpg-api#1213; two players launch the castle and walk the gate, as its siblings above (16.01s local, -race)
 github.com/KirkDiggler/rpg-api/internal/integration/session/TestAcceptance_TheCaptainRecognizesWhomHeAdmitted  # over budget, to be sized: rpg-api#1213; two players launch the castle and walk the gate (12.96s local)
-github.com/KirkDiggler/rpg-api/internal/integration/session/TestAcceptance_TheGateGuardAnswersTheBump  # over budget, to be sized: rpg-api#1213; 26.01s
+github.com/KirkDiggler/rpg-api/internal/integration/session/TestSmoke_GateBump  # shipped castle to live protobuf acts; CI and explicit smoke only (rpg-api#1349)
 github.com/KirkDiggler/rpg-api/internal/integration/session/TestAcceptance_TheGateGuardChecksArrivals  # over budget, to be sized: rpg-api#1213; 30.55s
 github.com/KirkDiggler/rpg-api/internal/integration/session/TestAcceptance_TheGuardHoldsTheGate  # over budget, to be sized: rpg-api#1213; 8.72s
 github.com/KirkDiggler/rpg-api/internal/integration/session/TestAcceptance_TheGuardHoldsTheGatesPassage  # over budget, to be sized: rpg-api#1213; 11.86s
