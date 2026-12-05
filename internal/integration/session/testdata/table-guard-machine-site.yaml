@@ -1,0 +1,112 @@
+# TABLE GUARD MACHINE SITE (rpg-project#1560, #1561, #1569): a table whose
+# guard plays an authored way. off-duty-gambler-1 is bound to a routine whose
+# `table` rows keep him careful, and reckless while he is drunk; a line said to
+# him gives the status. off-duty-gambler-2 has no routine and plays as always.
+# A test fixture only: no shipped site writes `table` rows.
+#   room, templates and the table are the cheat site's.
+version: 5
+key: table-guard-machine-site
+play: {void: transparent, lighting: bright, standing: centre-covered}
+
+# The guard template is copied from content/reference-keep.yaml (name changed to the gamblers').
+templates:
+  guard:
+    base: dnd5e:monsters:human
+    name: Off-duty gambler
+    hitDice: 2d8
+    armor: dnd5e:armor:chain-shirt
+    abilities: {str: 13, con: 12, wis: 11}
+    skills: [perception]
+    actions: ['dnd5e:weapons:spear']
+
+factions:
+  - id: off-duty
+
+dispositions:
+  - {between: [off-duty, party], stance: neutral}
+
+statuses:
+  drunk:
+    name: Drunk
+    changes:
+      - disadvantage: attacks
+    maintenance: [ { ends_on: rest } ]
+    again: ignored
+
+conversations:
+  the-rounds:
+    lines:
+      - id: pour
+        say: Have one on the house.
+        success:
+          - say: Cheers.
+            apply_status: { status: drunk, to: spoken_to }
+
+behaviorDefinitions:
+  moody:
+    recipe:
+      ref: site:behaviors:moody
+      initial: ready
+      states:
+        ready:
+          transitions:
+            - on: time
+              do:
+                - pick: time
+    table:
+      time: [ { hold: {} } ]
+      table:
+        - { when: [{ status: drunk }], play: reckless }
+        - { when: [{ not: { status: drunk } }], play: careful }
+
+games:
+  ladys-favor:
+    name: Lady's Favor
+    dice: 5
+    sides: 6
+    keepAtLeast: 1
+    faceScores: [1, 2, 0, 4, 5, 6]
+    wins: low
+    slots: [Wish, Wager, Leap, Favor, Fortune]
+
+gameTables:
+  - id: mess-hall-table
+    name: The mess hall table
+    game: ladys-favor
+    pay: pot
+    stake: "2 sp"
+    seats:
+      - {npc: off-duty-gambler-1, purse: "3 gp"}
+      - {npc: off-duty-gambler-2, purse: "3 gp"}
+
+room:
+  version: 3
+  id: table-guard-machine-site
+  name: Table guard machine site
+  coordinateFrame: {horizontalPlane: world-xz, verticalAxis: world-y-up, distanceUnit: world-scene-unit, hexRadius: 1, footprintFrame: owner-local-xz}
+  scene: {version: 1, id: table-guard-machine-site-scene, name: Table guard machine site, items: [], groups: []}
+  room:
+    implicitRegionId: mess
+    regions:
+      - id: mess
+        name: Mess hall
+        lighting: {intensity: 1}
+        cells:
+          - {r: -2, q: [[-3, 3]]}
+          - {r: -1, q: [[-3, 3]]}
+          - {r: 0, q: [[-3, 3]]}
+          - {r: 1, q: [[-3, 3]]}
+          - {r: 2, q: [[-3, 3]]}
+    propDeclarations: {}
+    arrangementDeclarations: {}
+    partyStart: {q: 0, r: 0}
+    monsterDeclarations:
+      - {id: off-duty-gambler-1, ref: 'dnd5e:monsters:guard', startingCell: {location: {q: -1, r: 0}}}
+      - {id: off-duty-gambler-2, ref: 'dnd5e:monsters:guard', startingCell: {location: {q: 1, r: 0}}}
+    monsterBindings:
+      off-duty-gambler-1:
+        faction: off-duty
+        options:
+          - use: the-rounds
+        behaviors: [ { id: moody, use: moody } ]
+      off-duty-gambler-2: {faction: off-duty}
