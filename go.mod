@@ -9,7 +9,7 @@ require (
 	github.com/KirkDiggler/rpg-toolkit/events v0.6.4
 	github.com/KirkDiggler/rpg-toolkit/mechanics/effects v0.8.0
 	github.com/KirkDiggler/rpg-toolkit/mind/behavior v0.31.0
-	github.com/KirkDiggler/rpg-toolkit/mind/machine v0.3.0
+	github.com/KirkDiggler/rpg-toolkit/mind/machine v0.4.0
 	github.com/KirkDiggler/rpg-toolkit/npc v0.2.1
 	github.com/KirkDiggler/rpg-toolkit/play/clock v0.2.0
 	github.com/KirkDiggler/rpg-toolkit/play/intel v0.5.0
@@ -18,7 +18,7 @@ require (
 	github.com/KirkDiggler/rpg-toolkit/play/tablegame v0.2.0
 	github.com/KirkDiggler/rpg-toolkit/rpgerr v0.1.3
 	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e v0.278.0
-	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter v0.323.0
+	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter v0.324.0
 	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resolution v0.99.0
 	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session v0.271.0
 	github.com/KirkDiggler/rpg-toolkit/tools/spatial v0.17.0
