@@ -225,9 +225,13 @@ func TestAcceptance_AHandAtTheTableIsPlayedThrough(t *testing.T) {
 		storypb.TableStepKind_TABLE_STEP_KIND_SAT,
 		storypb.TableStepKind_TABLE_STEP_KIND_DEALT,
 		storypb.TableStepKind_TABLE_STEP_KIND_TURN,
-		storypb.TableStepKind_TABLE_STEP_KIND_ROLLED,
-		storypb.TableStepKind_TABLE_STEP_KIND_KEPT,
+		// A guard's roll is told as two lines like a player's (a guard's own
+		// `rolled` reaches no player): cupped, then shown, then his keep; the
+		// first `rolled` a player receives is alice's own.
+		storypb.TableStepKind_TABLE_STEP_KIND_CUPPED,
 		storypb.TableStepKind_TABLE_STEP_KIND_SHOWN,
+		storypb.TableStepKind_TABLE_STEP_KIND_KEPT,
+		storypb.TableStepKind_TABLE_STEP_KIND_ROLLED,
 		storypb.TableStepKind_TABLE_STEP_KIND_PAID,
 		storypb.TableStepKind_TABLE_STEP_KIND_SETTLED,
 		storypb.TableStepKind_TABLE_STEP_KIND_BUTTON,
