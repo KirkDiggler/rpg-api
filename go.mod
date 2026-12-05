@@ -17,10 +17,10 @@ require (
 	github.com/KirkDiggler/rpg-toolkit/play/record v0.4.0
 	github.com/KirkDiggler/rpg-toolkit/play/tablegame v0.2.0
 	github.com/KirkDiggler/rpg-toolkit/rpgerr v0.1.3
-	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e v0.280.1
-	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter v0.321.0
+	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e v0.278.0
+	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter v0.320.0
 	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resolution v0.98.1
-	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session v0.270.1-0.20261205013838-831143c4fa98
+	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session v0.270.0
 	github.com/KirkDiggler/rpg-toolkit/tools/spatial v0.17.0
 	github.com/KirkDiggler/rpg-toolkit/world v0.4.3
 	github.com/alicebob/miniredis/v2 v2.35.0
