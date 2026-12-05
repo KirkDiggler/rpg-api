@@ -95,7 +95,21 @@ func TestAcceptance_TheRecordCarriesEachTableStepsAudienceAndTypedStep(t *testin
 		}
 	}
 	require.True(t, rolled, "alice's own roll is told to her alone")
-	cupped := byKind[storypb.TableStepKind_TABLE_STEP_KIND_CUPPED]
+	// Each guard's roll is told as two lines too, so the record holds a cupped
+	// entry for each guard beside alice's; hers is the one read here.
+	bySeat := func(events []*storypb.RecordEvent, seat string) []*storypb.RecordEvent {
+		var out []*storypb.RecordEvent
+		for _, evt := range events {
+			if evt.GetTableStep().GetSeatMemberId() == seat {
+				out = append(out, evt)
+			}
+		}
+		return out
+	}
+	for _, guard := range []string{"off-duty-gambler-1", "off-duty-gambler-2"} {
+		require.NotEmpty(t, bySeat(byKind[storypb.TableStepKind_TABLE_STEP_KIND_CUPPED], guard), "%s's roll is cupped, as a player's", guard)
+	}
+	cupped := bySeat(byKind[storypb.TableStepKind_TABLE_STEP_KIND_CUPPED], "alice")
 	require.Len(t, cupped, 1)
 	others := make([]string, 0, len(seats))
 	for _, member := range seats {
@@ -113,7 +127,10 @@ func TestAcceptance_TheRecordCarriesEachTableStepsAudienceAndTypedStep(t *testin
 	// audience alone cannot say "everyone at the table"; the screen reads
 	// that by comparing it with the table's seats. The record works out no
 	// "whole table" and no sharing.
-	shown := byKind[storypb.TableStepKind_TABLE_STEP_KIND_SHOWN]
+	for _, guard := range []string{"off-duty-gambler-1", "off-duty-gambler-2"} {
+		require.NotEmpty(t, bySeat(byKind[storypb.TableStepKind_TABLE_STEP_KIND_SHOWN], guard), "%s's roll is shown, as a player's", guard)
+	}
+	shown := bySeat(byKind[storypb.TableStepKind_TABLE_STEP_KIND_SHOWN], "alice")
 	require.Len(t, shown, 1)
 	require.ElementsMatch(t, append(append([]string{}, seats...), "dan"), shown[0].GetAudience(),
 		"a public step names the seats and an unseated member who sees one")

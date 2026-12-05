@@ -1,0 +1,111 @@
+# TABLE GUARD CUP SITE (rpg-project#1562, #1569): off-duty-gambler-1 plays a way
+# that turns his worst die (`sly`) at a table whose game has a turn cheat;
+# off-duty-gambler-2 plays the same keep rule and turns nothing (`plain`).
+# A test fixture only: no shipped site writes ways.
+version: 5
+key: table-guard-cup-site
+play: {void: transparent, lighting: bright, standing: centre-covered}
+
+# The guard template is copied from content/reference-keep.yaml (name changed to the gamblers').
+templates:
+  guard:
+    base: dnd5e:monsters:human
+    name: Off-duty gambler
+    hitDice: 2d8
+    armor: dnd5e:armor:chain-shirt
+    abilities: {str: 13, con: 12, wis: 11}
+    skills: [perception]
+    actions: ['dnd5e:weapons:spear']
+
+factions:
+  - id: off-duty
+
+dispositions:
+  - {between: [off-duty, party], stance: neutral}
+
+behaviorDefinitions:
+  turner:
+    recipe:
+      ref: site:behaviors:turner
+      initial: ready
+      states:
+        ready:
+          transitions:
+            - on: time
+              do:
+                - pick: time
+    table:
+      time: [ { hold: {} } ]
+      table: [ { play: sly } ]
+  honest:
+    recipe:
+      ref: site:behaviors:honest
+      initial: ready
+      states:
+        ready:
+          transitions:
+            - on: time
+              do:
+                - pick: time
+    table:
+      time: [ { hold: {} } ]
+      table: [ { play: plain } ]
+
+games:
+  ladys-favor:
+    name: Lady's Favor
+    dice: 5
+    sides: 6
+    keepAtLeast: 1
+    faceScores: [1, 2, 0, 4, 5, 6]
+    wins: low
+    cheats:
+      - {name: palm, kind: turn}
+    ways:
+      sly: {keep: reckless, turn: worst}
+      plain: {keep: reckless}
+    slots: [Wish, Wager, Leap, Favor, Fortune]
+
+gameTables:
+  - id: mess-hall-table
+    name: The mess hall table
+    game: ladys-favor
+    pay: pot
+    stake: "2 sp"
+    cheats: [palm]
+    sharing: own
+    seats:
+      - {npc: off-duty-gambler-1, purse: "3 gp"}
+      - {npc: off-duty-gambler-2, purse: "3 gp"}
+
+room:
+  version: 3
+  id: table-guard-cup-site
+  name: Table guard cup site
+  coordinateFrame: {horizontalPlane: world-xz, verticalAxis: world-y-up, distanceUnit: world-scene-unit, hexRadius: 1, footprintFrame: owner-local-xz}
+  scene: {version: 1, id: table-guard-cup-site-scene, name: Table guard cup site, items: [], groups: []}
+  room:
+    implicitRegionId: mess
+    regions:
+      - id: mess
+        name: Mess hall
+        lighting: {intensity: 1}
+        cells:
+          - {r: -2, q: [[-3, 3]]}
+          - {r: -1, q: [[-3, 3]]}
+          - {r: 0, q: [[-3, 3]]}
+          - {r: 1, q: [[-3, 3]]}
+          - {r: 2, q: [[-3, 3]]}
+    propDeclarations: {}
+    arrangementDeclarations: {}
+    partyStart: {q: 0, r: 0}
+    monsterDeclarations:
+      - {id: off-duty-gambler-1, ref: 'dnd5e:monsters:guard', startingCell: {location: {q: -1, r: 0}}}
+      - {id: off-duty-gambler-2, ref: 'dnd5e:monsters:guard', startingCell: {location: {q: 1, r: 0}}}
+    monsterBindings:
+      off-duty-gambler-1:
+        faction: off-duty
+        behaviors: [ { id: turner, use: turner } ]
+      off-duty-gambler-2:
+        faction: off-duty
+        behaviors: [ { id: honest, use: honest } ]
