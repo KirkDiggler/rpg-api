@@ -123380,7 +123380,7 @@
  "structural_walls": [
   {
    "id": "wall-h--23-138-173",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 283.75,
     "y": -387.54636819353635
@@ -123389,7 +123389,7 @@
     "x": 458.75000000000006,
     "y": -387.54636819353635
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -123538,7 +123538,7 @@
   },
   {
    "id": "wall-h--23-52-78",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -146.25,
     "y": -387.54636819353635
@@ -123547,7 +123547,7 @@
     "x": -16.25,
     "y": -387.54636819353635
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -123660,7 +123660,7 @@
   },
   {
    "id": "wall-h--23-78-104",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -16.25,
     "y": -387.54636819353635
@@ -123669,7 +123669,7 @@
     "x": 113.75000000000001,
     "y": -387.54636819353635
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -123786,7 +123786,7 @@
   },
   {
    "id": "wall-h-0-0-29",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -406.25,
     "y": -287.95344675832587
@@ -123795,7 +123795,7 @@
     "x": -261.25,
     "y": -287.95344675832587
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -123924,7 +123924,7 @@
   },
   {
    "id": "wall-h-0-104-138",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 113.75000000000001,
     "y": -287.95344675832587
@@ -123933,7 +123933,7 @@
     "x": 283.75,
     "y": -287.95344675832587
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -124086,7 +124086,7 @@
   },
   {
    "id": "wall-h-0-138-173",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 283.75,
     "y": -287.95344675832587
@@ -124390,7 +124390,7 @@
   },
   {
    "id": "wall-h-0-29-52",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -261.25,
     "y": -287.95344675832587
@@ -124399,7 +124399,7 @@
     "x": -146.25,
     "y": -287.95344675832587
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -124504,7 +124504,7 @@
   },
   {
    "id": "wall-h-0-52-78",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -146.25,
     "y": -287.95344675832587
@@ -124740,7 +124740,7 @@
   },
   {
    "id": "wall-h-0-78-104",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -16.25,
     "y": -287.95344675832587
@@ -124980,7 +124980,7 @@
   },
   {
    "id": "wall-h-104-138-150",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 283.75,
     "y": 162.37976320958225
@@ -125108,7 +125108,7 @@
   },
   {
    "id": "wall-h-104-150-173",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 343.75000000000006,
     "y": 162.37976320958225
@@ -125117,7 +125117,7 @@
     "x": 458.75000000000006,
     "y": 162.37976320958225
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -125222,7 +125222,7 @@
   },
   {
    "id": "wall-h-104-52-104",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -146.25,
     "y": 162.37976320958225
@@ -125670,7 +125670,7 @@
   },
   {
    "id": "wall-h-121-0-35",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -406.25,
     "y": 235.99192253125955
@@ -125982,7 +125982,7 @@
   },
   {
    "id": "wall-h-121-104-138",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 113.75000000000001,
     "y": 235.99192253125955
@@ -126286,7 +126286,7 @@
   },
   {
    "id": "wall-h-121-138-173",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 283.75,
     "y": 235.99192253125955
@@ -126594,7 +126594,7 @@
   },
   {
    "id": "wall-h-121-35-52",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -231.25000000000003,
     "y": 235.99192253125955
@@ -126762,7 +126762,7 @@
   },
   {
    "id": "wall-h-121-52-104",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -146.25,
     "y": 235.99192253125955
@@ -127210,7 +127210,7 @@
   },
   {
    "id": "wall-h-127-0-35",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -406.25,
     "y": 261.9726846447927
@@ -127522,7 +127522,7 @@
   },
   {
    "id": "wall-h-144-0-35",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -406.25,
     "y": 335.58484396647003
@@ -127531,7 +127531,7 @@
     "x": -231.25000000000003,
     "y": 335.58484396647003
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -127828,7 +127828,7 @@
   },
   {
    "id": "wall-h-144-104-138",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 113.75000000000001,
     "y": 335.58484396647003
@@ -127837,7 +127837,7 @@
     "x": 283.75,
     "y": 335.58484396647003
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -128126,7 +128126,7 @@
   },
   {
    "id": "wall-h-144-138-173",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 283.75,
     "y": 335.58484396647003
@@ -128135,7 +128135,7 @@
     "x": 458.75000000000006,
     "y": 335.58484396647003
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -128434,7 +128434,7 @@
   },
   {
    "id": "wall-h-144-35-52",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -231.25000000000003,
     "y": 335.58484396647003
@@ -128443,7 +128443,7 @@
     "x": -146.25,
     "y": 335.58484396647003
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -128596,7 +128596,7 @@
   },
   {
    "id": "wall-h-144-52-104",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -146.25,
     "y": 335.58484396647003
@@ -128605,7 +128605,7 @@
     "x": 113.75000000000001,
     "y": 335.58484396647003
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -129044,7 +129044,7 @@
   },
   {
    "id": "wall-h-29-0-29",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -406.25,
     "y": -162.37976320958225
@@ -129308,7 +129308,7 @@
   },
   {
    "id": "wall-h-29-29-52",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -261.25,
     "y": -162.37976320958225
@@ -129518,7 +129518,7 @@
   },
   {
    "id": "wall-h-35-104-138",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 113.75000000000001,
     "y": -136.3990010960491
@@ -129822,7 +129822,7 @@
   },
   {
    "id": "wall-h-35-138-150",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 283.75,
     "y": -136.3990010960491
@@ -129950,7 +129950,7 @@
   },
   {
    "id": "wall-h-35-150-173",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 343.75000000000006,
     "y": -136.3990010960491
@@ -129959,7 +129959,7 @@
     "x": 458.75000000000006,
     "y": -136.3990010960491
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -130064,7 +130064,7 @@
   },
   {
    "id": "wall-h-40-52-104",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -146.25,
     "y": -114.74836600143813
@@ -130512,7 +130512,7 @@
   },
   {
    "id": "wall-h-52-0-35",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -406.25,
     "y": -62.78684177437181
@@ -130824,7 +130824,7 @@
   },
   {
    "id": "wall-h-52-35-52",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -231.25000000000003,
     "y": -62.78684177437181
@@ -130986,7 +130986,7 @@
   },
   {
    "id": "wall-h-52-52-104",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -146.25,
     "y": -62.78684177437181
@@ -131434,7 +131434,7 @@
   },
   {
    "id": "wall-h-58-104-138",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 113.75000000000001,
     "y": -36.80607966083865
@@ -131732,7 +131732,7 @@
   },
   {
    "id": "wall-h-75-104-138",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 113.75000000000001,
     "y": 36.80607966083865
@@ -132030,7 +132030,7 @@
   },
   {
    "id": "wall-h-86-0-35",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -406.25,
     "y": 84.43747686898277
@@ -132342,7 +132342,7 @@
   },
   {
    "id": "wall-h-86-35-52",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -231.25000000000003,
     "y": 84.43747686898277
@@ -132504,7 +132504,7 @@
   },
   {
    "id": "wall-v-0-0-29",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -406.25,
     "y": -287.95344675832587
@@ -132513,7 +132513,7 @@
     "x": -406.25,
     "y": -162.37976320958225
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -132648,7 +132648,7 @@
   },
   {
    "id": "wall-v-0-121-127",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -406.25,
     "y": 235.99192253125955
@@ -132657,7 +132657,7 @@
     "x": -406.25,
     "y": 261.9726846447927
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -132698,7 +132698,7 @@
   },
   {
    "id": "wall-v-0-127-144",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -406.25,
     "y": 261.9726846447927
@@ -132707,7 +132707,7 @@
     "x": -406.25,
     "y": 335.58484396647003
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -132792,7 +132792,7 @@
   },
   {
    "id": "wall-v-0-29-52",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -406.25,
     "y": -162.37976320958225
@@ -132801,7 +132801,7 @@
     "x": -406.25,
     "y": -62.78684177437181
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -132910,7 +132910,7 @@
   },
   {
    "id": "wall-v-0-52-86",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -406.25,
     "y": -62.78684177437181
@@ -132919,7 +132919,7 @@
     "x": -406.25,
     "y": 84.43747686898277
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -133078,7 +133078,7 @@
   },
   {
    "id": "wall-v-0-86-121",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -406.25,
     "y": 84.43747686898277
@@ -133087,7 +133087,7 @@
     "x": -406.25,
     "y": 235.99192253125955
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -133244,7 +133244,7 @@
   },
   {
    "id": "wall-v-104--23-0",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 113.75000000000001,
     "y": -387.54636819353635
@@ -133253,7 +133253,7 @@
     "x": 113.75000000000001,
     "y": -287.95344675832587
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -133314,7 +133314,7 @@
   },
   {
    "id": "wall-v-104-0-35",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 113.75000000000001,
     "y": -287.95344675832587
@@ -133480,7 +133480,7 @@
   },
   {
    "id": "wall-v-104-104-121",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 113.75000000000001,
     "y": 162.37976320958225
@@ -133574,7 +133574,7 @@
   },
   {
    "id": "wall-v-104-121-144",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 113.75000000000001,
     "y": 235.99192253125955
@@ -133692,7 +133692,7 @@
   },
   {
    "id": "wall-v-104-35-40",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 113.75000000000001,
     "y": -136.3990010960491
@@ -133738,7 +133738,7 @@
   },
   {
    "id": "wall-v-104-40-52",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 113.75000000000001,
     "y": -114.74836600143813
@@ -133818,7 +133818,7 @@
   },
   {
    "id": "wall-v-104-52-58",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 113.75000000000001,
     "y": -62.78684177437181
@@ -133868,7 +133868,7 @@
   },
   {
    "id": "wall-v-104-58-75",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 113.75000000000001,
     "y": -36.80607966083865
@@ -133968,7 +133968,7 @@
   },
   {
    "id": "wall-v-104-75-104",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 113.75000000000001,
     "y": 36.80607966083865
@@ -134116,7 +134116,7 @@
   },
   {
    "id": "wall-v-138--23-0",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 283.75,
     "y": -387.54636819353635
@@ -134125,7 +134125,7 @@
     "x": 283.75,
     "y": -287.95344675832587
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -134182,7 +134182,7 @@
   },
   {
    "id": "wall-v-138-0-35",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 283.75,
     "y": -287.95344675832587
@@ -134350,7 +134350,7 @@
   },
   {
    "id": "wall-v-138-104-121",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 283.75,
     "y": 162.37976320958225
@@ -134444,7 +134444,7 @@
   },
   {
    "id": "wall-v-138-121-144",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 283.75,
     "y": 235.99192253125955
@@ -134562,7 +134562,7 @@
   },
   {
    "id": "wall-v-138-35-58",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 283.75,
     "y": -136.3990010960491
@@ -134680,7 +134680,7 @@
   },
   {
    "id": "wall-v-138-58-75",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 283.75,
     "y": -36.80607966083865
@@ -134774,7 +134774,7 @@
   },
   {
    "id": "wall-v-138-75-104",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 283.75,
     "y": 36.80607966083865
@@ -134916,7 +134916,7 @@
   },
   {
    "id": "wall-v-150-35-104",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 343.75000000000006,
     "y": -136.3990010960491
@@ -134925,7 +134925,7 @@
     "x": 343.75000000000006,
     "y": 162.37976320958225
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -135082,7 +135082,7 @@
   },
   {
    "id": "wall-v-173--23-0",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 458.75000000000006,
     "y": -387.54636819353635
@@ -135091,7 +135091,7 @@
     "x": 458.75000000000006,
     "y": -287.95344675832587
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -135148,7 +135148,7 @@
   },
   {
    "id": "wall-v-173-0-35",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 458.75000000000006,
     "y": -287.95344675832587
@@ -135157,7 +135157,7 @@
     "x": 458.75000000000006,
     "y": -136.3990010960491
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -135238,7 +135238,7 @@
   },
   {
    "id": "wall-v-173-104-121",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 458.75000000000006,
     "y": 162.37976320958225
@@ -135247,7 +135247,7 @@
     "x": 458.75000000000006,
     "y": 235.99192253125955
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -135292,7 +135292,7 @@
   },
   {
    "id": "wall-v-173-121-144",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": 458.75000000000006,
     "y": 235.99192253125955
@@ -135301,7 +135301,7 @@
     "x": 458.75000000000006,
     "y": 335.58484396647003
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -135358,7 +135358,7 @@
   },
   {
    "id": "wall-v-29-0-29",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -261.25,
     "y": -287.95344675832587
@@ -135502,7 +135502,7 @@
   },
   {
    "id": "wall-v-35-121-127",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -231.25000000000003,
     "y": 235.99192253125955
@@ -135558,7 +135558,7 @@
   },
   {
    "id": "wall-v-35-127-144",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -231.25000000000003,
     "y": 261.9726846447927
@@ -135652,7 +135652,7 @@
   },
   {
    "id": "wall-v-35-52-86",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -231.25000000000003,
     "y": -62.78684177437181
@@ -135820,7 +135820,7 @@
   },
   {
    "id": "wall-v-52--23-0",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -146.25,
     "y": -387.54636819353635
@@ -135829,7 +135829,7 @@
     "x": -146.25,
     "y": -287.95344675832587
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0,
    "footprint_cells": [
@@ -135886,7 +135886,7 @@
   },
   {
    "id": "wall-v-52-0-29",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -146.25,
     "y": -287.95344675832587
@@ -136024,7 +136024,7 @@
   },
   {
    "id": "wall-v-52-104-121",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -146.25,
     "y": 162.37976320958225
@@ -136118,7 +136118,7 @@
   },
   {
    "id": "wall-v-52-121-144",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -146.25,
     "y": 235.99192253125955
@@ -136242,7 +136242,7 @@
   },
   {
    "id": "wall-v-52-29-40",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -146.25,
     "y": -162.37976320958225
@@ -136312,7 +136312,7 @@
   },
   {
    "id": "wall-v-52-40-52",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -146.25,
     "y": -114.74836600143813
@@ -136392,7 +136392,7 @@
   },
   {
    "id": "wall-v-52-52-86",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -146.25,
     "y": -62.78684177437181
@@ -136560,7 +136560,7 @@
   },
   {
    "id": "wall-v-52-86-104",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -146.25,
     "y": 84.43747686898277
@@ -136664,7 +136664,7 @@
   },
   {
    "id": "wall-v-78--23-0",
-   "ref": "dnd5e:env:dark-fortress:45_wall_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_wall_01",
    "from": {
     "x": -16.25,
     "y": -387.54636819353635
@@ -136789,7 +136789,7 @@
     "x": -406.25,
     "y": -223.00154147449297
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0
   },
@@ -136864,7 +136864,7 @@
     "x": -406.25,
     "y": 15.155444566227677
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0
   },
@@ -137125,7 +137125,7 @@
   },
   {
    "id": "reference-keep/connection-24-door",
-   "ref": "dnd5e:env:dark-fortress:wall_door_double_01",
+   "ref": "dnd5e:env:fantasy-kingdom:castle_gateway_doorway_large_01",
    "from": {
     "x": -23.749999999999996,
     "y": 335.58484396647003
@@ -137134,7 +137134,7 @@
     "x": -8.749999999999995,
     "y": 335.58484396647003
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0
   },
@@ -137224,7 +137224,7 @@
     "x": 376.25,
     "y": 335.58484396647003
    },
-   "height": 8.660254037844387,
+   "height": 23.527023469477253,
    "thickness": 0.8660254037844387,
    "elevation": 0
   },

@@ -1425,8 +1425,8 @@ room:
             x: -140.72912811497127
             z: -56.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -1454,8 +1454,8 @@ room:
             x: -140.72912811497127
             z: -21.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -1477,8 +1477,8 @@ room:
             x: -140.72912811497127
             z: 29.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -1506,8 +1506,8 @@ room:
             x: -140.72912811497127
             z: 81.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -1529,8 +1529,8 @@ room:
             x: -140.72912811497127
             z: 90.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -1552,8 +1552,8 @@ room:
             x: -140.72912811497127
             z: 116.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -1575,7 +1575,7 @@ room:
             x: -90.49965469547384
             z: -56.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -1604,8 +1604,8 @@ room:
             x: -90.49965469547384
             z: -99.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -1627,8 +1627,8 @@ room:
             x: -50.662486121389655
             z: -99.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -1650,7 +1650,7 @@ room:
             x: -5.629165124598851
             z: -99.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -1679,7 +1679,7 @@ room:
             x: 39.40415587219196
             z: -99.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -1708,8 +1708,8 @@ room:
             x: 98.29388332953378
             z: -99.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -1731,7 +1731,7 @@ room:
             x: 158.9156615944445
             z: -99.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -1760,7 +1760,7 @@ room:
             x: -90.49965469547384
             z: -56.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -1789,7 +1789,7 @@ room:
             x: -50.662486121389655
             z: -56.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -1812,8 +1812,8 @@ room:
             x: -50.662486121389655
             z: -99.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -1835,7 +1835,7 @@ room:
             x: -50.662486121389655
             z: -56.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -1858,7 +1858,7 @@ room:
             x: -50.662486121389655
             z: -39.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -1881,7 +1881,7 @@ room:
             x: -50.662486121389655
             z: -21.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -1910,7 +1910,7 @@ room:
             x: -50.662486121389655
             z: 29.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -1939,7 +1939,7 @@ room:
             x: -50.662486121389655
             z: 56.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -1968,7 +1968,7 @@ room:
             x: -50.662486121389655
             z: 81.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -1991,7 +1991,7 @@ room:
             x: -50.662486121389655
             z: 116.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2020,7 +2020,7 @@ room:
             x: -80.10734985006057
             z: -21.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2049,7 +2049,7 @@ room:
             x: -50.662486121389655
             z: -21.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2072,7 +2072,7 @@ room:
             x: 39.40415587219196
             z: -21.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2101,7 +2101,7 @@ room:
             x: -80.10734985006057
             z: 29.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2130,7 +2130,7 @@ room:
             x: -80.10734985006057
             z: 90.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2159,7 +2159,7 @@ room:
             x: -80.10734985006057
             z: 116.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2182,7 +2182,7 @@ room:
             x: -80.10734985006057
             z: 29.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2211,7 +2211,7 @@ room:
             x: -50.662486121389655
             z: 29.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2234,7 +2234,7 @@ room:
             x: -80.10734985006057
             z: 81.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2263,7 +2263,7 @@ room:
             x: -50.662486121389655
             z: 81.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2292,7 +2292,7 @@ room:
             x: 39.40415587219196
             z: 81.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2321,7 +2321,7 @@ room:
             x: 98.29388332953378
             z: 81.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2350,7 +2350,7 @@ room:
             x: 158.9156615944445
             z: 81.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2379,7 +2379,7 @@ room:
             x: -80.10734985006057
             z: 90.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2408,8 +2408,8 @@ room:
             x: -80.10734985006057
             z: 116.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2431,8 +2431,8 @@ room:
             x: -50.662486121389655
             z: 116.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2454,8 +2454,8 @@ room:
             x: 39.40415587219196
             z: 116.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2472,7 +2472,7 @@ room:
             width: 5.196152422706632
             door:
               id: connection-24-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_gateway_doorway_large_01
       - id: wall-h-144-104-138
         label: wall-h-144-104-138
         line:
@@ -2483,8 +2483,8 @@ room:
             x: 98.29388332953378
             z: 116.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2506,8 +2506,8 @@ room:
             x: 158.9156615944445
             z: 116.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2535,7 +2535,7 @@ room:
             x: -5.629165124598851
             z: -99.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2558,8 +2558,8 @@ room:
             x: -5.629165124598851
             z: -134.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2581,8 +2581,8 @@ room:
             x: 39.40415587219196
             z: -134.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2604,8 +2604,8 @@ room:
             x: 158.9156615944445
             z: -134.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2627,8 +2627,8 @@ room:
             x: 39.40415587219196
             z: -99.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2650,7 +2650,7 @@ room:
             x: 39.40415587219196
             z: -47.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2673,7 +2673,7 @@ room:
             x: 39.40415587219196
             z: -39.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2696,7 +2696,7 @@ room:
             x: 39.40415587219196
             z: -21.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2725,7 +2725,7 @@ room:
             x: 39.40415587219196
             z: -12.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2748,7 +2748,7 @@ room:
             x: 39.40415587219196
             z: 12.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2777,7 +2777,7 @@ room:
             x: 39.40415587219196
             z: 56.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2806,7 +2806,7 @@ room:
             x: 39.40415587219196
             z: 81.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2829,7 +2829,7 @@ room:
             x: 39.40415587219196
             z: 116.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2852,7 +2852,7 @@ room:
             x: 39.40415587219196
             z: -39.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2881,7 +2881,7 @@ room:
             x: 39.40415587219196
             z: 56.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2910,7 +2910,7 @@ room:
             x: 119.07849302036031
             z: 56.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -2939,8 +2939,8 @@ room:
             x: 158.9156615944445
             z: 56.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2962,8 +2962,8 @@ room:
             x: 98.29388332953378
             z: -99.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2985,7 +2985,7 @@ room:
             x: 98.29388332953378
             z: -47.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -3014,7 +3014,7 @@ room:
             x: 98.29388332953378
             z: -12.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -3037,7 +3037,7 @@ room:
             x: 98.29388332953378
             z: 12.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -3060,7 +3060,7 @@ room:
             x: 98.29388332953378
             z: 56.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -3083,7 +3083,7 @@ room:
             x: 98.29388332953378
             z: 81.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -3106,7 +3106,7 @@ room:
             x: 98.29388332953378
             z: 116.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -3129,7 +3129,7 @@ room:
             x: 98.29388332953378
             z: -47.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -3158,7 +3158,7 @@ room:
             x: 119.07849302036031
             z: -47.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -3187,8 +3187,8 @@ room:
             x: 158.9156615944445
             z: -47.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -3210,7 +3210,7 @@ room:
             x: 98.29388332953378
             z: -12.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -3233,7 +3233,7 @@ room:
             x: 98.29388332953378
             z: 12.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
           height: 3
           thickness: 0.3
           elevation: 0
@@ -3256,8 +3256,8 @@ room:
             x: 158.9156615944445
             z: -99.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -3279,8 +3279,8 @@ room:
             x: 158.9156615944445
             z: -47.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -3302,8 +3302,8 @@ room:
             x: 158.9156615944445
             z: 81.75
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -3325,8 +3325,8 @@ room:
             x: 158.9156615944445
             z: 116.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
@@ -3348,8 +3348,8 @@ room:
             x: 119.07849302036031
             z: 56.25
         appearance:
-          assetRef: dnd5e:env:dark-fortress:45_wall_01
-          height: 3
+          assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
+          height: 8.15
           thickness: 0.3
           elevation: 0
         blocker:
