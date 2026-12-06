@@ -3,6 +3,7 @@ package dungeons_test
 import (
 	"bytes"
 	"context"
+	"math"
 	"os"
 	"path/filepath"
 	"testing"
@@ -57,6 +58,56 @@ func (s *ReferenceKeepSuite) TestShippedKeepCanBeCopiedWithoutChangingTheReferen
 	s.Require().NoError(err)
 	s.Equal(raw, again.YAML, "saving a personal copy does not rewrite the reference")
 	s.Equal(original.Name, again.Name)
+}
+
+// The shelf must deliver the refreshed shell, not just keep it in authoring YAML.
+func (s *ReferenceKeepSuite) TestShippedKeepProjectsCastleWallsAndForecourtGateway() {
+	registry := joinShelf(s.T(), dungeonstest.WorldStore(s.T()), true)
+	entry, err := registry.Get(context.Background(), dungeonstest.Caller, referenceKeepKey)
+	s.Require().NoError(err)
+	// Follow the exterior outline, including the northern rooms and eastern recess.
+	perimeter := map[string]bool{
+		"wall-v-0-0-29": true, "wall-v-0-29-52": true,
+		"wall-v-0-52-86": true, "wall-v-0-86-121": true,
+		"wall-v-0-121-127": true, "wall-v-0-127-144": true,
+		"wall-h-0-0-29": true, "wall-h-0-29-52": true,
+		"wall-h-0-104-138": true, "wall-v-52--23-0": true,
+		"wall-h-144-0-35": true, "wall-h-144-35-52": true,
+		"wall-h-144-52-104": true, "wall-h-144-104-138": true,
+		"wall-h-144-138-173": true, "wall-h--23-52-78": true,
+		"wall-h--23-78-104": true, "wall-h--23-138-173": true,
+		"wall-v-104--23-0": true, "wall-h-104-150-173": true,
+		"wall-v-138--23-0": true, "wall-h-35-150-173": true,
+		"wall-v-173--23-0": true, "wall-v-173-0-35": true,
+		"wall-v-173-104-121": true, "wall-v-173-121-144": true,
+		"wall-v-150-35-104": true,
+	}
+	// The authored pointy hex radius is 1; its width represents five feet.
+	feetPerUnit := 5 / math.Sqrt(3)
+	s.Require().Len(entry.Atlas.StructuralWalls, 76)
+	tall := 0
+	for _, wall := range entry.Atlas.StructuralWalls {
+		s.Equal("dnd5e:env:fantasy-kingdom:castle_wall_01", wall.Ref, wall.ID)
+		height := 3.0
+		if perimeter[wall.ID] {
+			height = 8.15
+			tall++
+		}
+		s.InDelta(height*feetPerUnit, wall.Height, 1e-9, wall.ID)
+	}
+	s.Equal(27, tall)
+	s.Require().Len(entry.Atlas.StructuralDoors, 33)
+	gateways := 0
+	for _, door := range entry.Atlas.StructuralDoors {
+		if door.ID == "reference-keep/connection-24-door" {
+			s.Equal("dnd5e:env:fantasy-kingdom:castle_gateway_doorway_large_01", door.Ref)
+			s.InDelta(8.15*feetPerUnit, door.Height, 1e-9)
+			gateways++
+		} else {
+			s.Equal("dnd5e:env:dark-fortress:wall_door_double_01", door.Ref, door.ID)
+		}
+	}
+	s.Equal(1, gateways)
 }
 
 // keepCastDeclarations is the count the keep holds: the 8 creatures it shipped
