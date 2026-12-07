@@ -37,6 +37,13 @@ room:
         cells:
           - r: 0
             q: [[0, 4]]
+    propBindings:
+      books:
+        options:
+          - id: read
+            do: You read the books.
+            success:
+              - say: The pages are faded.
     propDeclarations:
       books:
         blocksMovement: false
