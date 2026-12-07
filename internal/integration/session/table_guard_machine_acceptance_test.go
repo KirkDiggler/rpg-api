@@ -79,6 +79,17 @@ func TestAcceptance_AGuardsMachineSaysHowHePlaysAndAStatusChangesIt(t *testing.T
 	require.Contains(t, err.Error(), "`play` is retired",
 		"the compiler says which word is retired")
 
+	// A bad row in a `from: table` list is refused by the table's own reason:
+	// an answer the table does not know. The file's own `keep` is the answer
+	// being changed, so the refusal is not the retirement above.
+	unknown := strings.Replace(string(raw), "keep: { best: 1 }", "keep: { everything: 1 }", 1)
+	require.NotEqual(t, string(raw), unknown, "the site has the row being changed")
+	_, err = sessionworld.Compile([]byte(unknown))
+	require.Error(t, err, "an answer the table does not know is refused")
+	require.NotContains(t, err.Error(), "is retired", "the reason is the table's, not the retirement")
+	require.Contains(t, err.Error(), "write `keep`, `turn` and `watch` and nothing else", "the table says which answers it knows")
+	require.Contains(t, err.Error(), `unknown field "everything"`, "and which word it refused")
+
 	dungeon, err := sessionworld.Compile(raw)
 	require.NoError(t, err, "positive first: the site as written compiles")
 	dice := &guardRoll{}

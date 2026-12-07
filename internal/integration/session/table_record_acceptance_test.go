@@ -99,18 +99,20 @@ func TestAcceptance_TheRecordCarriesEachTableStepsAudienceAndTypedStep(t *testin
 	// roll before her, each into a cupped entry of his own): positive first,
 	// the guards' cupped entries exist, then hers is the one that names her seat.
 	var cupped []*storypb.RecordEvent
-	guardCupped := 0
+	guardCupped := map[string]int{}
 	for _, evt := range byKind[storypb.TableStepKind_TABLE_STEP_KIND_CUPPED] {
 		switch evt.GetTableStep().GetSeatMemberId() {
 		case "alice":
 			cupped = append(cupped, evt)
-		default:
-			guardCupped++
+		case tableGambler1, tableGambler2:
+			guardCupped[evt.GetTableStep().GetSeatMemberId()]++
 			require.Contains(t, evt.GetAudience(), "alice", "a guard's cupped roll is told to her")
 			require.Empty(t, evt.GetTableStep().GetFaces(), "a cupped entry holds no faces")
 		}
 	}
-	require.Positive(t, guardCupped, "the guards' rolls are cupped entries too")
+	// Each guard's five dice are rolled and kept one at a time on this site's
+	// fixed dice: five rolls, five cupped entries, each.
+	require.Equal(t, map[string]int{tableGambler1: 5, tableGambler2: 5}, guardCupped, "each guard's rolls are cupped entries")
 	require.Len(t, cupped, 1, "alice's roll is one cupped entry")
 	others := make([]string, 0, len(seats))
 	for _, member := range seats {
@@ -131,7 +133,7 @@ func TestAcceptance_TheRecordCarriesEachTableStepsAudienceAndTypedStep(t *testin
 	// A guard's roll lifts from the cup as a public shown step too, so the
 	// shown entries are the guards' (positive first) and her one.
 	var shown []*storypb.RecordEvent
-	guardShown := 0
+	guardShown := map[string]int{}
 	for _, evt := range byKind[storypb.TableStepKind_TABLE_STEP_KIND_SHOWN] {
 		require.ElementsMatch(t, append(append([]string{}, seats...), "dan"), evt.GetAudience(),
 			"a public step names the seats and an unseated member who sees one")
@@ -139,10 +141,11 @@ func TestAcceptance_TheRecordCarriesEachTableStepsAudienceAndTypedStep(t *testin
 		if evt.GetTableStep().GetSeatMemberId() == "alice" {
 			shown = append(shown, evt)
 		} else {
-			guardShown++
+			require.Contains(t, []string{tableGambler1, tableGambler2}, evt.GetTableStep().GetSeatMemberId())
+			guardShown[evt.GetTableStep().GetSeatMemberId()]++
 		}
 	}
-	require.Positive(t, guardShown, "the guards' rolls are shown publicly too")
+	require.Equal(t, map[string]int{tableGambler1: 5, tableGambler2: 5}, guardShown, "each guard's rolls are shown publicly too")
 	require.Len(t, shown, 1, "alice's roll is one shown entry")
 
 	// The compare is told to no one, and the record, the author's view, types
