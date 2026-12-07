@@ -77,6 +77,23 @@ func (s *MachineWordsSuite) TestEveryWordAndEveryFieldCrosses() {
 		"the engine release from the binary's build info, which a test binary carries too")
 }
 
+// TestASendersMomentCrossesWithItsSenderAndItsStandingStep: a moment a sender
+// lands is served with its sender and whether his step stands, and the world's
+// own beats with neither (positive first: a world beat is the empty and false).
+func (s *MachineWordsSuite) TestASendersMomentCrossesWithItsSenderAndItsStandingStep() {
+	table := encounter.MachineWordsTable{Beats: []encounter.BeatWord{
+		{Word: "time", Timed: true},
+		{Word: "dealt", Sender: "table", StepStands: true, Picks: true, Names: true},
+	}}
+	resp := authoringhandler.MachineWordsToProto(table, "v0.0.0")
+	s.Require().Len(resp.GetBeats(), 2)
+	world, sender := resp.GetBeats()[0], resp.GetBeats()[1]
+	s.Empty(world.GetSender(), "the world's moment names no sender")
+	s.False(world.GetStepStands(), "and its step does not stand")
+	s.Equal("table", sender.GetSender())
+	s.True(sender.GetStepStands())
+}
+
 // TestEveryConnectionFieldCrosses: a read-back connection with every field
 // set (by reflection, so a new field is set too) arrives with every field.
 func (s *MachineWordsSuite) TestEveryConnectionFieldCrosses() {

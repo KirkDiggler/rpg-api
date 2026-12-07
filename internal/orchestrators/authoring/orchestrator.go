@@ -24,6 +24,7 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/weapons"
 
 	"github.com/KirkDiggler/rpg-api/internal/dungeons"
+	"github.com/KirkDiggler/rpg-api/internal/sessionworld"
 )
 
 // Config holds the dependencies for an Orchestrator.
@@ -375,7 +376,7 @@ type GetMachineWordsInput struct{}
 // handed through as the toolkit's own type, and the engine release the
 // binary was built with.
 type GetMachineWordsOutput struct {
-	// Words is encounter.MachineWords(): every word a machine's step may
+	// Words is the engine's machine words with the session's senders' moments: every word a machine's step may
 	// use, as a reader sees it.
 	Words encounter.MachineWordsTable
 
@@ -394,7 +395,12 @@ func (o *Orchestrator) GetMachineWords(_ context.Context, in *GetMachineWordsInp
 		return nil, errors.New("authoring orchestrator: GetMachineWordsInput is required")
 	}
 
-	return &GetMachineWordsOutput{Words: encounter.MachineWords(), EncounterVersion: moduleVersion(encounterModule)}, nil
+	words, err := sessionworld.MachineWords()
+	if err != nil {
+		return nil, fmt.Errorf("authoring orchestrator: machine words: %w", err)
+	}
+
+	return &GetMachineWordsOutput{Words: words, EncounterVersion: moduleVersion(encounterModule)}, nil
 }
 
 // rulebookModule is the engine module whose status words GetStatusWords
