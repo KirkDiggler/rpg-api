@@ -6,7 +6,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter"
 	tkdungeonspec "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter/dungeonspec"
+	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 
 	"github.com/KirkDiggler/rpg-api/internal/sessionworld"
 )
@@ -46,18 +48,43 @@ func TestASiteWithATableListIsReadBackInTheTablesWords(t *testing.T) {
 	require.NotEmpty(t, rb.Text())
 }
 
-// The world's beats are served with no sender and none that stands. (The
-// table's own moments are served beside them once the session offers its
-// senders with no site: SendersFor of no tables builds none, so a studio that
-// wants them needs the session's helper; see the PR.)
-func TestMachineWordsServeTheWorldsBeatsWithNoSender(t *testing.T) {
+// The machine words serve the table's moments beside the world's: the six
+// moments with their sender and a standing step, the world's with neither.
+func TestMachineWordsServeTheTablesMomentsWithTheirSender(t *testing.T) {
 	words, err := sessionworld.MachineWords()
 	require.NoError(t, err)
-	require.NotEmpty(t, words.Beats, "positive first: the beats are served")
+
+	var world int
+	table := map[string]bool{}
 	for _, b := range words.Beats {
-		if b.Sender != "" {
-			continue
+		switch b.Sender {
+		case "":
+			world++
+			require.False(t, b.StepStands, "the world's moment %q never stands", b.Word)
+		case "table":
+			table[b.Word] = true
+			require.True(t, b.StepStands, "the table's moment %q lets his step stand", b.Word)
 		}
-		require.False(t, b.StepStands, "the world's moment %q never stands", b.Word)
 	}
+	require.Positive(t, world, "positive first: the world's beats are served with no sender")
+	for _, word := range []string{"dealing", "dealt", "rolled", "table-turn", "caught", "sat"} {
+		require.True(t, table[word], "the table's moment %q is served", word)
+	}
+	require.Len(t, table, 6)
+}
+
+// The vocabulary senders only name moments: a load, a read-back or a row check
+// that was handed them would judge nothing and refuse by reason. The call sites
+// take the real factory (the tests above load, read back and Put a `from: table`
+// site), and a load given the vocabulary senders instead refuses the same file.
+func TestTheVocabularySendersAreNotWhatASiteIsLoadedWith(t *testing.T) {
+	raw := readTableListSite(t)
+	_, err := sessionworld.Load(raw)
+	require.NoError(t, err, "positive first: the site loads with the real factory")
+
+	_, err = tkdungeonspec.LoadWith(&tkdungeonspec.LoadInput{Raw: raw, SendersFor: func([]tkdungeonspec.CompiledGameTable) ([]encounter.Sender, error) {
+		return sdk.VocabularySenders()
+	}})
+	require.Error(t, err, "a load given the vocabulary senders cannot judge the table's rows")
+	require.Contains(t, err.Error(), "does not judge rows")
 }

@@ -23,6 +23,7 @@ import (
 	dungeonsmock "github.com/KirkDiggler/rpg-api/internal/dungeons/mock"
 	authoringhandler "github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/authoring/v1alpha1"
 	authoringorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/authoring"
+	"github.com/KirkDiggler/rpg-api/internal/sessionworld"
 )
 
 // wireNames are the four Go fields that cross under another name, because a
@@ -67,7 +68,8 @@ func (s *MachineWordsSuite) TestEveryWordAndEveryFieldCrosses() {
 	resp, err := s.handler.GetMachineWords(worldCtx("alice"), &authoringpb.GetMachineWordsRequest{})
 	s.Require().NoError(err)
 
-	table := encounter.MachineWords()
+	table, err := sessionworld.MachineWords()
+	s.Require().NoError(err)
 	s.Require().NotEmpty(table.Beats)
 	s.Require().NotEmpty(table.Conditions)
 	s.Require().NotEmpty(table.Acts)
@@ -75,6 +77,27 @@ func (s *MachineWordsSuite) TestEveryWordAndEveryFieldCrosses() {
 	s.requireSame("MachineWordsTable", reflect.ValueOf(table), resp.ProtoReflect())
 	s.Regexp(`^v\d+\.\d+\.\d+`, resp.GetEncounterVersion(),
 		"the engine release from the binary's build info, which a test binary carries too")
+}
+
+// TestTheTablesMomentsAreServedWithTheirSender: the handler serves the table's
+// six moments with `sender` "table" and a standing step, and the world's with
+// neither, over the real orchestrator.
+func (s *MachineWordsSuite) TestTheTablesMomentsAreServedWithTheirSender() {
+	resp, err := s.handler.GetMachineWords(worldCtx("alice"), &authoringpb.GetMachineWordsRequest{})
+	s.Require().NoError(err)
+
+	served := map[string]*authoringpb.MachineBeatWord{}
+	for _, b := range resp.GetBeats() {
+		served[b.GetWord()] = b
+	}
+	s.Require().Contains(served, "time", "positive first: the world's beats are served")
+	s.Empty(served["time"].GetSender())
+	s.False(served["time"].GetStepStands())
+	for _, word := range []string{"dealing", "dealt", "rolled", "table-turn", "caught", "sat"} {
+		s.Require().Contains(served, word, "the table's moment")
+		s.Equal("table", served[word].GetSender(), word)
+		s.True(served[word].GetStepStands(), word)
+	}
 }
 
 // TestASendersMomentCrossesWithItsSenderAndItsStandingStep: a moment a sender

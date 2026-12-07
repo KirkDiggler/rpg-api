@@ -29,10 +29,12 @@ func ReadBack(raw []byte) (*readback.ReadBack, error) {
 }
 
 // MachineWords is the machine's words with the session's senders' moments
-// beside the world's, each stamped with its sender. A sender's moments do not
-// depend on the games it is built from, so the factory is asked for none.
+// beside the world's, each stamped with its sender. It is served with no site
+// in hand, so it takes the session's VOCABULARY senders (names and moments with
+// their flags, nothing that judges a row): never the real factory, and never
+// into a load, a read-back or a row check, which take [sdk.SendersFor].
 func MachineWords() (encounter.MachineWordsTable, error) {
-	list, err := sdk.SendersFor(nil)
+	list, err := sdk.VocabularySenders()
 	if err != nil {
 		return encounter.MachineWordsTable{}, fmt.Errorf("sessionworld: senders: %w", err)
 	}
