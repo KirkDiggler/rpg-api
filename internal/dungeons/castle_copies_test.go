@@ -44,6 +44,24 @@ func TestCastleCopiesAgree(t *testing.T) {
 	require.NoError(t, err, "the toolkit's castle compiles")
 	got, err := dungeonspec.Load(shipped)
 	require.NoError(t, err, "content/the-mad-king.yaml compiles")
+	// Both copies can agree and still accidentally soften the guard's hint.
+	t.Run("gate-1 shouts the friends-inside hint", func(t *testing.T) {
+		for _, monster := range got.Monsters {
+			if monster.ID != "gate-1" {
+				continue
+			}
+			for _, option := range monster.Options {
+				if option.ID == "friends-inside" {
+					require.NotEmpty(t, option.Success)
+					for _, reply := range option.Success {
+						require.Equal(t, "shout", reply.Loudness)
+					}
+					return
+				}
+			}
+		}
+		t.Fatal("the shipped gate-1 must offer friends-inside")
+	})
 	require.Equal(t, want, got, "content/the-mad-king.yaml compiles to the toolkit's castle")
 	wantHash, err := want.ContentHash()
 	require.NoError(t, err)
