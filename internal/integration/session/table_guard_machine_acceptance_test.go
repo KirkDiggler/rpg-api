@@ -70,13 +70,14 @@ func TestAcceptance_AGuardsMachineSaysHowHePlaysAndAStatusChangesIt(t *testing.T
 	raw, err := os.ReadFile(guardMachineSite)
 	require.NoError(t, err)
 
-	// The refusal: a guard naming a way his game lacks cannot be written.
-	bad := strings.Replace(string(raw), "play: reckless", "play: sneaky", 1)
+	// The refusal: a guard naming a way of playing by a word cannot be written;
+	// a style is rows the creature's machine picks, and the compiler says so.
+	bad := strings.Replace(string(raw), "keep: { best: 1 }", "play: sneaky", 1)
 	require.NotEqual(t, string(raw), bad, "the site has the row being changed")
 	_, err = sessionworld.Compile([]byte(bad))
-	require.Error(t, err, "a way the game lacks is refused")
-	require.Contains(t, err.Error(), `"sneaky" is not a way of playing: they are best-two, careful, reckless`,
-		"the compiler says which word and which ways exist")
+	require.Error(t, err, "a way named by a word is refused")
+	require.Contains(t, err.Error(), "`play` is retired",
+		"the compiler says which word is retired")
 
 	dungeon, err := sessionworld.Compile(raw)
 	require.NoError(t, err, "positive first: the site as written compiles")

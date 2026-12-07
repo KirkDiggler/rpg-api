@@ -225,13 +225,31 @@ func TestAcceptance_AHandAtTheTableIsPlayedThrough(t *testing.T) {
 		storypb.TableStepKind_TABLE_STEP_KIND_SAT,
 		storypb.TableStepKind_TABLE_STEP_KIND_DEALT,
 		storypb.TableStepKind_TABLE_STEP_KIND_TURN,
-		storypb.TableStepKind_TABLE_STEP_KIND_ROLLED,
-		storypb.TableStepKind_TABLE_STEP_KIND_KEPT,
+		// A guard plays first: his roll goes under the cup and is told to
+		// alice as a cupped step (his faces are his alone), then lifts as a
+		// public shown step, and he keeps. Her own rolled step comes when she
+		// rolls, after both guards.
+		storypb.TableStepKind_TABLE_STEP_KIND_CUPPED,
 		storypb.TableStepKind_TABLE_STEP_KIND_SHOWN,
+		storypb.TableStepKind_TABLE_STEP_KIND_KEPT,
+		storypb.TableStepKind_TABLE_STEP_KIND_ROLLED,
 		storypb.TableStepKind_TABLE_STEP_KIND_PAID,
 		storypb.TableStepKind_TABLE_STEP_KIND_SETTLED,
 		storypb.TableStepKind_TABLE_STEP_KIND_BUTTON,
 	}, firstSeen, "the kinds of step, in order of first appearance")
+	// A guard's roll reaches alice cupped, never as a rolled step with his
+	// faces: positive first (both guards cupped), then no rolled step is his.
+	cuppedBy := map[string]bool{}
+	for _, step := range steps {
+		switch step.GetKind() {
+		case storypb.TableStepKind_TABLE_STEP_KIND_CUPPED:
+			cuppedBy[step.GetSeatMemberId()] = true
+			require.Empty(t, step.GetFaces(), "a cupped step hides the faces")
+		case storypb.TableStepKind_TABLE_STEP_KIND_ROLLED:
+			require.Equal(t, "alice", step.GetSeatMemberId(), "alice is told only her own roll's faces")
+		}
+	}
+	require.True(t, cuppedBy[tableGambler1] && cuppedBy[tableGambler2], "each guard's roll was told to alice as cupped")
 	require.Len(t, paid, 3, "each of the three tied seats is paid")
 	for _, step := range paid {
 		require.Equal(t, int32(tableStakeCopp), step.GetAmountCopper())
