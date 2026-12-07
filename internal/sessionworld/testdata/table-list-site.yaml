@@ -1,0 +1,90 @@
+# TABLE LIST SITE (one-door S6d): the walk site's room with ONE guard whose
+# routine rolls a list that states the table as its sender (`from: table`):
+# the dialect a server must load, read back and serve with the session's senders.
+version: 5
+key: table-list-site
+play: {void: transparent, lighting: bright, standing: centre-covered}
+
+# The guard template is copied from content/reference-keep.yaml (name changed to the gamblers').
+templates:
+  guard:
+    base: dnd5e:monsters:human
+    name: Off-duty gambler
+    hitDice: 2d8
+    armor: dnd5e:armor:chain-shirt
+    abilities: {str: 13, con: 12, wis: 11}
+    skills: [perception]
+    actions: ['dnd5e:weapons:spear']
+
+factions:
+  - id: off-duty
+
+dispositions:
+  - {between: [off-duty, party], stance: neutral}
+
+games:
+  ladys-favor:
+    name: Lady's Favor
+    dice: 5
+    sides: 6
+    keepAtLeast: 1
+    rollBeatSeconds: 3
+    faceScores: [1, 2, 0, 4, 5, 6]
+    wins: low
+    slots: [Wish, Wager, Leap, Favor, Fortune]
+
+behaviorDefinitions:
+  gambler:
+    recipe:
+      ref: site:behaviors:gambler
+      initial: calm
+      states:
+        calm:
+          transitions:
+            - on: rolled
+              do:
+                - pick: hand
+    table:
+      hand:
+        from: table
+        rows:
+          - { keep: { faces: [3] } }
+          - { keep: { faces: [1] }, weight: 2 }
+
+gameTables:
+  - id: mess-hall-table
+    name: The mess hall table
+    game: ladys-favor
+    pay: pot
+    stake: "2 sp"
+    seats:
+      - {npc: off-duty-gambler-1, purse: "3 gp"}
+      - {npc: off-duty-gambler-2, purse: "3 gp"}
+
+room:
+  version: 3
+  id: table-list-site
+  name: Table list site
+  coordinateFrame: {horizontalPlane: world-xz, verticalAxis: world-y-up, distanceUnit: world-scene-unit, hexRadius: 1, footprintFrame: owner-local-xz}
+  scene: {version: 1, id: table-list-site-scene, name: Table list site, items: [], groups: []}
+  room:
+    implicitRegionId: mess
+    regions:
+      - id: mess
+        name: Mess hall
+        lighting: {intensity: 1}
+        cells:
+          - {r: -2, q: [[-3, 3]]}
+          - {r: -1, q: [[-3, 3]]}
+          - {r: 0, q: [[-3, 3]]}
+          - {r: 1, q: [[-3, 3]]}
+          - {r: 2, q: [[-3, 3]]}
+    propDeclarations: {}
+    arrangementDeclarations: {}
+    partyStart: {q: 0, r: 0}
+    monsterDeclarations:
+      - {id: off-duty-gambler-1, ref: 'dnd5e:monsters:guard', startingCell: {location: {q: -1, r: 0}}}
+      - {id: off-duty-gambler-2, ref: 'dnd5e:monsters:guard', startingCell: {location: {q: 1, r: 0}}}
+    monsterBindings:
+      off-duty-gambler-1: {faction: off-duty, behaviors: [{id: gambler, use: gambler}]}
+      off-duty-gambler-2: {faction: off-duty}

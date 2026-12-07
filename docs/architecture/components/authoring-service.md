@@ -216,7 +216,7 @@ record's hash equals what the studio was handed.
 
 `GetMachineWords` hands the studio every word a behaviour machine's step may
 use, as the engine this binary was built with publishes it
-(`encounter.MachineWords()`): beats, conditions, acts and comparisons, each
+(`encounter.MachineWordsWith` over the session's senders, `internal/sessionworld/senders.go`): beats, conditions, acts and comparisons, each
 with where it is written, what it takes and its labels. It takes no file, so
 the studio's dropdowns exist before any file compiles. The handler copies the
 table field for field (`get_machine_words.go`); four fields cross under the

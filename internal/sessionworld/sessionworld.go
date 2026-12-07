@@ -75,7 +75,7 @@ type Dungeon struct {
 // apart (the authoring RPC answers the first as a body and the second as a
 // status) use errors.Is / errors.As.
 func Compile(raw []byte) (*Dungeon, error) {
-	spec, err := tkdungeonspec.Load(raw)
+	spec, err := Load(raw)
 	if err != nil {
 		return nil, fmt.Errorf("load spec: %w", err)
 	}

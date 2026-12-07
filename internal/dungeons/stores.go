@@ -12,6 +12,7 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter/dungeonspec/readback"
 
 	"github.com/KirkDiggler/rpg-api/internal/repositories/worlddungeons"
+	"github.com/KirkDiggler/rpg-api/internal/sessionworld"
 )
 
 // RegistryConfig is what [NewRegistry] joins.
@@ -41,7 +42,7 @@ type storeRegistry struct {
 	putMu    sync.Mutex
 	putLocks map[putLockKey]*sync.Mutex
 
-	// readBack says a compiled file back: readback.Of, held as a field only
+	// readBack says a compiled file back: sessionworld.ReadBack, held as a field only
 	// so a test can stand in a failing or panicking one (export_test.go).
 	readBack func(raw []byte) (*readback.ReadBack, error)
 
@@ -75,7 +76,7 @@ func NewRegistry(cfg *RegistryConfig) (Registry, error) {
 		authoring: cfg.Authoring,
 		projector: cfg.Projector,
 		putLocks:  make(map[putLockKey]*sync.Mutex),
-		readBack:  readback.Of,
+		readBack:  sessionworld.ReadBack,
 		fold:      (*readback.ReadBack).FoldedEach,
 	}, nil
 }

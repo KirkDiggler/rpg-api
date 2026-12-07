@@ -12,7 +12,7 @@ import (
 )
 
 // GetMachineWords reports every word a behavior machine's step may use, as
-// the engine this server runs publishes them (encounter.MachineWords(),
+// the engine this server runs publishes them (encounter.MachineWordsWith(senders),
 // rpg-project#997, #1001), and the engine release the server was built with.
 //
 // # Verbatim, field for field
@@ -62,6 +62,8 @@ func machineWordsToProto(w encounter.MachineWordsTable, version string) *authori
 			NamesSomeone: b.Names,
 			About:        b.About,
 			Picks:        b.Picks,
+			Sender:       string(b.Sender),
+			StepStands:   b.StepStands,
 			Label:        b.Label,
 			LabelWith:    b.LabelWith,
 			Short:        b.Short,
