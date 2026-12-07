@@ -77,6 +77,10 @@ test-unit: ## Run short tests with race/coverage and no repository-side artifact
 	trap 'rm -f "$$coverage"' EXIT; \
 	go test -v -short -race -coverprofile="$$coverage" ./...
 
+.PHONY: test-smoke
+test-smoke: ## Run the session API smoke suite (no Docker)
+	@go test -v -race -count=1 -run '^TestSmoke_' ./internal/integration/session
+
 .PHONY: test-ci
 test-ci: ## Run tests exactly as CI does without repository-side artifacts
 	@echo "==> Running tests with CI configuration..."
