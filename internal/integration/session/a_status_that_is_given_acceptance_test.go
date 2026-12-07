@@ -113,7 +113,7 @@ func (s *statusScene) recordGiven() []recordedGiven {
 }
 
 func partyIDs(ps []*storypb.Party) []string {
-	var ids []string
+	ids := make([]string, 0, len(ps))
 	for _, p := range ps {
 		ids = append(ids, p.GetId())
 	}
