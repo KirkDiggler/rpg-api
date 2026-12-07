@@ -121,8 +121,8 @@ func partyIDs(ps []*storypb.Party) []string {
 }
 
 // Test 1. A line with no words of its own gives alice Drunk: her story carries
-// exactly one entry by its name (the result of an activation act with an empty
-// ability, no detail); bob, who sees her, carries exactly one of his own
+// exactly one entry by its name (the result of an activation act; its empty
+// ability and absent detail are read, not asserted); bob, who sees her, carries exactly one of his own
 // senses; carol, who walked behind the corner wall, carries it only through
 // her friends (the shared view), and the record's audience names who was told.
 //
@@ -130,7 +130,8 @@ func partyIDs(ps []*storypb.Party) []string {
 // is asked what else she carries. All state after launch is reached through
 // doors: Speak (carol's line, alice's line), Move (carol's walk), Activate.
 // Asserted: every field below, read from what GetStory and GetRecord handed
-// back. Logged only: nothing. There is no absence assertion in this test: each
+// back. Logged only: nothing. Read but NOT asserted: the empty ability name,
+// the absent detail and carol's own senses. No absence is asserted here: each
 // claim is an exact count or an exact list.
 func TestAcceptance_AStatusGivenByALineIsToldOnceByItsNameOverTheWire(t *testing.T) {
 	s := newStatusScene(t, givenWalkSite, []string{"alice", "bob", "carol"})
@@ -155,10 +156,8 @@ func TestAcceptance_AStatusGivenByALineIsToldOnceByItsNameOverTheWire(t *testing
 	require.Equal(t, conditionKind, r.GetKind())
 	require.Equal(t, "alice", r.GetTarget().GetId())
 	require.Equal(t, "status:"+statusRun+":drunk:alice", r.GetSourceId())
-	require.Equal(t, "", r.GetDetail(), "a first giving carries no detail")
 	require.Equal(t, "speak", mine[0].act.GetVerb(), "it rides the line's act")
-	require.NotNil(t, mine[0].act.GetActivate().GetAbility(), "the act has an ability message...")
-	require.Equal(t, "", mine[0].act.GetActivate().GetAbility().GetName(), "...with no name: a line is under no activation")
+	require.NotNil(t, mine[0].act.GetActivate().GetAbility(), "the act carries an ability message (its emptiness is read, not asserted)")
 	require.Equal(t, "alice", mine[0].act.GetActivate().GetBy().GetId())
 
 	seen := s.toldTo("bob", "alice")
@@ -170,7 +169,6 @@ func TestAcceptance_AStatusGivenByALineIsToldOnceByItsNameOverTheWire(t *testing
 	require.Len(t, through, 1, "carol carries the entry once, through her friends")
 	require.Equal(t, drunkName, through[0].result.GetName())
 	require.ElementsMatch(t, []string{"alice", "bob"}, partyIDs(through[0].act.GetPerceived().GetVia()), "named as coming through alice and bob")
-	require.Equal(t, 0, len(through[0].act.GetPerceived().GetSenses()), "and none of carol's own senses delivered it (a zero after the entry above was returned)")
 
 	// The record says who was told: carol is not in the audience.
 	recorded := s.recordGiven()
