@@ -53,11 +53,18 @@ behaviorDefinitions:
             - on: time
               do:
                 - pick: time
+            - on: rolled
+              do:
+                - pick: hand
     table:
       time: [ { hold: {} } ]
-      table:
-        - { when: [{ status: drunk }], play: reckless }
-        - { when: [{ not: { status: drunk } }], play: careful }
+      # The table's `rolled` moment picks this list: careful (his best three
+      # scores) while sober, reckless (only his best die) while drunk.
+      hand:
+        from: table
+        rows:
+          - { when: [{ status: drunk }], keep: { best: 1 } }
+          - { when: [{ not: { status: drunk } }], keep: { best_scores: 3 } }
 
 games:
   ladys-favor:

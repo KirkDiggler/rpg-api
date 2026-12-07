@@ -600,7 +600,7 @@ func activationReadBack(raw []byte) (rb *readback.ReadBack) {
 			rb = nil
 		}
 	}()
-	rb, err := readback.Of(raw)
+	rb, err := sessionworld.ReadBack(raw)
 	if err != nil {
 		slog.Warn("dungeons: read-back failed while placing a refused activation", "error", err)
 		return nil
