@@ -24,6 +24,12 @@ those costs and responsibilities.
 Leave opt-in measurement/fixture variables (`RPG_MEASURE`, `UE_SPIKE_ADDR`,
 `UE_SPIKE_INFO`) unset for ordinary testing.
 
+## Session API smoke: no Docker required
+
+`make test-smoke` runs the shipped-castle gate bump through the session handler and
+Alice's live act stream, using in-process miniredis. Short mode skips this journey;
+CI and `make test-integration` already run it as part of the non-short session package.
+
 ## Integration packages: Docker required
 
 ```bash
