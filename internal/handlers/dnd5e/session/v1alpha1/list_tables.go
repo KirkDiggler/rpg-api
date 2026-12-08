@@ -28,9 +28,11 @@ func (h *Handler) ListTables(ctx context.Context, req *sessionpb.ListTablesReque
 		return nil, sdkerr.StatusErrorFor(err, req.GetMember())
 	}
 
+	// One reading of the server's clock stamps every table of this answer.
+	asOf := h.clock()
 	tables := make([]*storypb.GameTable, 0, len(out.Tables))
 	for _, table := range out.Tables {
-		tables = append(tables, tableconv.GameTableToProto(table))
+		tables = append(tables, tableconv.StampPerViewer(tableconv.GameTableToProto(table), asOf))
 	}
 
 	return &sessionpb.ListTablesResponse{Tables: tables}, nil

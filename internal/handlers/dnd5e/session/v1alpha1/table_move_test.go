@@ -220,12 +220,12 @@ func TestTableMove_AnswersTheTableAndTheTwoReports(t *testing.T) {
 		Saved: sdk.SaveReport{Written: []string{"encounter"}},
 	}, nil)
 
-	h := &Handler{manager: mgr, characters: anyMemberOwnedBy(ctrl, "alice")}
+	h := &Handler{manager: mgr, characters: anyMemberOwnedBy(ctrl, "alice"), now: func() time.Time { return tableClock }}
 	ctx := auth.WithPlayerID(context.Background(), "alice")
 	resp, err := h.TableMove(ctx, sitRequest())
 	require.NoError(t, err)
 	require.Equal(t, tableID, resp.GetTable().GetId())
-	require.True(t, proto.Equal(tableconv.GameTableToProto(view), resp.GetTable()), "the table is the one converter's spelling")
+	require.True(t, proto.Equal(tableconv.StampPerViewer(tableconv.GameTableToProto(view), tableClock), resp.GetTable()), "the table is the one converter's spelling, stamped with the server's now")
 	require.Equal(t, []string{"encounter"}, resp.GetSaved().GetWritten())
 	require.False(t, resp.GetDelivery().GetFailed())
 }
