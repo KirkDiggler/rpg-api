@@ -1,9 +1,8 @@
 package tableconv
 
 import (
-	"time"
-
 	"testing"
+	"time"
 
 	"google.golang.org/protobuf/proto"
 
