@@ -1,6 +1,9 @@
 package tableconv
 
 import (
+	"time"
+
+	"google.golang.org/protobuf/proto"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -289,4 +292,24 @@ func TestGameTableToProto_TheCheatCarriesItsLimit(t *testing.T) {
 	got := GameTableToProto(view)
 	require.Equal(t, int32(2), got.GetCheats()[0].GetUsesPerHand())
 	require.Zero(t, got.GetCheats()[1].GetUsesPerHand(), "no limit is zero on the wire")
+}
+
+// TestGameTableToProto_NeverSetsAsOfOrOffers: the converter builds the shared
+// spelling, a step's included, so it takes no time and sets neither field
+// (rpg-project#1620 S12a). It is StampPerViewer that sets as_of.
+func TestGameTableToProto_NeverSetsAsOfOrOffers(t *testing.T) {
+	got := GameTableToProto(midTurn())
+	require.Nil(t, got.GetAsOf())
+	require.Nil(t, got.GetOffers())
+}
+
+func TestStampPerViewer_SetsAsOfAndNothingElse(t *testing.T) {
+	now := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
+	got := StampPerViewer(GameTableToProto(midTurn()), now)
+	require.NotNil(t, got.GetAsOf())
+	require.True(t, now.Equal(got.GetAsOf().AsTime()))
+	require.Nil(t, got.GetOffers(), "offers stay absent, never an empty message")
+
+	got.AsOf = nil
+	require.True(t, proto.Equal(GameTableToProto(midTurn()), got), "the stamp changes as_of and nothing else")
 }
