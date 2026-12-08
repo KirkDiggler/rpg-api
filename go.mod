@@ -3,7 +3,7 @@ module github.com/KirkDiggler/rpg-api
 go 1.27.0
 
 require (
-	github.com/KirkDiggler/rpg-api-protos/gen/go v0.0.0-20261207142629-dbe4eb02eb04
+	github.com/KirkDiggler/rpg-api-protos/gen/go v0.0.0-20261208181338-6fd0629e78d1
 	github.com/KirkDiggler/rpg-toolkit/core v0.12.2
 	github.com/KirkDiggler/rpg-toolkit/dice v0.3.3
 	github.com/KirkDiggler/rpg-toolkit/events v0.6.4
