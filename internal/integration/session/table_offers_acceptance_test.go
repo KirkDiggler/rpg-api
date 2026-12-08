@@ -45,7 +45,7 @@ func holdsTableOffers(m protoreflect.Message) bool {
 
 // offersOf is a table's offered moves by name.
 func offersOf(table *storypb.GameTable) []string {
-	names := []string{}
+	names := make([]string, 0, len(table.GetOffers().GetMoves()))
 	for _, move := range table.GetOffers().GetMoves() {
 		names = append(names, move.GetMove())
 	}
