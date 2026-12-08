@@ -3,8 +3,9 @@ package tableconv
 import (
 	"time"
 
-	"google.golang.org/protobuf/proto"
 	"testing"
+
+	"google.golang.org/protobuf/proto"
 
 	"github.com/stretchr/testify/require"
 
