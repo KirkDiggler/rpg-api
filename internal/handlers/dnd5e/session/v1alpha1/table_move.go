@@ -38,7 +38,8 @@ func (h *Handler) TableMove(ctx context.Context, req *sessionpb.TableMoveRequest
 	// reading its own wall clock. That is a shortcut which must be done
 	// properly before release (a clock every instance agrees on, kept
 	// server-authoritative); the client is never trusted.
-	in.At = h.clock()
+	at := h.clock()
+	in.At = at
 
 	out, err := h.manager.TableMove(ctx, in)
 	if err != nil {
@@ -46,7 +47,8 @@ func (h *Handler) TableMove(ctx context.Context, req *sessionpb.TableMoveRequest
 	}
 
 	return &sessionpb.TableMoveResponse{
-		Table:    tableconv.GameTableToProto(out.Table),
+		// as_of is the very instant that stamped the move.
+		Table:    tableconv.StampPerViewer(tableconv.GameTableToProto(out.Table), at),
 		Saved:    saveReportToProto(ctx, req.GetSession(), out.Saved),
 		Delivery: deliveryReportToProto(out.Delivery),
 	}, nil
