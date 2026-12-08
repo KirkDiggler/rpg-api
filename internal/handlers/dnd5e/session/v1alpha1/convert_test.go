@@ -1116,6 +1116,24 @@ func TestCurrencyToProto(t *testing.T) {
 	}
 }
 
+// TestShortfallToProto_ACoinShortfallIsTruthfulWithoutACoinCurrency: the session
+// names coin as its own currency word (CurrencyCoin, session v0.275.4); the
+// protos have no value for it (rpg-project#1632 gap), so it reaches a client as
+// UNSPECIFIED with the amounts and the session's own text intact, and is never
+// guessed to be charges. Nothing is priced in coin through this path today.
+func TestShortfallToProto_ACoinShortfallIsTruthfulWithoutACoinCurrency(t *testing.T) {
+	got := shortfallToProto(&sdk.Shortfall{
+		Reason: sdk.ShortfallNoBudget, Currency: sdk.CurrencyCoin, Needed: 20, Left: 10,
+		Text: "coin: 2 sp needed, 1 sp left",
+	})
+	require.Equal(t, sessionpb.Currency_CURRENCY_UNSPECIFIED, got.GetCurrency(), "no wire value for coin: never guessed")
+	require.NotEqual(t, sessionpb.Currency_CURRENCY_CHARGES, got.GetCurrency())
+	require.Equal(t, int32(20), got.GetNeeded())
+	require.Equal(t, int32(10), got.GetLeft())
+	require.Equal(t, "coin: 2 sp needed, 1 sp left", got.GetText(), "the session's words say it is coin")
+	require.Equal(t, sessionpb.ShortfallReason_SHORTFALL_REASON_NO_BUDGET, got.GetReason())
+}
+
 func TestShortfallToProto_Nil(t *testing.T) {
 	require.Nil(t, shortfallToProto(nil))
 }
