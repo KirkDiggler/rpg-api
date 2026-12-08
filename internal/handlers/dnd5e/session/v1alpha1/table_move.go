@@ -47,8 +47,9 @@ func (h *Handler) TableMove(ctx context.Context, req *sessionpb.TableMoveRequest
 	}
 
 	return &sessionpb.TableMoveResponse{
-		// as_of is the very instant that stamped the move.
-		Table:    tableconv.StampPerViewer(tableconv.GameTableToProto(out.Table), at),
+		// as_of is the very instant that stamped the move; the offers are the
+		// mover's own, as the session built them.
+		Table:    tableconv.WithOffers(tableconv.StampPerViewer(tableconv.GameTableToProto(out.Table), at), out.Offers),
 		Saved:    saveReportToProto(ctx, req.GetSession(), out.Saved),
 		Delivery: deliveryReportToProto(out.Delivery),
 	}, nil

@@ -32,7 +32,7 @@ func (h *Handler) ListTables(ctx context.Context, req *sessionpb.ListTablesReque
 	asOf := h.clock()
 	tables := make([]*storypb.GameTable, 0, len(out.Tables))
 	for _, table := range out.Tables {
-		tables = append(tables, tableconv.StampPerViewer(tableconv.GameTableToProto(table), asOf))
+		tables = append(tables, tableconv.WithOffers(tableconv.StampPerViewer(tableconv.GameTableToProto(table), asOf), out.Offers[table.ID]))
 	}
 
 	return &sessionpb.ListTablesResponse{Tables: tables}, nil
