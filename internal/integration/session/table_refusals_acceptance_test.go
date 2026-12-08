@@ -186,5 +186,4 @@ func TestAcceptance_ARunSavedBeforeTheChangeSaysSoAtTheTableAndPlaysOn(t *testin
 	require.NotEqual(t, where.GetPosition(), after.GetPosition(), "and her walk moved her")
 	_, err = s.h.handler.Exit(ctx, &sessionpb.ExitRequest{Session: s.run, Member: "alice"})
 	require.NoError(t, err, "and she can leave the run")
-
 }
