@@ -47,13 +47,15 @@ func TestAcceptance_AsOfRidesOnlyThePerViewerAnswers(t *testing.T) {
 		require.Nil(t, step.GetTable().GetOffers())
 	}
 
-	// No answer anywhere carries offers: absent, not an empty message.
-	require.Nil(t, moved.GetOffers())
-	require.Nil(t, read.GetOffers())
+	// The per-viewer answers carry that viewer's own offers (rpg-project#1632):
+	// the session's list, present. (Before S8c they were absent.)
+	requireSpelled(t, sessionOffers(t, s, "alice"), moved.GetOffers(), "alice's move answer")
+	requireSpelled(t, sessionOffers(t, s, "alice"), read.GetOffers(), "alice's read")
 	listed, err := s.h.handler.ListTables(ctxFor("bob"), &sessionpb.ListTablesRequest{Session: s.run, Member: "bob"})
 	require.NoError(t, err)
+	require.NotEmpty(t, listed.GetTables(), "precondition: bob's list has a table")
 	for _, table := range listed.GetTables() {
 		require.NotNil(t, table.GetAsOf())
-		require.Nil(t, table.GetOffers())
+		requireSpelled(t, sessionOffers(t, s, "bob"), table.GetOffers(), "bob's list")
 	}
 }
