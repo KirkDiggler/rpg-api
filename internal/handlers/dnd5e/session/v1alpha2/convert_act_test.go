@@ -1032,10 +1032,20 @@ func (s *ConvertActSuite) TestTableStepToProtoSpellsEachKind() {
 		s.True(proto.Equal(tableconv.GameTableToProto(view), body.GetTable()), string(kind))
 	}
 
-	refused, err := actToProto(sdk.Act{ID: "id-2", Family: sdk.FamilyAct, Body: step("cheated")})
-	s.Require().ErrorIs(err, errUnknownValue)
-	s.True(refused.GetRefused())
-	s.Nil(refused.GetBody(), "a refused act carries no body")
+	// A kind the API has no row for -- one the toolkit added, or an invented
+	// one -- is spelled UNSPECIFIED with the rest of the step intact, never
+	// refused: a toolkit pin must not break a story.
+	for _, unknown := range []tableplay.StepKind{tableplay.StepWatchNext, "cheated"} {
+		got, err := actToProto(sdk.Act{ID: "id-2", Family: sdk.FamilyAct, Body: step(unknown)})
+		s.Require().NoError(err, string(unknown))
+		s.False(got.GetRefused(), string(unknown))
+		body := got.GetTableStep()
+		s.Require().NotNil(body, "%s keeps its body", unknown)
+		s.Equal(sessionpb.TableStepKind_TABLE_STEP_KIND_UNSPECIFIED, body.GetKind(), string(unknown))
+		s.Equal("mess-hall-table", body.GetTableId(), string(unknown))
+		s.Equal("alice", body.GetSeatMemberId(), string(unknown))
+		s.Equal([]int32{1, 3}, body.GetFaces(), string(unknown))
+	}
 }
 
 var beatenTrue = true
