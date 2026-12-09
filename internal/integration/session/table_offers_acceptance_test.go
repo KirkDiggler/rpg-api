@@ -203,3 +203,26 @@ func TestAcceptance_NoStepActOrRecordCarriesOffers(t *testing.T) {
 	}
 	require.True(t, holdsTableOffers(proto.Message(moved).ProtoReflect()), "the walker does find offers where they are")
 }
+
+// TestAcceptance_ALimitedCheatsUsesLeftIsOnTheWire: the cheat site with one
+// turn a hand, so a real uses_left (rpg-project#1632 review). A move with no
+// limit has it absent; the limited cheat offer has it present with its number.
+func TestAcceptance_ALimitedCheatsUsesLeftIsOnTheWire(t *testing.T) {
+	s := newCheatScene(t, "offers-limit-run", limitOf(1))
+
+	rolled := s.move("alice", rollReq())
+	requireSpelled(t, sessionOffers(t, s, "alice"), rolled.GetOffers(), "alice's move answer")
+	var limited, unlimited int
+	for _, move := range rolled.GetOffers().GetMoves() {
+		if move.GetSends() == storypb.TableMoveSend_TABLE_MOVE_SEND_TURN {
+			require.NotNil(t, move.UsesLeft, "the limited cheat says how many uses are left")
+			require.Equal(t, int32(1), move.GetUsesLeft())
+			limited++
+			continue
+		}
+		require.Nil(t, move.UsesLeft, "%s has no limit: absent, not zero", move.GetMove())
+		unlimited++
+	}
+	require.Equal(t, 1, limited, "positive first: the cheat is offered once")
+	require.Positive(t, unlimited, "and other moves are offered beside it")
+}
