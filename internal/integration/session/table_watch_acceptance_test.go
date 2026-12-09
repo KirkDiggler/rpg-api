@@ -290,9 +290,10 @@ func TestAcceptance_TheTurnerCannotTellSheWasCaught(t *testing.T) {
 }
 
 type heldHand struct {
-	pre, post map[string][]*storypb.Act // what each was sent through the roll and the turn, then the show
-	resp      map[string]*storypb.GameTable
-	scene     *cheatScene
+	pre, post  map[string][]*storypb.Act // what each was sent through the roll and the turn, then the show
+	resp       map[string]*storypb.GameTable
+	scene      *cheatScene
+	aliceStory []*storypb.Act // alice's story as the hand stood before the show, when a scene took it
 }
 
 // playACup rolls alice's hand under the cup, turning a die when turn is set,
