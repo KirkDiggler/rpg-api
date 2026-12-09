@@ -19,6 +19,9 @@ func (h *Handler) Exit(ctx context.Context, req *sessionpb.ExitRequest) (*sessio
 	out, err := h.manager.Exit(ctx, &sdk.ExitInput{
 		Session: req.GetSession(),
 		Member:  req.GetMember(),
+		// The time is the server's own clock, as for every table move; the
+		// session refuses an Exit with no time, and a client's time is never read.
+		At: h.clock(),
 	})
 	if err != nil {
 		return nil, sdkerr.StatusErrorFor(err, req.GetMember())

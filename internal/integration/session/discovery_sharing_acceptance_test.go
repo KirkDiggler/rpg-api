@@ -56,7 +56,7 @@ func (s *DiscoverySharingAcceptanceSuite) TestTheSwitchFlipsAndPersistsAcrossSes
 	_, err = h.redis.Get(ctx, "character-exploration:v1:alice").Result()
 	s.Error(err, "the legacy profile is never written")
 
-	_, err = h.manager.Manager.Exit(ctx, &sdk.ExitInput{Session: "first-run", Member: "alice"})
+	_, err = h.manager.Manager.Exit(ctx, &sdk.ExitInput{Session: "first-run", Member: "alice", At: h.clock.Now()})
 	s.Require().NoError(err)
 	h.launch(s.T(), "second-run", buildThreeRoomTomb(s.T()), seatAt("alice", 0, 0))
 	s.True(s.sharing(ctx, h, "second-run"), "a new session starts from the character's choice")
