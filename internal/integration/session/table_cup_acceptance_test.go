@@ -31,6 +31,40 @@ func tableMoveBy(
 	return resp.GetTable()
 }
 
+// playOnOffer is the nudge a table offers its viewer, or nil when none is.
+func playOnOffer(table *storypb.GameTable) *storypb.TableMoveOffer {
+	for _, move := range table.GetOffers().GetMoves() {
+		if move.GetSends() == storypb.TableMoveSend_TABLE_MOVE_SEND_PLAY_ON {
+			return move
+		}
+	}
+	return nil
+}
+
+// playOn sends the nudge as a seated player until the table offers none: a
+// guard's step waits for it (rpg-project#1639), so a hand with guards in it
+// moves on only when a player sends play_on at the offered time. The
+// server's clock is the harness's, moved to the offered not_before when it is
+// not there yet. It answers the table as the last nudge (or the first read)
+// left it, so a table with no guard waiting is read, not changed.
+func playOn(ctx context.Context, t *testing.T, h *acceptanceHarness, run, member string) *storypb.GameTable {
+	t.Helper()
+	table := readTable(ctx, t, h, run, member)
+	for sent := 0; ; sent++ {
+		offer := playOnOffer(table)
+		if offer == nil {
+			return table
+		}
+		require.Less(t, sent, 40, "the table keeps offering play_on")
+		if at := offer.GetNotBefore(); at != nil && h.clock.Now().Before(at.AsTime()) {
+			h.clock.Advance(at.AsTime().Sub(h.clock.Now()))
+		}
+		table = tableMoveBy(ctx, t, h, run, member, &sessionpb.TableMoveRequest{
+			Move: &sessionpb.TableMoveRequest_PlayOn{PlayOn: &sessionpb.TablePlayOn{}},
+		})
+	}
+}
+
 func readTable(ctx context.Context, t *testing.T, h *acceptanceHarness, run, member string) *storypb.GameTable {
 	t.Helper()
 	listed, err := h.handler.ListTables(ctx, &sessionpb.ListTablesRequest{Session: run, Member: member})
@@ -94,9 +128,10 @@ func TestAcceptance_ARollUnderTheCupIsToldOnlyToTheRoller(t *testing.T) {
 	}
 	tableMoveBy(alice, t, h, run, "alice", sit())
 	tableMoveBy(bob, t, h, run, "bob", sit())
-	dealt := tableMoveBy(alice, t, h, run, "alice", &sessionpb.TableMoveRequest{
+	tableMoveBy(alice, t, h, run, "alice", &sessionpb.TableMoveRequest{
 		Move: &sessionpb.TableMoveRequest_Deal{Deal: &sessionpb.TableDeal{}},
 	})
+	dealt := playOn(alice, t, h, run, "alice")
 	require.Equal(t, "alice", dealt.GetHand().GetActiveMemberId(), "precondition: alice is up")
 	require.Equal(t, int32(3), dealt.GetGame().GetRollBeatSeconds(), "the author's beat reaches the wire")
 

@@ -109,7 +109,8 @@ func newCheatSceneWith(t *testing.T, run string, edit func(string) string, bysta
 	for _, who := range []string{"alice", "bob", "carol"} {
 		s.move(who, &sessionpb.TableMoveRequest{Move: &sessionpb.TableMoveRequest_Sit{Sit: &sessionpb.TableSit{}}})
 	}
-	dealt := s.move("alice", &sessionpb.TableMoveRequest{Move: &sessionpb.TableMoveRequest_Deal{Deal: &sessionpb.TableDeal{}}})
+	s.move("alice", &sessionpb.TableMoveRequest{Move: &sessionpb.TableMoveRequest_Deal{Deal: &sessionpb.TableDeal{}}})
+	dealt := playOn(ctxFor("alice"), t, h, run, "alice")
 	require.Equal(t, "alice", dealt.GetHand().GetActiveMemberId(), "precondition: alice is up")
 	return s
 }

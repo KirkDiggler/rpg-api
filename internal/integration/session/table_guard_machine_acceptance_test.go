@@ -105,12 +105,14 @@ func TestAcceptance_AGuardsMachineSaysHowHePlaysAndAStatusChangesIt(t *testing.T
 	hand := func() {
 		dice.restart()
 		move(&sessionpb.TableMoveRequest{Move: &sessionpb.TableMoveRequest_Deal{Deal: &sessionpb.TableDeal{}}})
+		playOn(ctx, t, h, run, "alice")
 		move(&sessionpb.TableMoveRequest{Move: &sessionpb.TableMoveRequest_Roll{Roll: &sessionpb.TableRoll{}}})
 		h.clock.Advance(10 * time.Second)
 		move(&sessionpb.TableMoveRequest{Move: &sessionpb.TableMoveRequest_Show{Show: &sessionpb.TableShow{}}})
 		move(&sessionpb.TableMoveRequest{
 			Move: &sessionpb.TableMoveRequest_Keep{Keep: &sessionpb.TableKeep{Picks: []int32{0, 1, 2, 3, 4}}},
 		})
+		playOn(ctx, t, h, run, "alice")
 	}
 	move(&sessionpb.TableMoveRequest{Move: &sessionpb.TableMoveRequest_Sit{Sit: &sessionpb.TableSit{}}})
 

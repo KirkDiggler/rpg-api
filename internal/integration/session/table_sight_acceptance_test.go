@@ -78,6 +78,7 @@ func TestAcceptance_ATableIsToldToItsSeatsAndToThoseWhoCanSeeIt(t *testing.T) {
 	firstActs := s.watchEach(func() {
 		s.move("alice", sitReq())
 		s.move("alice", dealReq())
+		playOn(ctxFor("alice"), t, h, run, "alice")
 	})
 	for _, who := range []string{"alice", "bob"} {
 		require.NotEmpty(t, tableActIDs(firstActs[who]), "%s is told the table's public steps", who)
@@ -108,6 +109,7 @@ func TestAcceptance_ATableIsToldToItsSeatsAndToThoseWhoCanSeeIt(t *testing.T) {
 		s.h.clock.Advance(3 * time.Second)
 		s.move("alice", showReq())
 		s.move("alice", keepAllReq())
+		playOn(ctxFor("alice"), t, h, run, "alice")
 	})
 	laterIDs := map[string]bool{}
 	for _, id := range tableActIDs(s.story("alice")) {

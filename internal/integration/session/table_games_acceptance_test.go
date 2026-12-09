@@ -119,7 +119,8 @@ func TestAcceptance_AHandAtTheTableIsPlayedThrough(t *testing.T) {
 	require.Zero(t, table.GetSeats()[2].GetPurseCopper(), "a player's purse is her wallet, never a seat purse on the wire")
 
 	// Deal: three stakes in the pot, the guards have played, alice is up.
-	table = tableMove(ctx, t, h, run, &sessionpb.TableMoveRequest{Move: &sessionpb.TableMoveRequest_Deal{Deal: &sessionpb.TableDeal{}}})
+	tableMove(ctx, t, h, run, &sessionpb.TableMoveRequest{Move: &sessionpb.TableMoveRequest_Deal{Deal: &sessionpb.TableDeal{}}})
+	table = playOn(ctx, t, h, run, "alice")
 	require.NotNil(t, table.GetHand())
 	require.Equal(t, int32(60), table.GetHand().GetPotCopper())
 	require.Equal(t, "alice", table.GetHand().GetActiveMemberId())
