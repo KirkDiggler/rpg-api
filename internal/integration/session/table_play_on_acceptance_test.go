@@ -38,7 +38,7 @@ func guardFacesIn(acts []*storypb.Act, guard string) [][]int32 {
 // Positive first: the same view (a seat's rolled faces on a table of the story)
 // DOES carry the faces once he is shown, so the empty reads during the wait
 // mean something. Hand-breaks: a session that shows the guard's roll at the
-// deal (the behaviour before the wait) fails the "no face" lines; a nudge that
+// deal (the behavior before the wait) fails the "no face" lines; a nudge that
 // plays him on before the beat fails the "changes nothing" lines.
 func TestAcceptance_AGuardWaitsUnderTheCupAndTheNudgePlaysHimOn(t *testing.T) {
 	const beat = 3 * time.Second
