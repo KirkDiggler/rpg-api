@@ -3,6 +3,7 @@ package session_test
 import (
 	"fmt"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -156,12 +157,15 @@ func TestAcceptance_WithNoLimitWrittenThereIsNoCountAndManyTurns(t *testing.T) {
 
 // playTurns has bob watch (bobFace above 0), alice roll, and alice turn once
 // per entry of cheats (the two d20s of each cheat roll), in a table whose
-// cheat is written with a limit of three.
-func playTurns(t *testing.T, run string, bobFace int, cheats []int) *heldHand {
+// cheat is written with a limit of three. Only the members in watchers hold a
+// stream, and the show at the beat is played (with its own stream) only when
+// show is set: each stream and each move costs a full session load under the
+// race detector, so a scene is sized to the comparison made on it.
+func playTurns(t *testing.T, run string, bobFace int, cheats []int, show bool, watchers ...string) *heldHand {
 	t.Helper()
 	s := newCheatScene(t, run, limitOf(3))
 	hh := &heldHand{scene: s, resp: map[string]*storypb.GameTable{}}
-	hh.pre = s.watchEach(func() {
+	hh.pre = s.watchOnly(watchers, func() {
 		if bobFace > 0 {
 			s.dice.queue(bobFace)
 			s.move("bob", watchReq())
@@ -173,9 +177,52 @@ func playTurns(t *testing.T, run string, bobFace int, cheats []int) *heldHand {
 		}
 	})
 	hh.resp["read-bob"], hh.resp["read-carol"] = s.read("bob"), s.read("carol")
-	s.h.clock.Advance(3 * time.Second)
-	hh.post = s.watchEach(func() { s.move("alice", showReq()) })
+	hh.resp["read-alice"] = s.read("alice")
+	hh.aliceStory = s.story("alice")
+	if show {
+		s.h.clock.Advance(3 * time.Second)
+		hh.post = s.watchOnly([]string{"alice"}, func() { s.move("alice", showReq()) })
+	}
 	return hh
+}
+
+// playScenes plays each scene in its own subtest, in parallel: the scenes are
+// separate harnesses (own redis, dice and clock), each reading and writing
+// only its own, and every read the comparison needs is taken inside the
+// scene, before its subtest ends. Under the race detector a scene is a core's
+// work for seconds; one after another they were the slowest test in the suite.
+func playScenes(t *testing.T, scenes map[string]func(t *testing.T) *heldHand) map[string]*heldHand {
+	t.Helper()
+	out := map[string]*heldHand{}
+	var mu sync.Mutex
+	t.Run("scenes", func(t *testing.T) {
+		for name, play := range scenes {
+			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+				hh := play(t)
+				mu.Lock()
+				out[name] = hh
+				mu.Unlock()
+			})
+		}
+	})
+	return out
+}
+
+// watchOnly is watchEach for the named members alone.
+func (s *cheatScene) watchOnly(members []string, do func()) map[string][]*storypb.Act {
+	s.t.Helper()
+	got := map[string][]*storypb.Act{}
+	var nest func(i int)
+	nest = func(i int) {
+		if i == len(members) {
+			do()
+			return
+		}
+		got[members[i]] = watchActs(ctxFor(members[i]), s.t, s.h, s.run, members[i], func() { nest(i + 1) })
+	}
+	nest(0)
+	return got
 }
 
 // TestAcceptance_ASecondTurnIsAsInvisibleAsTheFirst: bob and carol are sent
@@ -186,8 +233,26 @@ func playTurns(t *testing.T, run string, bobFace int, cheats []int) *heldHand {
 // leaked on alice's seat, fails the first; the spotted step told to the turner
 // fails the second.
 func TestAcceptance_ASecondTurnIsAsInvisibleAsTheFirst(t *testing.T) {
-	one := playTurns(t, "one-turn-run", 0, []int{aliceCheat})
-	two := playTurns(t, "two-turn-run", 0, []int{aliceCheat, aliceCheat})
+	// Alice's cheat roll is the first d20 of a turn; bob's watch of 21 beats the
+	// second cheat (12) and not the first (22); a watch of 2 beats neither.
+	got := playScenes(t, map[string]func(t *testing.T) *heldHand{
+		"one": func(t *testing.T) *heldHand {
+			return playTurns(t, "one-turn-run", 0, []int{aliceCheat}, false, "alice", "bob", "carol")
+		},
+		"two": func(t *testing.T) *heldHand {
+			return playTurns(t, "two-turn-run", 0, []int{aliceCheat, aliceCheat}, false, "alice", "bob", "carol")
+		},
+		"caught": func(t *testing.T) *heldHand {
+			return playTurns(t, "caught-second-run", bobWatch, []int{20, aliceCheat}, true, "alice", "bob")
+		},
+		"missed": func(t *testing.T) *heldHand {
+			return playTurns(t, "missed-second-run", 1, []int{20, aliceCheat}, true, "alice", "bob")
+		},
+	})
+	if t.Failed() {
+		return
+	}
+	one, two, caught, missed := got["one"], got["two"], got["caught"], got["missed"]
 	// Positive first: alice's own copy does differ, the second turn is hers.
 	require.Len(t, stepsOfKind(two.pre["alice"], storypb.TableStepKind_TABLE_STEP_KIND_TURNED), 2)
 	require.Len(t, stepsOfKind(one.pre["alice"], storypb.TableStepKind_TABLE_STEP_KIND_TURNED), 1)
@@ -198,19 +263,15 @@ func TestAcceptance_ASecondTurnIsAsInvisibleAsTheFirst(t *testing.T) {
 		require.Equal(t, one.resp["read-"+who].String(), two.resp["read-"+who].String(), "%s reads the same table after one turn and after two", who)
 	}
 
-	// Caught on the second turn or not, alice is told nothing different: bob's
-	// watch of 21 beats the second cheat (12) and not the first (22); a watch
-	// of 2 beats neither.
-	caught := playTurns(t, "caught-second-run", bobWatch, []int{20, aliceCheat})
-	missed := playTurns(t, "missed-second-run", 1, []int{20, aliceCheat})
+	// Caught on the second turn or not, alice is told nothing different.
 	require.Len(t, stepsOfKind(caught.pre["bob"], storypb.TableStepKind_TABLE_STEP_KIND_SPOTTED), 1, "precondition: bob caught the second turn")
 	require.Empty(t, stepsOfKind(caught.pre["alice"], storypb.TableStepKind_TABLE_STEP_KIND_SPOTTED))
 	require.Empty(t, stepsOfKind(missed.pre["bob"], storypb.TableStepKind_TABLE_STEP_KIND_SPOTTED), "precondition: and the other bob did not")
 	requireSameSteps(t, "alice's stream", caught.pre["alice"], missed.pre["alice"])
 	requireSameSteps(t, "alice's stream after the show", caught.post["alice"], missed.post["alice"])
-	requireSameSteps(t, "alice's story", caught.scene.story("alice"), missed.scene.story("alice"))
+	requireSameSteps(t, "alice's story", caught.aliceStory, missed.aliceStory)
 	for _, key := range []string{"roll", "turn1", "turn2"} {
 		require.True(t, proto.Equal(caught.resp[key], missed.resp[key]), "alice's %s response is the same table", key)
 	}
-	require.Equal(t, caught.scene.read("alice").String(), missed.scene.read("alice").String(), "and her read")
+	require.Equal(t, caught.resp["read-alice"].String(), missed.resp["read-alice"].String(), "and her read")
 }

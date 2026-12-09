@@ -1,7 +1,10 @@
 package sessionv1alpha2
 
 import (
+	"context"
 	"encoding/json"
+	"log/slog"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
@@ -1032,10 +1035,20 @@ func (s *ConvertActSuite) TestTableStepToProtoSpellsEachKind() {
 		s.True(proto.Equal(tableconv.GameTableToProto(view), body.GetTable()), string(kind))
 	}
 
-	refused, err := actToProto(sdk.Act{ID: "id-2", Family: sdk.FamilyAct, Body: step("cheated")})
-	s.Require().ErrorIs(err, errUnknownValue)
-	s.True(refused.GetRefused())
-	s.Nil(refused.GetBody(), "a refused act carries no body")
+	// A kind the API has no row for -- one the toolkit added, or an invented
+	// one -- is spelled UNSPECIFIED with the rest of the step intact, never
+	// refused: a toolkit pin must not break a story.
+	for _, unknown := range []tableplay.StepKind{tableplay.StepWatchNext, "cheated"} {
+		got, err := actToProto(sdk.Act{ID: "id-2", Family: sdk.FamilyAct, Body: step(unknown)})
+		s.Require().NoError(err, string(unknown))
+		s.False(got.GetRefused(), string(unknown))
+		body := got.GetTableStep()
+		s.Require().NotNil(body, "%s keeps its body", unknown)
+		s.Equal(sessionpb.TableStepKind_TABLE_STEP_KIND_UNSPECIFIED, body.GetKind(), string(unknown))
+		s.Equal("mess-hall-table", body.GetTableId(), string(unknown))
+		s.Equal("alice", body.GetSeatMemberId(), string(unknown))
+		s.Equal([]int32{1, 3}, body.GetFaces(), string(unknown))
+	}
 }
 
 var beatenTrue = true
@@ -1223,4 +1236,59 @@ func (s *ConvertActSuite) TestOnlyTheRecordPathMaySpellACompare() {
 	s.Require().ErrorIs(err, errCompareOffTheRecord)
 	s.True(out.GetRefused())
 	s.Nil(out.GetBody())
+}
+
+// TestAnUnspecifiedStepCarriesNoKindGatedParts: a step of a kind the API has
+// no row for carries none of the parts gated on a kind (compare's scores and
+// beaten, fined's payee, spotted's shareable), even when the toolkit's step
+// holds them. Mutant: gating those parts on anything but the mapped kind.
+func (s *ConvertActSuite) TestAnUnspecifiedStepCarriesNoKindGatedParts() {
+	for _, kind := range []tableplay.StepKind{tableplay.StepWatchNext, "cheated"} {
+		got, err := actToProto(sdk.Act{ID: "id-1", Family: sdk.FamilyAct, Body: sdk.TableStepAct{By: alice, Table: "t", Step: tableplay.Step{
+			Kind: kind, Seat: "alice", Payee: "pot", Shareable: true,
+			Scores: []tableplay.SeatScore{{Member: "bob", Score: 9, Source: "x"}}, Beaten: []string{"bob"},
+		}}})
+		s.Require().NoError(err, string(kind))
+		body := got.GetTableStep()
+		s.Require().NotNil(body, string(kind))
+		s.Equal(sessionpb.TableStepKind_TABLE_STEP_KIND_UNSPECIFIED, body.GetKind(), string(kind))
+		s.Empty(body.GetScores(), string(kind))
+		s.Empty(body.GetBeatenMemberIds(), string(kind))
+		s.Empty(body.GetPayee(), string(kind))
+		s.False(body.GetShareable(), string(kind))
+	}
+}
+
+type countingHandler struct {
+	mu *sync.Mutex
+	n  *int
+}
+
+func (countingHandler) Enabled(context.Context, slog.Level) bool { return true }
+func (h countingHandler) Handle(context.Context, slog.Record) error {
+	h.mu.Lock()
+	*h.n++
+	h.mu.Unlock()
+	return nil
+}
+func (h countingHandler) WithAttrs([]slog.Attr) slog.Handler { return h }
+func (h countingHandler) WithGroup(string) slog.Handler      { return h }
+
+// TestAnUnknownStepKindIsWarnedOncePerKind: two conversions of the same unknown
+// kind log once; a different unknown kind logs again.
+func (s *ConvertActSuite) TestAnUnknownStepKindIsWarnedOncePerKind() {
+	var mu sync.Mutex
+	n := 0
+	prev := slog.Default()
+	slog.SetDefault(slog.New(countingHandler{mu: &mu, n: &n}))
+	defer slog.SetDefault(prev)
+	convert := func(kind tableplay.StepKind) {
+		_, err := actToProto(sdk.Act{ID: "id-1", Family: sdk.FamilyAct, Body: sdk.TableStepAct{By: alice, Table: "t", Step: tableplay.Step{Kind: kind}}})
+		s.Require().NoError(err)
+	}
+	convert("warned-once-kind")
+	convert("warned-once-kind")
+	s.Equal(1, n, "the same unknown kind logs once")
+	convert("another-warned-kind")
+	s.Equal(2, n, "a different unknown kind logs again")
 }

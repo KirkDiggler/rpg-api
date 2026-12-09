@@ -410,14 +410,28 @@ func (s *RecordHandlerSuite) TestATableStepEntryCarriesTheTypedStep() {
 	s.JSONEq(string(evt.Fields), string(out.GetFieldsJson()), "the raw fields stay")
 }
 
-// TestAnUnknownKindRowKeepsItsRawFieldsAndNoTypedStep: a kind this build has
-// no wire word for leaves table_step unset (never a part-filled step), keeps
-// the audience and the raw fields, and is reported.
-func (s *RecordHandlerSuite) TestAnUnknownKindRowKeepsItsRawFieldsAndNoTypedStep() {
+// TestAnUnknownKindRowIsTheUnspecifiedKind: a kind this build has no wire
+// word for is typed UNSPECIFIED with its seat and audience intact, as on the
+// act path's one converter, and the raw fields stay.
+func (s *RecordHandlerSuite) TestAnUnknownKindRowIsTheUnspecifiedKind() {
+	evt := stepRow("id-01", "brand_new", `{"kind":"brand_new","seat":"alice"}`)
+	evt.Audience = []string{"bob"}
+	out, err := recordEventToProto(evt)
+	s.Require().NoError(err)
+	s.Require().NotNil(out.GetTableStep())
+	s.Equal(sessionpb.TableStepKind_TABLE_STEP_KIND_UNSPECIFIED, out.GetTableStep().GetKind())
+	s.Equal("alice", out.GetTableStep().GetSeatMemberId())
+	s.Equal([]string{"bob"}, out.GetAudience())
+	s.Equal(string(evt.Fields), string(out.GetFieldsJson()))
+}
+
+// TestAnUnreadableRowKeepsItsRawFieldsAndNoTypedStep: data that is no step
+// leaves table_step unset (never a part-filled step), keeps the audience and
+// the raw fields, and is reported.
+func (s *RecordHandlerSuite) TestAnUnreadableRowKeepsItsRawFieldsAndNoTypedStep() {
 	for name, evt := range map[string]sdk.RecordEvent{
-		"a kind with no wire word": stepRow("id-01", "brand_new", `{"kind":"brand_new","seat":"alice"}`),
-		"data that is no step":     stepRow("id-03", "rolled", `"nope"`),
-		"fields that are no row":   {ID: "id-04", Beat: "table_step", Fields: json.RawMessage(`[1,2]`)},
+		"data that is no step":   stepRow("id-03", "rolled", `"nope"`),
+		"fields that are no row": {ID: "id-04", Beat: "table_step", Fields: json.RawMessage(`[1,2]`)},
 	} {
 		evt.Audience = []string{"bob"}
 		out, err := recordEventToProto(evt)

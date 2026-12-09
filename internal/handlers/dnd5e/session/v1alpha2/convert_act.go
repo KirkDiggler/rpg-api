@@ -3,8 +3,10 @@ package sessionv1alpha2
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"strconv"
 	"strings"
+	"sync"
 
 	tkencounter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
@@ -265,8 +267,12 @@ var showKindToProto = map[sdk.ShowKind]sessionpb.ShowKind{
 	sdk.ShowFadeIn:  sessionpb.ShowKind_SHOW_KIND_FADE_IN,
 }
 
+// warnedStepKinds holds each unknown step kind already warned of in this process.
+var warnedStepKinds sync.Map
+
 // tableStepKindToProto is each step at a game table (rpg-project#1458); a
-// kind this table does not know refuses the act, never UNSPECIFIED.
+// kind this table does not know is spelled UNSPECIFIED with the rest of the
+// step intact (warned once per kind), never a refused act.
 var tableStepKindToProto = map[tableplay.StepKind]sessionpb.TableStepKind{
 	tableplay.StepSat:     sessionpb.TableStepKind_TABLE_STEP_KIND_SAT,
 	tableplay.StepLeft:    sessionpb.TableStepKind_TABLE_STEP_KIND_LEFT,
@@ -875,10 +881,16 @@ func spellTableStep(b sdk.TableStepAct, path stepPath) (*sessionpb.TableStepAct,
 		}
 		kind = compareKind
 	} else {
-		var err error
-		kind, err = lookup(tableStepKindToProto, b.Step.Kind, "table step kind")
-		if err != nil {
-			return nil, err
+		// A kind with no row (one the toolkit added after this API's protos) is
+		// UNSPECIFIED with the rest of the step intact, logged, never refused:
+		// a toolkit pin must not break a story. The audience is the toolkit's.
+		var ok bool
+		kind, ok = tableStepKindToProto[b.Step.Kind]
+		if !ok {
+			if _, seen := warnedStepKinds.LoadOrStore(b.Step.Kind, struct{}{}); !seen {
+				slog.Warn("table step kind the wire has no value for", "kind", string(b.Step.Kind))
+			}
+			kind = sessionpb.TableStepKind_TABLE_STEP_KIND_UNSPECIFIED
 		}
 	}
 	var p parties
