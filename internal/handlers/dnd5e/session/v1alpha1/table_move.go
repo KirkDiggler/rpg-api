@@ -81,6 +81,11 @@ func tableMoveInputFromProto(req *sessionpb.TableMoveRequest) (*sdk.TableMoveInp
 		in.Kind = sdk.TableMoveRoll
 	case *sessionpb.TableMoveRequest_Show:
 		in.Kind = sdk.TableMoveShow
+	case *sessionpb.TableMoveRequest_PlayOn:
+		// The nudge carries no pick, index or face: only who, which table and
+		// the server's time. Any seated player may send it; the session says
+		// whether anything is due.
+		in.Kind = sdk.TableMovePlayOn
 	case *sessionpb.TableMoveRequest_Watch:
 		in.Kind = sdk.TableMoveWatch
 	case *sessionpb.TableMoveRequest_Turn:
