@@ -224,6 +224,10 @@ func sentinelCases() []sentinelCase {
 		// asked and was told yes.
 		{"ErrTableFromBeforeTheChange", sdk.ErrTableFromBeforeTheChange, codes.FailedPrecondition},
 		{"ErrCannotPayAtTable", sdk.ErrCannotPayAtTable, codes.FailedPrecondition},
+		// A deal while any creature seated at the table is in a fight
+		// (rpg-project#1617, ruling 32): the table's own state refusing a
+		// well-formed move; the session's sentence stays.
+		{"ErrFightAtTable", sdk.ErrFightAtTable, codes.FailedPrecondition},
 		{"ErrNotInInventory", sdk.ErrNotInInventory, codes.FailedPrecondition},
 		// ErrNotAPack (Unpack, rpg-toolkit#1544): a real, resolvable item
 		// that simply isn't a Pack. Same shape as ErrNotAVendor above.
