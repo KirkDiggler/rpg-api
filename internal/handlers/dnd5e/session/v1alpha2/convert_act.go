@@ -3,6 +3,7 @@ package sessionv1alpha2
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"strconv"
 	"strings"
 
@@ -875,10 +876,14 @@ func spellTableStep(b sdk.TableStepAct, path stepPath) (*sessionpb.TableStepAct,
 		}
 		kind = compareKind
 	} else {
-		var err error
-		kind, err = lookup(tableStepKindToProto, b.Step.Kind, "table step kind")
-		if err != nil {
-			return nil, err
+		// A kind with no row (one the toolkit added after this API's protos) is
+		// UNSPECIFIED with the rest of the step intact, logged, never refused:
+		// a toolkit pin must not break a story. The audience is the toolkit's.
+		var ok bool
+		kind, ok = tableStepKindToProto[b.Step.Kind]
+		if !ok {
+			slog.Warn("table step kind the wire has no value for", "kind", string(b.Step.Kind))
+			kind = sessionpb.TableStepKind_TABLE_STEP_KIND_UNSPECIFIED
 		}
 	}
 	var p parties
