@@ -82,6 +82,17 @@ func newCheatScene(t *testing.T, run string, edit func(string) string) *cheatSce
 // sit at the table: they tell the table's seats from the whole run.
 func newCheatSceneWith(t *testing.T, run string, edit func(string) string, bystanders ...string) *cheatScene {
 	t.Helper()
+	s := seatedCheatScene(t, run, edit, bystanders...)
+	s.move("alice", &sessionpb.TableMoveRequest{Move: &sessionpb.TableMoveRequest_Deal{Deal: &sessionpb.TableDeal{}}})
+	dealt := playOn(ctxFor("alice"), t, s.h, run, "alice")
+	require.Equal(t, "alice", dealt.GetHand().GetActiveMemberId(), "precondition: alice is up")
+	return s
+}
+
+// seatedCheatScene is the cheat scene with alice, bob and carol sitting and
+// nothing dealt: the guards' hand has not begun.
+func seatedCheatScene(t *testing.T, run string, edit func(string) string, bystanders ...string) *cheatScene {
+	t.Helper()
 	dice := &cupDice{}
 	h := newAcceptanceHarnessWithDice(t, dice)
 	people := make([]struct{ id, player string }, 0, 3+len(bystanders))
@@ -109,9 +120,6 @@ func newCheatSceneWith(t *testing.T, run string, edit func(string) string, bysta
 	for _, who := range []string{"alice", "bob", "carol"} {
 		s.move(who, &sessionpb.TableMoveRequest{Move: &sessionpb.TableMoveRequest_Sit{Sit: &sessionpb.TableSit{}}})
 	}
-	s.move("alice", &sessionpb.TableMoveRequest{Move: &sessionpb.TableMoveRequest_Deal{Deal: &sessionpb.TableDeal{}}})
-	dealt := playOn(ctxFor("alice"), t, h, run, "alice")
-	require.Equal(t, "alice", dealt.GetHand().GetActiveMemberId(), "precondition: alice is up")
 	return s
 }
 
