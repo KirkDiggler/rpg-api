@@ -54,7 +54,7 @@ func TestAcceptance_ABlessedPlayerDoesNotBlockTheTableAndCanWatch(t *testing.T) 
 
 	s.move("bob", &sessionpb.TableMoveRequest{Move: &sessionpb.TableMoveRequest_Deal{Deal: &sessionpb.TableDeal{}}})
 	dealt := playOn(ctxFor("bob"), t, s.h, s.run, "bob")
-	var seats []string
+	seats := make([]string, 0, len(dealt.GetHand().GetSeats()))
 	for _, seat := range dealt.GetHand().GetSeats() {
 		seats = append(seats, seat.GetMemberId())
 	}
