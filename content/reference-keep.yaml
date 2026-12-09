@@ -1576,7 +1576,7 @@ room:
             z: -56.25
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -1590,10 +1590,15 @@ room:
         openings:
           - id: connection-02-opening
             position: 21
-            width: 3
+            width: 1.5094188451766968
             door:
               id: connection-02-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-h-0-0-29
         label: wall-h-0-0-29
         line:
@@ -1651,7 +1656,7 @@ room:
             z: -99.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -1665,10 +1670,15 @@ room:
         openings:
           - id: connection-13-opening
             position: 24.24871130596428
-            width: 3.4641016151377544
+            width: 1.5094188451766968
             door:
               id: connection-13-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-h-0-78-104
         label: wall-h-0-78-104
         line:
@@ -1680,7 +1690,7 @@ room:
             z: -99.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -1694,10 +1704,15 @@ room:
         openings:
           - id: connection-14-opening
             position: 19.05255888325765
-            width: 3.4641016151377544
+            width: 1.5094188451766968
             door:
               id: connection-14-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-h-0-104-138
         label: wall-h-0-104-138
         line:
@@ -1732,7 +1747,7 @@ room:
             z: -99.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -1746,10 +1761,15 @@ room:
         openings:
           - id: connection-26-opening
             position: 29.444863728670914
-            width: 3.4641016151377544
+            width: 1.5094188451766968
             door:
               id: connection-26-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-h-29-0-29
         label: wall-h-29-0-29
         line:
@@ -1761,7 +1781,7 @@ room:
             z: -56.25
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -1775,10 +1795,15 @@ room:
         openings:
           - id: connection-03-opening
             position: 24.24871130596428
-            width: 3.4641016151377544
+            width: 1.5094188451766968
             door:
               id: connection-03-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-h-29-29-52
         label: wall-h-29-29-52
         line:
@@ -1790,7 +1815,7 @@ room:
             z: -56.25
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -1836,7 +1861,7 @@ room:
             z: -56.25
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -1859,7 +1884,7 @@ room:
             z: -39.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -1882,7 +1907,7 @@ room:
             z: -21.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -1896,10 +1921,15 @@ room:
         openings:
           - id: connection-04-opening
             position: 9
-            width: 3
+            width: 1.5094188451766968
             door:
               id: connection-04-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-v-52-52-86
         label: wall-v-52-52-86
         line:
@@ -1911,7 +1941,7 @@ room:
             z: 29.25
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -1925,10 +1955,15 @@ room:
         openings:
           - id: connection-08-opening
             position: 25.5
-            width: 3
+            width: 1.5094188451766968
             door:
               id: connection-08-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-v-52-86-104
         label: wall-v-52-86-104
         line:
@@ -1940,7 +1975,7 @@ room:
             z: 56.25
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -1954,10 +1989,15 @@ room:
         openings:
           - id: connection-10-opening
             position: 13.5
-            width: 4.5
+            width: 1.5094188451766968
             door:
               id: connection-10-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-v-52-104-121
         label: wall-v-52-104-121
         line:
@@ -1969,7 +2009,7 @@ room:
             z: 81.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -1992,7 +2032,7 @@ room:
             z: 116.25
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2006,10 +2046,15 @@ room:
         openings:
           - id: stables-forecourt-opening
             position: 21
-            width: 3
+            width: 1.5094188451766968
             door:
               id: stables-forecourt-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-h-52-0-35
         label: wall-h-52-0-35
         line:
@@ -2021,7 +2066,7 @@ room:
             z: -21.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2035,10 +2080,15 @@ room:
         openings:
           - id: connection-05-opening
             position: 29.444863728670914
-            width: 3.4641016151377544
+            width: 1.5094188451766968
             door:
               id: connection-05-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-h-52-35-52
         label: wall-h-52-35-52
         line:
@@ -2050,7 +2100,7 @@ room:
             z: -21.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2073,7 +2123,7 @@ room:
             z: -21.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2087,10 +2137,15 @@ room:
         openings:
           - id: connection-16-opening
             position: 45.033320996790806
-            width: 5.196152422706632
+            width: 1.5094188451766968
             door:
               id: connection-16-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-v-35-52-86
         label: wall-v-35-52-86
         line:
@@ -2102,7 +2157,7 @@ room:
             z: 29.25
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2116,10 +2171,15 @@ room:
         openings:
           - id: connection-07-opening
             position: 25.5
-            width: 3
+            width: 1.5094188451766968
             door:
               id: connection-07-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-v-35-121-127
         label: wall-v-35-121-127
         line:
@@ -2131,7 +2191,7 @@ room:
             z: 90.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2145,10 +2205,15 @@ room:
         openings:
           - id: passage-stables-opening
             position: 4.5
-            width: 3
+            width: 1.5094188451766968
             door:
               id: passage-stables-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-v-35-127-144
         label: wall-v-35-127-144
         line:
@@ -2160,7 +2225,7 @@ room:
             z: 116.25
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2183,7 +2248,7 @@ room:
             z: 29.25
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2197,10 +2262,15 @@ room:
         openings:
           - id: connection-09-opening
             position: 29.444863728670914
-            width: 5.196152422706632
+            width: 1.5094188451766968
             door:
               id: connection-09-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-h-86-35-52
         label: wall-h-86-35-52
         line:
@@ -2212,7 +2282,7 @@ room:
             z: 29.25
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2235,7 +2305,7 @@ room:
             z: 81.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2249,10 +2319,15 @@ room:
         openings:
           - id: connection-11-opening
             position: 29.444863728670914
-            width: 3.4641016151377544
+            width: 1.5094188451766968
             door:
               id: connection-11-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-h-121-35-52
         label: wall-h-121-35-52
         line:
@@ -2264,7 +2339,7 @@ room:
             z: 81.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2278,10 +2353,15 @@ room:
         openings:
           - id: connection-12-opening
             position: 13.856406460551018
-            width: 3.4641016151377544
+            width: 1.5094188451766968
             door:
               id: connection-12-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-h-121-52-104
         label: wall-h-121-52-104
         line:
@@ -2293,7 +2373,7 @@ room:
             z: 81.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2305,12 +2385,17 @@ room:
             offsetX: 0
             offsetZ: 0
         openings:
-          - id: connection-23-opening
-            position: 45.033320996790806
-            width: 5.196152422706632
+          - id: f772ae90-9311-4f66-8751-834b17fb64b1
+            position: 44.762826189248145
+            width: 1.5094188451766968
             door:
-              id: connection-23-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              id: 4eefb0ad-a3fa-47eb-a620-040f3e70ffeb
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-h-121-104-138
         label: wall-h-121-104-138
         line:
@@ -2322,7 +2407,7 @@ room:
             z: 81.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2336,10 +2421,15 @@ room:
         openings:
           - id: connection-21-opening
             position: 29.444863728670914
-            width: 5.196152422706632
+            width: 1.5094188451766968
             door:
               id: connection-21-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-h-121-138-173
         label: wall-h-121-138-173
         line:
@@ -2351,7 +2441,7 @@ room:
             z: 81.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2365,10 +2455,15 @@ room:
         openings:
           - id: connection-29-opening
             position: 29.444863728670914
-            width: 3.4641016151377544
+            width: 1.5094188451766968
             door:
               id: connection-29-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-h-127-0-35
         label: wall-h-127-0-35
         line:
@@ -2380,7 +2475,7 @@ room:
             z: 90.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2394,10 +2489,15 @@ room:
         openings:
           - id: passage-prison-opening
             position: 13.856406460551018
-            width: 3.4641016151377544
+            width: 1.5094188451766968
             door:
               id: passage-prison-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-h-144-0-35
         label: wall-h-144-0-35
         line:
@@ -2473,6 +2573,11 @@ room:
             door:
               id: connection-24-door
               assetRef: dnd5e:env:fantasy-kingdom:castle_gateway_doorway_large_01
+              framePresentation:
+                span:
+                  before: 4.875161352057157
+                  after: 4.876041194539318
+                faceFinishes: []
       - id: wall-h-144-104-138
         label: wall-h-144-104-138
         line:
@@ -2536,7 +2641,7 @@ room:
             z: -99.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2651,7 +2756,7 @@ room:
             z: -47.25
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2674,7 +2779,7 @@ room:
             z: -39.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2697,7 +2802,7 @@ room:
             z: -21.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2711,10 +2816,15 @@ room:
         openings:
           - id: connection-17-opening
             position: 9
-            width: 3
+            width: 1.5094188451766968
             door:
               id: connection-17-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-v-104-52-58
         label: wall-v-104-52-58
         line:
@@ -2726,7 +2836,7 @@ room:
             z: -12.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2749,7 +2859,7 @@ room:
             z: 12.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2763,10 +2873,15 @@ room:
         openings:
           - id: connection-19-opening
             position: 12
-            width: 3
+            width: 1.5094188451766968
             door:
               id: connection-19-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-v-104-75-104
         label: wall-v-104-75-104
         line:
@@ -2778,7 +2893,7 @@ room:
             z: 56.25
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2792,10 +2907,15 @@ room:
         openings:
           - id: connection-20-opening
             position: 21
-            width: 4.5
+            width: 1.5094188451766968
             door:
               id: connection-20-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-v-104-104-121
         label: wall-v-104-104-121
         line:
@@ -2807,7 +2927,7 @@ room:
             z: 81.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2830,7 +2950,7 @@ room:
             z: 116.25
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2853,7 +2973,7 @@ room:
             z: -39.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2867,10 +2987,15 @@ room:
         openings:
           - id: connection-15-opening
             position: 45.033320996790806
-            width: 5.196152422706632
+            width: 1.5094188451766968
             door:
               id: connection-15-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-h-104-52-104
         label: wall-h-104-52-104
         line:
@@ -2882,7 +3007,7 @@ room:
             z: 56.25
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2896,10 +3021,15 @@ room:
         openings:
           - id: connection-22-opening
             position: 45.033320996790806
-            width: 5.196152422706632
+            width: 1.5094188451766968
             door:
               id: connection-22-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-h-104-138-150
         label: wall-h-104-138-150
         line:
@@ -2911,7 +3041,7 @@ room:
             z: 56.25
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -2925,10 +3055,15 @@ room:
         openings:
           - id: connection-28-opening
             position: 10.392304845413264
-            width: 3.4641016151377544
+            width: 1.5094188451766968
             door:
               id: connection-28-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-h-104-150-173
         label: wall-h-104-150-173
         line:
@@ -2986,7 +3121,7 @@ room:
             z: -47.25
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -3000,10 +3135,15 @@ room:
         openings:
           - id: connection-25-opening
             position: 25.5
-            width: 3
+            width: 1.5094188451766968
             door:
               id: connection-25-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-v-138-35-58
         label: wall-v-138-35-58
         line:
@@ -3015,7 +3155,7 @@ room:
             z: -12.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -3038,7 +3178,7 @@ room:
             z: 12.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -3061,7 +3201,7 @@ room:
             z: 56.25
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -3084,7 +3224,7 @@ room:
             z: 81.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -3107,7 +3247,7 @@ room:
             z: 116.25
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -3130,7 +3270,7 @@ room:
             z: -47.25
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -3144,10 +3284,15 @@ room:
         openings:
           - id: connection-18-opening
             position: 29.444863728670914
-            width: 3.4641016151377544
+            width: 1.5094188451766968
             door:
               id: connection-18-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-h-35-138-150
         label: wall-h-35-138-150
         line:
@@ -3159,7 +3304,7 @@ room:
             z: -47.25
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -3173,10 +3318,15 @@ room:
         openings:
           - id: connection-27-opening
             position: 10.392304845413264
-            width: 3.4641016151377544
+            width: 1.5094188451766968
             door:
               id: connection-27-door
-              assetRef: dnd5e:env:dark-fortress:wall_door_double_01
+              assetRef: dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01
+              framePresentation:
+                span:
+                  before: 1.874992623925209
+                  after: 1.8750071972608566
+                faceFinishes: []
       - id: wall-h-35-150-173
         label: wall-h-35-150-173
         line:
@@ -3211,7 +3361,7 @@ room:
             z: -12.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -3234,7 +3384,7 @@ room:
             z: 12.75
         appearance:
           assetRef: dnd5e:env:fantasy-kingdom:castle_wall_01
-          height: 3
+          height: 3.72
           thickness: 0.3
           elevation: 0
         blocker:
@@ -5768,37 +5918,38 @@ room:
     doorBindings:
       connection-01-door: {}
       connection-06-door: {}
-      connection-02-door: {}
-      connection-13-door: {}
-      connection-14-door: {}
-      connection-26-door: {}
-      connection-03-door: {}
-      connection-04-door: {}
-      connection-08-door: {}
-      connection-10-door: {}
-      stables-forecourt-door: {}
-      connection-05-door: {}
-      connection-16-door: {}
-      connection-07-door: {}
-      passage-stables-door: {}
-      connection-09-door: {}
-      connection-11-door: {}
-      connection-12-door: {}
-      connection-23-door: {}
-      connection-21-door: {}
-      connection-29-door: {}
-      passage-prison-door: {}
+      connection-02-door: { closed: true }
+      connection-13-door: { closed: true }
+      connection-14-door: { closed: true }
+      connection-26-door: { closed: true }
+      connection-03-door: { closed: true }
+      connection-04-door: { closed: true }
+      connection-08-door: { closed: true }
+      connection-10-door: { closed: true }
+      stables-forecourt-door: { closed: true }
+      connection-05-door: { closed: true }
+      connection-16-door: { closed: true }
+      connection-07-door: { closed: true }
+      passage-stables-door: { closed: true }
+      connection-09-door: { closed: true }
+      connection-11-door: { closed: true }
+      connection-12-door: { closed: true }
+      connection-21-door: { closed: true }
+      connection-29-door: { closed: true }
+      passage-prison-door: { closed: true }
       connection-24-door: {}
       connection-30-door: {}
-      connection-17-door: {}
-      connection-19-door: {}
-      connection-20-door: {}
-      connection-15-door: {}
-      connection-22-door: {}
-      connection-28-door: {}
-      connection-25-door: {}
-      connection-18-door: {}
-      connection-27-door: {}
+      connection-17-door: { closed: true }
+      connection-19-door: { closed: true }
+      connection-20-door: { closed: true }
+      connection-15-door: { closed: true }
+      connection-22-door: { closed: true }
+      connection-28-door: { closed: true }
+      connection-25-door: { closed: true }
+      connection-18-door: { closed: true }
+      connection-27-door: { closed: true }
+      4eefb0ad-a3fa-47eb-a620-040f3e70ffeb:
+        closed: true
 behaviorDefinitions:
   gate-guard-1-policy:
     recipe:

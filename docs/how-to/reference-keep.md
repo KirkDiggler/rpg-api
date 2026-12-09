@@ -11,7 +11,7 @@ The shipped file is `content/reference-keep.yaml`. Its native v5 document includ
 ## What is present
 
 - A 28,934-hex footprint across 28 named areas, including exterior grounds and connected interiors.
-- Castle walls throughout, with the 27 exterior perimeter segments at height 8.15 and the remaining walls at height 3. The south entrance into the forecourt uses the large castle gateway; other door styles remain unchanged. Wall lines, opening widths and door identities retain the original layout.
+- Castle walls throughout: 27 exterior perimeter segments at height 8.15 and 49 interior segments at height 3.72. The 29 interior doors use the castle double doorway at its native aperture width (1.5094188451766968), with captured frame spans, and start closed. The south entrance into the forecourt uses the large castle gateway; the other three perimeter doors retain their styles. Wall lines retain the original layout.
 - 216 markers labeled `OBSTACLE`, `MOVE`, `NPC`, `AREA` and similar planning labels. They preserve the intended circulation and placement plan.
 - 55 creatures, each on a side and standing in their room; nobody new speaks yet. The gate: four neutral guards (the first offers entertainment, Performance DC 11, and invited guests, Deception DC 11) and four off-duty gamblers.
 - The captain's and barracks lieutenant's men, the prince and the prison and larder rats, servants and cook, six courtyard nobles, patrol and throne guards, ballroom, banquet and library folk, two priests.

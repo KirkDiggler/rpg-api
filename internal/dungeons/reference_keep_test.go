@@ -88,7 +88,7 @@ func (s *ReferenceKeepSuite) TestShippedKeepProjectsCastleWallsAndForecourtGatew
 	tall := 0
 	for _, wall := range entry.Atlas.StructuralWalls {
 		s.Equal("dnd5e:env:fantasy-kingdom:castle_wall_01", wall.Ref, wall.ID)
-		height := 3.0
+		height := 3.72
 		if perimeter[wall.ID] {
 			height = 8.15
 			tall++
@@ -97,17 +97,37 @@ func (s *ReferenceKeepSuite) TestShippedKeepProjectsCastleWallsAndForecourtGatew
 	}
 	s.Equal(27, tall)
 	s.Require().Len(entry.Atlas.StructuralDoors, 33)
-	gateways := 0
+	gateways, interiors := 0, 0
+	crossings := map[string]int{}
+	for _, crossing := range entry.Atlas.Doorways {
+		crossings[crossing.Door]++
+	}
+	outerDoors := map[string]bool{
+		"reference-keep/connection-01-door": true,
+		"reference-keep/connection-06-door": true,
+		"reference-keep/connection-30-door": true,
+	}
 	for _, door := range entry.Atlas.StructuralDoors {
 		if door.ID == "reference-keep/connection-24-door" {
 			s.Equal("dnd5e:env:fantasy-kingdom:castle_gateway_doorway_large_01", door.Ref)
 			s.InDelta(8.15*feetPerUnit, door.Height, 1e-9)
 			gateways++
-		} else {
+		} else if outerDoors[door.ID] {
 			s.Equal("dnd5e:env:dark-fortress:wall_door_double_01", door.Ref, door.ID)
+		} else {
+			s.Equal("dnd5e:env:fantasy-kingdom:castle_wall_doorway_double_01", door.Ref, door.ID)
+			s.InDelta(3.72*feetPerUnit, door.Height, 1e-9, door.ID)
+			s.InDelta(1.5094188451766968*feetPerUnit,
+				math.Hypot(door.To.X-door.From.X, door.To.Y-door.From.Y), 1e-9, door.ID)
+			s.NotNil(door.FramePresentation, door.ID)
+			s.Positive(crossings[door.ID], "%s must remain traversable when opened", door.ID)
+			interiors++
 		}
 	}
 	s.Equal(1, gateways)
+	s.Equal(29, interiors)
+	s.Contains(crossings, "reference-keep/4eefb0ad-a3fa-47eb-a620-040f3e70ffeb", "retain the operator's replacement door")
+	s.NotContains(crossings, "reference-keep/connection-23-door", "the replaced door does not survive alongside it")
 }
 
 // keepCastDeclarations is the count the keep holds: the 8 creatures it shipped
