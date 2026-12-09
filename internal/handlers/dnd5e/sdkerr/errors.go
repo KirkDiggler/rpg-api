@@ -636,7 +636,15 @@ func StatusErrorFor(err error, viewer string) error {
 		// table the author closed. The table's own state refusing a
 		// well-formed move; the session's sentence stays.
 		errors.Is(err, sdk.ErrBarred),
-		errors.Is(err, sdk.ErrTableClosed):
+		errors.Is(err, sdk.ErrTableClosed),
+		// ErrTableFromBeforeTheChange, ErrCannotPayAtTable
+		// (rpg-project#1632): a table saved before the table changed (the
+		// rest of the run works; only a new run plays at it), and a stake or
+		// fine the wallet cannot cover after the deal asked and was told yes.
+		// The table's own state refusing a well-formed move; the session's
+		// sentence stays.
+		errors.Is(err, sdk.ErrTableFromBeforeTheChange),
+		errors.Is(err, sdk.ErrCannotPayAtTable):
 		return status.Error(codes.FailedPrecondition, err.Error())
 
 	// ErrCannotMove (rpg-project#990) without its detail: the session's

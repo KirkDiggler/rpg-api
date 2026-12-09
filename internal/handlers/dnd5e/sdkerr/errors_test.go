@@ -219,6 +219,11 @@ func sentinelCases() []sentinelCase {
 		// The table's tools (session v0.259.0).
 		{"ErrBarred", sdk.ErrBarred, codes.FailedPrecondition},
 		{"ErrTableClosed", sdk.ErrTableClosed, codes.FailedPrecondition},
+		// The newest table (rpg-project#1632): a table saved before the table
+		// changed, and a stake or fine the wallet cannot cover after the deal
+		// asked and was told yes.
+		{"ErrTableFromBeforeTheChange", sdk.ErrTableFromBeforeTheChange, codes.FailedPrecondition},
+		{"ErrCannotPayAtTable", sdk.ErrCannotPayAtTable, codes.FailedPrecondition},
 		{"ErrNotInInventory", sdk.ErrNotInInventory, codes.FailedPrecondition},
 		// ErrNotAPack (Unpack, rpg-toolkit#1544): a real, resolvable item
 		// that simply isn't a Pack. Same shape as ErrNotAVendor above.
