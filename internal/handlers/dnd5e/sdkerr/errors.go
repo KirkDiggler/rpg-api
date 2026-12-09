@@ -644,7 +644,12 @@ func StatusErrorFor(err error, viewer string) error {
 		// The table's own state refusing a well-formed move; the session's
 		// sentence stays.
 		errors.Is(err, sdk.ErrTableFromBeforeTheChange),
-		errors.Is(err, sdk.ErrCannotPayAtTable):
+		errors.Is(err, sdk.ErrCannotPayAtTable),
+		// ErrFightAtTable (rpg-project#1617, ruling 32): a deal while any
+		// creature seated at the table is in a fight. The table's own state
+		// refusing a well-formed move, and over when the fight is; the
+		// session's sentence stays.
+		errors.Is(err, sdk.ErrFightAtTable):
 		return status.Error(codes.FailedPrecondition, err.Error())
 
 	// ErrCannotMove (rpg-project#990) without its detail: the session's
