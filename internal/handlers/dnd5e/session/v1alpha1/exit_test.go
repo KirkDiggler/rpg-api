@@ -3,6 +3,7 @@ package sessionv1alpha1
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
@@ -26,11 +27,11 @@ func TestExit_Unauthenticated_Errors(t *testing.T) {
 func TestExit_HappyPath(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	mgr := sessionv1alpha1mock.NewMockManager(ctrl)
-	mgr.EXPECT().Exit(gomock.Any(), &sdk.ExitInput{Session: "sess-1", Member: "char-1"}).Return(&sdk.ExitOutput{
+	mgr.EXPECT().Exit(gomock.Any(), &sdk.ExitInput{Session: "sess-1", Member: "char-1", At: tableClock}).Return(&sdk.ExitOutput{
 		Outcome: sdk.MemberOutcome{ID: "char-1", Position: spatial.Position{X: 1, Y: 1}},
 	}, nil)
 
-	h := &Handler{manager: mgr, characters: anyMemberOwnedBy(ctrl, "alice")}
+	h := &Handler{manager: mgr, characters: anyMemberOwnedBy(ctrl, "alice"), now: func() time.Time { return tableClock }}
 	ctx := auth.WithPlayerID(context.Background(), "alice")
 	resp, err := h.Exit(ctx, &sessionpb.ExitRequest{Session: "sess-1", Member: "char-1"})
 	require.NoError(t, err)
