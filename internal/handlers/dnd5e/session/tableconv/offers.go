@@ -24,6 +24,7 @@ var sendsArm = map[string]storypb.TableMoveSend{
 	string(sdk.TableMoveKeep):   storypb.TableMoveSend_TABLE_MOVE_SEND_KEEP,
 	string(sdk.TableMoveShow):   storypb.TableMoveSend_TABLE_MOVE_SEND_SHOW,
 	string(sdk.TableMoveWatch):  storypb.TableMoveSend_TABLE_MOVE_SEND_WATCH,
+	string(sdk.TableMovePlayOn): storypb.TableMoveSend_TABLE_MOVE_SEND_PLAY_ON,
 	string(sdk.TableMoveTurn):   storypb.TableMoveSend_TABLE_MOVE_SEND_TURN,
 }
 

@@ -39,6 +39,7 @@ func TestAcceptance_AFightAtTheTableCallsTheHandOff(t *testing.T) {
 		require.Contains(t, offersOf(s.read(who)), "deal", "positive first: %s is offered a deal", who)
 	}
 	s.move("alice", dealReq())
+	playOn(ctxFor("alice"), t, s.h, s.run, "alice")
 	before := s.read("alice")
 	require.NotNil(t, before.GetHand(), "positive first: a hand is open")
 	require.Len(t, before.GetSeats(), 4, "two players and two guards sit")

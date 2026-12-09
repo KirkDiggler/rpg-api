@@ -59,7 +59,7 @@ func TestWithOffers_TheViewersOffersAreCarriedFieldByField(t *testing.T) {
 	require.Equal(t, []int32{4}, moves[3].GetFaces())
 }
 
-// TestWithOffers_EverySendsWordIsItsOwnArm: all ten words the session sends map
+// TestWithOffers_EverySendsWordIsItsOwnArm: all eleven words the session sends map
 // to the one enum value that names the request arm, and no two share one.
 func TestWithOffers_EverySendsWordIsItsOwnArm(t *testing.T) {
 	want := map[sdk.TableMoveKind]storypb.TableMoveSend{
@@ -73,8 +73,9 @@ func TestWithOffers_EverySendsWordIsItsOwnArm(t *testing.T) {
 		sdk.TableMoveShow:   storypb.TableMoveSend_TABLE_MOVE_SEND_SHOW,
 		sdk.TableMoveWatch:  storypb.TableMoveSend_TABLE_MOVE_SEND_WATCH,
 		sdk.TableMoveTurn:   storypb.TableMoveSend_TABLE_MOVE_SEND_TURN,
+		sdk.TableMovePlayOn: storypb.TableMoveSend_TABLE_MOVE_SEND_PLAY_ON,
 	}
-	require.Len(t, want, 10, "the session has ten words")
+	require.Len(t, want, 11, "the session has eleven words")
 	seen := map[storypb.TableMoveSend]sdk.TableMoveKind{}
 	for word, arm := range want {
 		require.NotEqual(t, storypb.TableMoveSend_TABLE_MOVE_SEND_UNSPECIFIED, arm)
@@ -151,4 +152,26 @@ func TestGameTableToProto_TakesNoOffersEvenWhenTheViewHoldsThem(t *testing.T) {
 	view := midTurn()
 	view.Offered = []tableplay.OfferedMove{{Name: "keep", Sends: "keep", AtLeast: 1}}
 	require.Nil(t, GameTableToProto(view).GetOffers())
+}
+
+// TestGameTableToProto_PlayOnOfferCarriesItsWait: the nudge is offered as its own
+// arm (PLAY_ON) with the instant it may be sent, as the session set it. The
+// name of the test keeps the issue's wording; the offers ride WithOffers.
+func TestGameTableToProto_PlayOnOfferCarriesItsWait(t *testing.T) {
+	notBefore := time.Date(2026, 12, 9, 12, 0, 3, 0, time.UTC)
+	got := WithOffers(GameTableToProto(midTurn()), &sdk.TableOffers{Moves: []tableplay.OfferedMove{
+		{Name: "play_on", Sends: string(sdk.TableMovePlayOn), NotBefore: notBefore},
+	}})
+
+	moves := got.GetOffers().GetMoves()
+	require.Len(t, moves, 1)
+	require.Equal(t, "play_on", moves[0].GetMove())
+	require.Equal(t, storypb.TableMoveSend_TABLE_MOVE_SEND_PLAY_ON, moves[0].GetSends())
+	require.NotNil(t, moves[0].GetNotBefore(), "the wait is carried")
+	require.True(t, notBefore.Equal(moves[0].GetNotBefore().AsTime()), "not_before is the session's instant: %v", moves[0].GetNotBefore().AsTime())
+
+	// A game with no beat leaves the wait absent, not the zero instant.
+	none := WithOffers(GameTableToProto(midTurn()), &sdk.TableOffers{Moves: []tableplay.OfferedMove{{Name: "play_on", Sends: "play_on"}}})
+	require.Equal(t, storypb.TableMoveSend_TABLE_MOVE_SEND_PLAY_ON, none.GetOffers().GetMoves()[0].GetSends())
+	require.Nil(t, none.GetOffers().GetMoves()[0].GetNotBefore())
 }

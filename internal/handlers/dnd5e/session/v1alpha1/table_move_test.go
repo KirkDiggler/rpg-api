@@ -314,3 +314,46 @@ func TestTableMove_TheCupRefusalsKeepTheirSentence(t *testing.T) {
 		})
 	}
 }
+
+// TestTableMove_PlayOnReachesTheSDK: the nudge arm is the SDK's play_on kind. It
+// carries nothing but who, which table and the server's time: no pick, index
+// or face is read for it.
+func TestTableMove_PlayOnReachesTheSDK(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	mgr := sessionv1alpha1mock.NewMockManager(ctrl)
+	mgr.EXPECT().TableMove(gomock.Any(), &sdk.TableMoveInput{
+		Session: tableSession, Member: tableMember, Table: tableID, Kind: sdk.TableMovePlayOn, At: tableClock,
+	}).Return(&sdk.TableMoveOutput{}, nil)
+
+	h := &Handler{manager: mgr, characters: anyMemberOwnedBy(ctrl, "alice"), now: func() time.Time { return tableClock }}
+	ctx := auth.WithPlayerID(context.Background(), "alice")
+	_, err := h.TableMove(ctx, &sessionpb.TableMoveRequest{
+		Session: tableSession, Member: tableMember, TableId: tableID,
+		Move: &sessionpb.TableMoveRequest_PlayOn{PlayOn: &sessionpb.TablePlayOn{}},
+	})
+	require.NoError(t, err)
+}
+
+// TestTableMove_ANudgeWithNothingDueIsASuccessWithTheTableUnchanged: the session
+// answers a nudge that has nothing due with the table as it was and an empty
+// save and delivery report. That is a 200, never an error: two clients nudging at
+// once must both be answered. Its mutant: the handler refusing an answer whose
+// save report is empty (InvalidArgument) makes this fail on the NoError line.
+func TestTableMove_ANudgeWithNothingDueIsASuccessWithTheTableUnchanged(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	mgr := sessionv1alpha1mock.NewMockManager(ctrl)
+	view := tableMidTurn()
+	mgr.EXPECT().TableMove(gomock.Any(), gomock.Any()).Return(&sdk.TableMoveOutput{Table: view}, nil)
+
+	h := &Handler{manager: mgr, characters: anyMemberOwnedBy(ctrl, "alice"), now: func() time.Time { return tableClock }}
+	ctx := auth.WithPlayerID(context.Background(), "alice")
+	resp, err := h.TableMove(ctx, &sessionpb.TableMoveRequest{
+		Session: tableSession, Member: tableMember, TableId: tableID,
+		Move: &sessionpb.TableMoveRequest_PlayOn{PlayOn: &sessionpb.TablePlayOn{}},
+	})
+	require.NoError(t, err)
+	require.True(t, proto.Equal(tableconv.StampPerViewer(tableconv.GameTableToProto(view), tableClock), resp.GetTable()), "the table is as it was")
+	require.Empty(t, resp.GetSaved().GetWritten(), "nothing was saved")
+	require.Empty(t, resp.GetSaved().GetFailed())
+	require.False(t, resp.GetDelivery().GetFailed(), "nothing was told")
+}
