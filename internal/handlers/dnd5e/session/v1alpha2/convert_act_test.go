@@ -1,6 +1,7 @@
 package sessionv1alpha2
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
@@ -965,6 +966,27 @@ func tableAfter() tableplay.View {
 			{Member: "alice", Kept: []int{3, 1, 3}, Rolled: []int{6, 5}, Total: 1},
 		}},
 	}
+}
+
+// TestACalledOffStepsActNamesTheWorldAndConvertsCleanly: a hand called off (a
+// fight at the table, nobody at it) is the world's doing. The record row is
+// decoded by the session's own decode, so the act has By = the world with no
+// member id, and it crosses as a PARTY_KIND_WORLD party with no id, the act
+// refused never and a seat never named. Its mutant: dropping the world row of
+// partyKindToProto refuses the act on the NoError line.
+func (s *ConvertActSuite) TestACalledOffStepsActNamesTheWorldAndConvertsCleanly() {
+	fields := json.RawMessage(`{"beat":"table_step","actor":"alice","table":"mess-hall-table","step":"called_off","data":{"kind":"called_off","seat":"alice"}}`)
+	body, err := sdk.TableStepOfRecord(fields)
+	s.Require().NoError(err)
+	s.Require().Equal(sdk.Party{Kind: sdk.PartyWorld}, body.By, "the session says the world did it")
+
+	got, err := actToProto(sdk.Act{ID: "id-1", Family: sdk.FamilyAct, Body: body})
+	s.Require().NoError(err, "a world party at a table step is spelled, not refused")
+	step := got.GetTableStep()
+	s.Require().NotNil(step)
+	s.Equal(sessionpb.TableStepKind_TABLE_STEP_KIND_CALLED_OFF, step.GetKind())
+	s.Equal(sessionpb.PartyKind_PARTY_KIND_WORLD, step.GetBy().GetKind())
+	s.Empty(step.GetBy().GetId(), "no member id: the first seat is not handed to readers as the doer")
 }
 
 // TestTableStepToProtoSpellsEachKind pins rpg-project#1458: each of the
