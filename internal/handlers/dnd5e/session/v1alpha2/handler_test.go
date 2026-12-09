@@ -430,8 +430,8 @@ func (s *RecordHandlerSuite) TestAnUnknownKindRowIsTheUnspecifiedKind() {
 // the raw fields, and is reported.
 func (s *RecordHandlerSuite) TestAnUnreadableRowKeepsItsRawFieldsAndNoTypedStep() {
 	for name, evt := range map[string]sdk.RecordEvent{
-		"data that is no step":     stepRow("id-03", "rolled", `"nope"`),
-		"fields that are no row":   {ID: "id-04", Beat: "table_step", Fields: json.RawMessage(`[1,2]`)},
+		"data that is no step":   stepRow("id-03", "rolled", `"nope"`),
+		"fields that are no row": {ID: "id-04", Beat: "table_step", Fields: json.RawMessage(`[1,2]`)},
 	} {
 		evt.Audience = []string{"bob"}
 		out, err := recordEventToProto(evt)
