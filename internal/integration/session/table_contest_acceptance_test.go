@@ -131,6 +131,10 @@ func TestContest_SavedReachesEverySeatAndABystanderAndTheWorkingTheSaverAlone(t 
 		require.Equal(t, contestMoveName, saved[0].GetMove())
 		require.Nil(t, saved[0].GetRoll(), "a saved step never carries a roll (%s)", who)
 	}
+	// THE BYSTANDER (in the run, never seated) is told the public step, then none of the working.
+	savedForHim := stepsOfKind(got[bystander], storypb.TableStepKind_TABLE_STEP_KIND_SAVED)
+	require.Len(t, savedForHim, 1, "positive first: the bystander RECEIVES the public saved act")
+	require.Nil(t, savedForHim[0].GetRoll(), "and it carries no roll")
 	working := stepsOfKind(got["alice"], storypb.TableStepKind_TABLE_STEP_KIND_SAVE_WORKING)
 	require.Len(t, working, 1, "positive first: the saver is told her working")
 	require.NotNil(t, working[0].GetRoll(), "the working carries the roll")
