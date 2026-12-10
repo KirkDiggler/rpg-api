@@ -49,7 +49,6 @@ games:
     scores:
       pot:       { shared: true }
       watch:     { perPlayer: true, perHand: true }
-      palm-uses: { perPlayer: true, perHand: true, start: 3 }
     steps:
       - open: { cost: stake, into: pot }
       - turns:
@@ -80,10 +79,8 @@ games:
       palm:
         when:
           - { place: cup, empty: false }
-          - { score: palm-uses, reaches: 1 }
         does: { turn: cup, pick: any }
         asks: { skill: sleight-of-hand }
-        pays: { palm-uses: 1 }
     winner: { lowest: total, of: kept }
     tie: split
     showBeatSeconds: 3

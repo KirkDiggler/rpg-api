@@ -414,7 +414,7 @@ func TestAcceptance_ASpotIsToldToTheSpotterAndAFriendButNeverTheTurner(t *testin
 
 	t.Run("sharing own", func(t *testing.T) {
 		hh := playACup(t, "spot-own-run", true, bobWatch, func(site string) string {
-			return strings.Replace(site, "    cheats: [palm]\n", "    cheats: [palm]\n    sharing: own\n", 1)
+			return strings.Replace(site, "    payout: pot\n", "    payout: pot\n    sharing: own\n", 1)
 		})
 		s := hh.scene
 		require.Len(t, spotted(hh.pre["bob"]), 1, "bob is told")
@@ -439,10 +439,24 @@ func TestAcceptance_TableRefusalsAreFailedPreconditionInWords(t *testing.T) {
 	s.move("alice", turnReq(0, 1))
 	require.ErrorContains(t, s.moveErr("alice", turnReq(1, 1)), "You have turned 1 die this hand, the most this table's game allows.")
 
-	none := newCheatScene(t, "no-cheat-run", func(site string) string {
-		return strings.Replace(site, "    cheats: [palm]\n", "", 1)
-	})
+	none := newCheatScene(t, "no-cheat-run", withoutPalm)
 	require.Empty(t, none.read("alice").GetCheats(), "precondition: this table allows none")
 	none.move("alice", rollReq())
 	require.ErrorContains(t, none.moveErr("alice", turnReq(0, 1)), "This table does not allow that.")
+}
+
+// withoutPalm is the cheat site with its game written without the palm: a table plays
+// its game as written, so a table that allows no cheat plays a game that has none.
+func withoutPalm(site string) string {
+	for _, old := range []string{
+		"          moves: [roll, show, keep, watch, palm]\n",
+		"      palm:\n        when:\n          - { place: cup, empty: false }\n        does: { turn: cup, pick: any }\n        asks: { skill: sleight-of-hand }\n",
+	} {
+		if !strings.Contains(site, old) {
+			panic("the cheat site no longer says " + old)
+		}
+	}
+	site = strings.Replace(site, "moves: [roll, show, keep, watch, palm]", "moves: [roll, show, keep, watch]", 1)
+
+	return strings.Replace(site, "      palm:\n        when:\n          - { place: cup, empty: false }\n        does: { turn: cup, pick: any }\n        asks: { skill: sleight-of-hand }\n", "", 1)
 }

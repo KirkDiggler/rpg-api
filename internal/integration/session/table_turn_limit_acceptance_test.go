@@ -15,11 +15,24 @@ import (
 	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
 )
 
-// limitOf writes a limit of n turns a hand on the fixture site's cheat
-// (rpg-project#1530). The fixture file itself carries none.
+// limitOf writes a limit of n palms a hand on the fixture site's palm
+// (rpg-project#1530): the score palm-uses, started at n, which the move needs and pays one
+// of. The fixture file itself carries none. It refuses to be a silent no-op.
 func limitOf(n int) func(string) string {
 	return func(site string) string {
-		return strings.Replace(site, "{name: palm, kind: turn}", fmt.Sprintf("{name: palm, kind: turn, usesPerHand: %d}", n), 1)
+		edits := [][2]string{
+			{"      watch:     { perPlayer: true, perHand: true }\n", fmt.Sprintf("      watch:     { perPlayer: true, perHand: true }\n      palm-uses: { perPlayer: true, perHand: true, start: %d }\n", n)},
+			{"          - { place: cup, empty: false }\n        does: { turn: cup, pick: any }", "          - { place: cup, empty: false }\n          - { score: palm-uses, reaches: 1 }\n        does: { turn: cup, pick: any }"},
+			{"        asks: { skill: sleight-of-hand }\n", "        asks: { skill: sleight-of-hand }\n        pays: { palm-uses: 1 }\n"},
+		}
+		for _, e := range edits {
+			if !strings.Contains(site, e[0]) {
+				panic("the cheat site no longer says " + e[0])
+			}
+			site = strings.Replace(site, e[0], e[1], 1)
+		}
+
+		return site
 	}
 }
 
