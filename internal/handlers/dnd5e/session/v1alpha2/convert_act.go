@@ -299,7 +299,10 @@ var tableStepKindToProto = map[tableplay.StepKind]sessionpb.TableStepKind{
 	// A game's saving throw: the total to the table, the working to the saver
 	// alone (who is told is the toolkit's). The record-only steps (status_refused,
 	// nothing_applied, moved) have no wire value and are left unmapped.
-	tableplay.StepSaved:       sessionpb.TableStepKind_TABLE_STEP_KIND_SAVED,
+	tableplay.StepSaved: sessionpb.TableStepKind_TABLE_STEP_KIND_SAVED,
+	// A seat put out of the hand because its move failed (rpg-project#1677): told
+	// with the move that failed; a chosen leave stays folded.
+	tableplay.StepOut:         sessionpb.TableStepKind_TABLE_STEP_KIND_OUT,
 	tableplay.StepSaveWorking: sessionpb.TableStepKind_TABLE_STEP_KIND_SAVE_WORKING,
 	tableplay.StepShown:       sessionpb.TableStepKind_TABLE_STEP_KIND_SHOWN,
 	tableplay.StepWatched:     sessionpb.TableStepKind_TABLE_STEP_KIND_WATCHED,
