@@ -76,3 +76,37 @@ func TestTableStepToProto_ARollGoesOnTheWireOnlyForTheKindsThatMayCarryOne(t *te
 		require.Nil(t, got.GetRoll(), "%s is sent without a roll even when the act holds one", kind)
 	}
 }
+
+// rpg-project#1677: a seat put out of the hand because its move failed is told as
+// OUT, with the move that failed; a chosen leave stays FOLDED.
+func TestTableStepToProto_AnOutStepCarriesTheMoveAndNoRoll(t *testing.T) {
+	got, err := tableStepToProto(sdk.TableStepAct{By: alice, Table: "mess-hall-table", Roll: tableDie, Step: tableplay.Step{
+		Kind: tableplay.StepOut, Seat: "alice", Move: "drink (placeholder)", View: tableAfter()}})
+	require.NoError(t, err)
+	require.Equal(t, sessionpb.TableStepKind_TABLE_STEP_KIND_OUT, got.GetKind())
+	require.Equal(t, "drink (placeholder)", got.GetMove())
+	require.Equal(t, "alice", got.GetSeatMemberId())
+	require.Nil(t, got.GetRoll(), "an out step is sent without a roll even when the act holds one")
+
+	// positive first: a kind that may carry a roll still does, on the same input.
+	working, err := tableStepToProto(sdk.TableStepAct{By: alice, Table: "mess-hall-table", Roll: tableDie, Step: tableplay.Step{
+		Kind: tableplay.StepSaveWorking, Seat: "alice", View: tableAfter()}})
+	require.NoError(t, err)
+	require.NotNil(t, working.GetRoll())
+
+	folded, err := tableStepToProto(sdk.TableStepAct{By: alice, Table: "mess-hall-table", Step: tableplay.Step{
+		Kind: tableplay.StepFolded, Seat: "alice", View: tableAfter()}})
+	require.NoError(t, err)
+	require.Equal(t, sessionpb.TableStepKind_TABLE_STEP_KIND_FOLDED, folded.GetKind(), "a chosen leave stays folded")
+}
+
+// rpg-project#1668: the viewer's own watch-next mark is never on a step's table,
+// which is one view shared by everyone the step is told to.
+func TestTableStepToProto_AStepsTableNeverCarriesTheWatchNextMark(t *testing.T) {
+	view := tableAfter()
+	view.WatchingNext = true
+	got, err := tableStepToProto(sdk.TableStepAct{By: alice, Table: "mess-hall-table", Step: tableplay.Step{
+		Kind: tableplay.StepSat, Seat: "alice", View: view}})
+	require.NoError(t, err)
+	require.False(t, got.GetTable().GetWatchingNext(), "a shared table never says whose seat is marked")
+}

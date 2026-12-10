@@ -71,3 +71,17 @@ func TestWithOffers_EveryArmOfTheWireEnumHasASessionWordThatReachesIt(t *testing
 	}
 	require.GreaterOrEqual(t, arms, 12, "positive first: the walk found the arms (play is the twelfth)")
 }
+
+// rpg-project#1668: the viewer's own watch-next mark rides the per-viewer answer
+// only; the converter every shared table goes through never sets it.
+func TestWatchNext_OnlyTheViewersAnswerCarriesIt(t *testing.T) {
+	view := midTurn()
+	view.WatchingNext = true
+	require.False(t, GameTableToProto(view).GetWatchingNext(), "a shared table never carries it")
+
+	mine := WithWatchingNext(GameTableToProto(view), view)
+	require.True(t, mine.GetWatchingNext(), "positive first: the holder's own answer carries it")
+
+	view.WatchingNext = false
+	require.False(t, WithWatchingNext(GameTableToProto(view), view).GetWatchingNext(), "another seat's answer does not")
+}
