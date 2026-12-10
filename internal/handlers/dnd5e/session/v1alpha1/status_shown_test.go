@@ -133,7 +133,7 @@ func fillNonZero(v reflect.Value) {
 		v.SetFloat(0.5)
 	case reflect.Bool:
 		v.SetBool(true)
-	case reflect.Ptr:
+	case reflect.Pointer:
 		v.Set(reflect.New(v.Type().Elem()))
 		fillNonZero(v.Elem())
 	case reflect.Slice:
