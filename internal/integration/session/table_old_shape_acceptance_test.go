@@ -46,8 +46,11 @@ func TestOldShape_ASavedTableInTheOldWordsIsRefusedByNameAndTheRestOfTheRunReads
 	require.NoError(t, s.h.redis.Set(ctx, key, rewritten, 0).Err())
 
 	const sentence = "This table was saved before the table changed; start a new run to play at it."
-	_, err = s.h.handler.ListTables(ctxFor("alice"), &sessionpb.ListTablesRequest{Session: run, Member: "alice"})
-	refusedAs(t, "the table list", err, codes.FailedPrecondition, sentence)
+	listed, err := s.h.handler.ListTables(ctxFor("alice"), &sessionpb.ListTablesRequest{Session: run, Member: "alice"})
+	require.NoError(t, err, "the list no longer fails whole")
+	require.Empty(t, listed.GetTables())
+	require.Len(t, listed.GetRefused(), 1)
+	require.Equal(t, sentence, listed.GetRefused()[0].GetWords())
 	refusedAs(t, "a move", s.moveErr("alice", rollReq()), codes.FailedPrecondition, sentence)
 
 	view, err := s.h.handler.GetView(ctxFor("alice"), &sessionpb.GetViewRequest{Session: run, Member: "alice"})

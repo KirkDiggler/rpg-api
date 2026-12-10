@@ -126,3 +126,57 @@ func TestTableMove_TheWatchNextMarkIsTheMoversOwn(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, other.GetTable().GetWatchingNext())
 }
+
+// rpg-project#1683: the session's refused tables are copied to the list's `refused`,
+// table id and words verbatim, in the order given.
+func TestListTables_RefusedTablesAreCopiedVerbatim(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	mgr := sessionv1alpha1mock.NewMockManager(ctrl)
+	mgr.EXPECT().Tables(gomock.Any(), gomock.Any()).Return(&sdk.TablesOutput{
+		Tables: []tableplay.View{tableMidTurn()},
+		Refused: []sdk.TableRefused{
+			{Table: "old-one", Words: "words as the session gave them (placeholder)"},
+			{Table: "old-two", Words: "other words (placeholder)"},
+		},
+	}, nil)
+
+	h := &Handler{manager: mgr, characters: anyMemberOwnedBy(ctrl, "alice"), now: func() time.Time { return tableClock }}
+	got, err := h.ListTables(auth.WithPlayerID(context.Background(), "alice"), &sessionpb.ListTablesRequest{Session: tableSession, Member: tableMember})
+	require.NoError(t, err)
+	require.Len(t, got.GetTables(), 1, "positive first: the good table lists")
+	require.Len(t, got.GetRefused(), 2)
+	require.Equal(t, "old-one", got.GetRefused()[0].GetTableId())
+	require.Equal(t, "words as the session gave them (placeholder)", got.GetRefused()[0].GetWords())
+	require.Equal(t, "old-two", got.GetRefused()[1].GetTableId())
+}
+
+// rpg-project#1683: a turn names the face-turning move it is made by; the name goes to
+// the session as sent (judged there); an empty name is today's turn.
+func TestTableMove_ATurnPassesItsMoveNameToTheSDK(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	mgr := sessionv1alpha1mock.NewMockManager(ctrl)
+	var got []*sdk.TableMoveInput
+	mgr.EXPECT().TableMove(gomock.Any(), gomock.Any()).DoAndReturn(
+		func(_ context.Context, in *sdk.TableMoveInput) (*sdk.TableMoveOutput, error) {
+			got = append(got, in)
+			return &sdk.TableMoveOutput{Table: tableMidTurn()}, nil
+		}).Times(2)
+
+	h := &Handler{manager: mgr, characters: anyMemberOwnedBy(ctrl, "alice"), now: func() time.Time { return tableClock }}
+	ctx := auth.WithPlayerID(context.Background(), "alice")
+	turn := func(move string) *sessionpb.TableMoveRequest {
+		return &sessionpb.TableMoveRequest{Session: tableSession, Member: tableMember, TableId: tableID,
+			Move: &sessionpb.TableMoveRequest_Turn{Turn: &sessionpb.TableTurn{Index: 2, Face: 3, Move: move}}}
+	}
+	_, err := h.TableMove(ctx, turn("palm (placeholder)"))
+	require.NoError(t, err)
+	_, err = h.TableMove(ctx, turn(""))
+	require.NoError(t, err)
+
+	require.Len(t, got, 2)
+	require.Equal(t, sdk.TableMoveTurn, got[0].Kind)
+	require.Equal(t, 2, got[0].Index)
+	require.Equal(t, 3, got[0].Face)
+	require.Equal(t, "palm (placeholder)", got[0].Move, "the name goes as sent")
+	require.Empty(t, got[1].Move, "an empty name is today's turn")
+}

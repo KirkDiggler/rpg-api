@@ -36,5 +36,12 @@ func (h *Handler) ListTables(ctx context.Context, req *sessionpb.ListTablesReque
 		tables = append(tables, tableconv.WithOffers(tableconv.WithWatchingNext(stamped, table), out.Offers[table.ID]))
 	}
 
-	return &sessionpb.ListTablesResponse{Tables: tables}, nil
+	// A table saved before the table changed does not stop the others: the session
+	// leaves it out of Tables and says so here, table id and words verbatim.
+	var refused []*sessionpb.TableRefused
+	for _, r := range out.Refused {
+		refused = append(refused, &sessionpb.TableRefused{TableId: r.Table, Words: r.Words})
+	}
+
+	return &sessionpb.ListTablesResponse{Tables: tables, Refused: refused}, nil
 }

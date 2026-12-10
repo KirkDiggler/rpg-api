@@ -302,7 +302,9 @@ var tableStepKindToProto = map[tableplay.StepKind]sessionpb.TableStepKind{
 	tableplay.StepSaved: sessionpb.TableStepKind_TABLE_STEP_KIND_SAVED,
 	// A seat put out of the hand because its move failed (rpg-project#1677): told
 	// with the move that failed; a chosen leave stays folded.
-	tableplay.StepOut:         sessionpb.TableStepKind_TABLE_STEP_KIND_OUT,
+	tableplay.StepOut: sessionpb.TableStepKind_TABLE_STEP_KIND_OUT,
+	// The marker's own watch-next mark (rpg-project#1683), told to the marker alone.
+	tableplay.StepWatchNext:   sessionpb.TableStepKind_TABLE_STEP_KIND_WATCH_NEXT,
 	tableplay.StepSaveWorking: sessionpb.TableStepKind_TABLE_STEP_KIND_SAVE_WORKING,
 	tableplay.StepShown:       sessionpb.TableStepKind_TABLE_STEP_KIND_SHOWN,
 	tableplay.StepWatched:     sessionpb.TableStepKind_TABLE_STEP_KIND_WATCHED,

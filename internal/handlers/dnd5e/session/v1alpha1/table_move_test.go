@@ -11,7 +11,6 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/KirkDiggler/rpg-toolkit/play/tablegame"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/tableplay"
 
@@ -36,13 +35,11 @@ func tableMidTurn() tableplay.View {
 		ID:   tableID,
 		Name: "The mess hall table",
 		Game: tableplay.Game{
-			ID:   "ladys-favor",
-			Name: "Lady's Favor",
-			Rules: tablegame.Rules{
-				Dice: 5, Sides: 6, KeepAtLeast: 1, FaceScores: []int{1, 2, 0, 4, 5, 6}, Low: true,
-			},
+			ID:    "ladys-favor",
+			Name:  "Lady's Favor",
 			Slots: []string{"Wish", "Wager", "Leap", "Favor", "Fortune"},
 		},
+		Facts: &tableplay.GameFacts{Dice: 5, Sides: 6, KeepAtLeast: 1, FaceScores: []int{1, 2, 0, 4, 5, 6}, LowWins: true},
 		Stake: 20,
 		Seats: []tableplay.SeatView{
 			{Member: "off-duty-gambler-1", Guard: true, Purse: 300},

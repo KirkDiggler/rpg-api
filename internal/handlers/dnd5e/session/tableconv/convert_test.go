@@ -10,7 +10,6 @@ import (
 
 	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
 
-	"github.com/KirkDiggler/rpg-toolkit/play/tablegame"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/tableplay"
 )
 
@@ -21,13 +20,11 @@ func midTurn() tableplay.View {
 		ID:   "mess-hall-table",
 		Name: "The mess hall table",
 		Game: tableplay.Game{
-			ID:   "ladys-favor",
-			Name: "Lady's Favor",
-			Rules: tablegame.Rules{
-				Dice: 5, Sides: 6, KeepAtLeast: 1, FaceScores: []int{1, 2, 0, 4, 5, 6}, Low: true,
-			},
+			ID:    "ladys-favor",
+			Name:  "Lady's Favor",
 			Slots: []string{"Wish", "Wager", "Leap", "Favor", "Fortune"},
 		},
+		Facts: &tableplay.GameFacts{Dice: 5, Sides: 6, KeepAtLeast: 1, FaceScores: []int{1, 2, 0, 4, 5, 6}, LowWins: true},
 		Stake: 20,
 		Seats: []tableplay.SeatView{
 			{Member: "off-duty-gambler-1", Guard: true, Purse: 300},
@@ -256,7 +253,7 @@ func TestGameTableToProto_AViewersOwnSeatSaysWatchingAndTurned(t *testing.T) {
 
 func TestGameTableToProto_TheCheatsThisTableAllows(t *testing.T) {
 	view := midTurn()
-	view.Cheats = []tableplay.Cheat{{Name: "palm", Kind: "turn", Skill: "sleight-of-hand"}, {Name: "slip", Kind: "turn"}}
+	view.Cheats = []tableplay.TurnMove{{Name: "palm", Kind: "turn", Skill: "sleight-of-hand"}, {Name: "slip", Kind: "turn"}}
 
 	got := GameTableToProto(view)
 
@@ -288,7 +285,7 @@ func TestGameTableToProto_TurnsLeftKeepsPresence(t *testing.T) {
 
 func TestGameTableToProto_TheCheatCarriesItsLimit(t *testing.T) {
 	view := midTurn()
-	view.Cheats = []tableplay.Cheat{{Name: "palm", Kind: "turn", UsesPerHand: 2}, {Name: "slip", Kind: "turn"}}
+	view.Cheats = []tableplay.TurnMove{{Name: "palm", Kind: "turn", UsesPerHand: 2}, {Name: "slip", Kind: "turn"}}
 	got := GameTableToProto(view)
 	require.Equal(t, int32(2), got.GetCheats()[0].GetUsesPerHand())
 	require.Zero(t, got.GetCheats()[1].GetUsesPerHand(), "no limit is zero on the wire")
