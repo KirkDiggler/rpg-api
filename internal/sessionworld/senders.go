@@ -19,13 +19,13 @@ import (
 
 // Load is the toolkit's load of one authored file with the session's senders.
 func Load(raw []byte) (tkdungeonspec.Compiled, error) {
-	return tkdungeonspec.LoadWith(&tkdungeonspec.LoadInput{Raw: raw, SendersFor: sdk.SendersFor})
+	return tkdungeonspec.LoadWith(&tkdungeonspec.LoadInput{Raw: raw, SendersFor: sdk.SendersFor, Conditions: sdk.ConditionNames()})
 }
 
 // ReadBack is the engine's read-back of one authored file with the session's
 // senders, so a list that states one is said in that sender's words.
 func ReadBack(raw []byte) (*readback.ReadBack, error) {
-	return readback.OfWith(&readback.OfInput{Raw: raw, SendersFor: sdk.SendersFor})
+	return readback.OfWith(&readback.OfInput{Raw: raw, SendersFor: sdk.SendersFor, Conditions: sdk.ConditionNames()})
 }
 
 // MachineWords is the machine's words with the session's senders' moments
