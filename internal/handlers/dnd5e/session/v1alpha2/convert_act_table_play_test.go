@@ -110,3 +110,16 @@ func TestTableStepToProto_AStepsTableNeverCarriesTheWatchNextMark(t *testing.T) 
 	require.NoError(t, err)
 	require.False(t, got.GetTable().GetWatchingNext(), "a shared table never says whose seat is marked")
 }
+
+// rpg-project#1683: the marker's watch_next step is told as WATCH_NEXT, with no roll,
+// total or move (it is not a kind that may carry a roll).
+func TestTableStepToProto_AWatchNextStepCarriesNoRollTotalOrMove(t *testing.T) {
+	got, err := tableStepToProto(sdk.TableStepAct{By: alice, Table: "mess-hall-table", Roll: tableDie, Step: tableplay.Step{
+		Kind: tableplay.StepWatchNext, Seat: "alice", View: tableAfter()}})
+	require.NoError(t, err)
+	require.Equal(t, sessionpb.TableStepKind_TABLE_STEP_KIND_WATCH_NEXT, got.GetKind())
+	require.Equal(t, "alice", got.GetSeatMemberId())
+	require.Nil(t, got.GetRoll(), "no roll even when the act holds one")
+	require.Zero(t, got.GetTotal())
+	require.Empty(t, got.GetMove())
+}
