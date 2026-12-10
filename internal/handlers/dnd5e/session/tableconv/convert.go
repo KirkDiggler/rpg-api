@@ -8,18 +8,12 @@ import (
 
 // GameTableToProto spells one table, field for field, as the session built it.
 func GameTableToProto(v tableplay.View) *storypb.GameTable {
-	rules := v.Game.Rules
 	out := &storypb.GameTable{
 		Id:   v.ID,
 		Name: v.Name,
 		Game: &storypb.TableGame{
 			Id:              v.Game.ID,
 			Name:            v.Game.Name,
-			Dice:            i32(rules.Dice),
-			Sides:           i32(rules.Sides),
-			KeepAtLeast:     i32(rules.KeepAtLeast),
-			FaceScores:      i32s(rules.FaceScores),
-			LowWins:         rules.Low,
 			Slots:           v.Game.Slots,
 			RollBeatSeconds: i32(v.Game.RollBeatSeconds),
 		},
@@ -27,6 +21,15 @@ func GameTableToProto(v tableplay.View) *storypb.GameTable {
 		ButtonMemberId: v.Button,
 		CarryCopper:    i32(v.Carry),
 		HandsPlayed:    i32(v.Hands),
+	}
+	// The game's dice, as the session derived them: copied as given. A game with no
+	// pieces has no facts and its dice fields stay unset, as a contest's always did.
+	if facts := v.Facts; facts != nil {
+		out.Game.Dice = i32(facts.Dice)
+		out.Game.Sides = i32(facts.Sides)
+		out.Game.KeepAtLeast = i32(facts.KeepAtLeast)
+		out.Game.FaceScores = i32s(facts.FaceScores)
+		out.Game.LowWins = facts.LowWins
 	}
 	if v.Seats != nil {
 		out.Seats = make([]*storypb.TableSeat, 0, len(v.Seats))

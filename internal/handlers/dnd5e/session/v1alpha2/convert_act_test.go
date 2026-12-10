@@ -13,7 +13,6 @@ import (
 
 	"github.com/KirkDiggler/rpg-toolkit/tools/spatial"
 
-	"github.com/KirkDiggler/rpg-toolkit/play/tablegame"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/tableplay"
 
@@ -959,8 +958,8 @@ func (s *ConvertActSuite) TestShowToProtoSpellsEachKind() {
 func tableAfter() tableplay.View {
 	return tableplay.View{
 		ID: "mess-hall-table", Name: "The mess hall table",
-		Game: tableplay.Game{ID: "ladys-favor", Name: "Lady's Favor", Slots: []string{"Wish", "Wager", "Leap", "Favor", "Fortune"},
-			Rules: tablegame.Rules{Dice: 5, Sides: 6, KeepAtLeast: 1, FaceScores: []int{1, 2, 0, 4, 5, 6}, Low: true}},
+		Game:   tableplay.Game{ID: "ladys-favor", Name: "Lady's Favor", Slots: []string{"Wish", "Wager", "Leap", "Favor", "Fortune"}},
+		Facts:  &tableplay.GameFacts{Dice: 5, Sides: 6, KeepAtLeast: 1, FaceScores: []int{1, 2, 0, 4, 5, 6}, LowWins: true},
 		Stake:  20,
 		Seats:  []tableplay.SeatView{{Member: "gate-1", Guard: true, Purse: 280}, {Member: "alice"}},
 		Button: "gate-1",
