@@ -87,7 +87,7 @@ func TestAcceptance_AGuardsMachineSaysHowHePlaysAndAStatusChangesIt(t *testing.T
 	_, err = sessionworld.Compile([]byte(unknown))
 	require.Error(t, err, "an answer the table does not know is refused")
 	require.NotContains(t, err.Error(), "is retired", "the reason is the table's, not the retirement")
-	require.Contains(t, err.Error(), "write `keep`, `turn` and `watch` and nothing else", "the table says which answers it knows")
+	require.Contains(t, err.Error(), "write `keep`, `make` and `watch` and nothing else", "the table says which answers it knows")
 	require.Contains(t, err.Error(), `unknown field "everything"`, "and which word it refused")
 
 	dungeon, err := sessionworld.Compile(raw)

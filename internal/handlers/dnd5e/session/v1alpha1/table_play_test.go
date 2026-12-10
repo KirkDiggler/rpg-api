@@ -13,6 +13,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/tableplay"
 
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 	"github.com/KirkDiggler/rpg-api/internal/auth"
@@ -86,4 +87,42 @@ func TestTableMove_ANameNotOfferedIsRefusedWithTheToolkitsSentence(t *testing.T)
 	requireCode(t, err, codes.InvalidArgument)
 	require.Equal(t, reason.Error(), status.Convert(err).Message(), "the toolkit's sentence, unchanged")
 	require.True(t, errors.Is(reason, sdk.ErrBadTableMove))
+}
+
+// rpg-project#1668: the mark is on the answers built for one viewer (TableMove and
+// ListTables) from that viewer's own view, and nowhere else.
+func TestListTables_TheWatchNextMarkIsTheReadersOwn(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	mgr := sessionv1alpha1mock.NewMockManager(ctrl)
+	marked := tableMidTurn()
+	marked.WatchingNext = true
+	mgr.EXPECT().Tables(gomock.Any(), gomock.Any()).Return(&sdk.TablesOutput{Tables: []tableplay.View{marked}}, nil)
+	mgr.EXPECT().Tables(gomock.Any(), gomock.Any()).Return(&sdk.TablesOutput{Tables: []tableplay.View{tableMidTurn()}}, nil)
+
+	h := &Handler{manager: mgr, characters: anyMemberOwnedBy(ctrl, "alice"), now: func() time.Time { return tableClock }}
+	ctx := auth.WithPlayerID(context.Background(), "alice")
+	holder, err := h.ListTables(ctx, &sessionpb.ListTablesRequest{Session: tableSession, Member: tableMember})
+	require.NoError(t, err)
+	require.True(t, holder.GetTables()[0].GetWatchingNext(), "positive first: the holder reads her own mark")
+	other, err := h.ListTables(ctx, &sessionpb.ListTablesRequest{Session: tableSession, Member: tableMember})
+	require.NoError(t, err)
+	require.False(t, other.GetTables()[0].GetWatchingNext(), "a reader whose view carries none is sent none")
+}
+
+func TestTableMove_TheWatchNextMarkIsTheMoversOwn(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	mgr := sessionv1alpha1mock.NewMockManager(ctrl)
+	marked := tableMidTurn()
+	marked.WatchingNext = true
+	mgr.EXPECT().TableMove(gomock.Any(), gomock.Any()).Return(&sdk.TableMoveOutput{Table: marked}, nil)
+	mgr.EXPECT().TableMove(gomock.Any(), gomock.Any()).Return(&sdk.TableMoveOutput{Table: tableMidTurn()}, nil)
+
+	h := &Handler{manager: mgr, characters: anyMemberOwnedBy(ctrl, "alice"), now: func() time.Time { return tableClock }}
+	ctx := auth.WithPlayerID(context.Background(), "alice")
+	holder, err := h.TableMove(ctx, sitRequest())
+	require.NoError(t, err)
+	require.True(t, holder.GetTable().GetWatchingNext())
+	other, err := h.TableMove(ctx, sitRequest())
+	require.NoError(t, err)
+	require.False(t, other.GetTable().GetWatchingNext())
 }

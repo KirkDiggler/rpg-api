@@ -153,3 +153,36 @@ func TestContest_SavedReachesEverySeatAndABystanderAndTheWorkingTheSaverAlone(t 
 		}
 	}
 }
+
+// rpg-project#1677: a seat put out because its save failed is told OUT with the
+// move that failed, to the whole table, and is not told FOLDED.
+func TestContest_AFailedSaveReadsOutWithTheMoveNotFolded(t *testing.T) {
+	s := aContestHand(t, "contest-out-run")
+	s.dice.queue(1)
+	got := map[string][]*storypb.Act{}
+	got[bystander] = watchActs(ctxFor(bystander), t, s.h, s.run, bystander, func() {
+		got["bob"] = watchActs(ctxFor("bob"), t, s.h, s.run, "bob", func() {
+			got["alice"] = watchActs(ctxFor("alice"), t, s.h, s.run, "alice", func() {
+				s.move("alice", playReq(contestMoveName))
+			})
+		})
+	})
+	for _, who := range []string{"alice", "bob", bystander} {
+		out := stepsOfKind(got[who], storypb.TableStepKind_TABLE_STEP_KIND_OUT)
+		require.Len(t, out, 1, "%s is told alice is out", who)
+		require.Equal(t, contestMoveName, out[0].GetMove())
+		require.Equal(t, "alice", out[0].GetSeatMemberId())
+		require.Nil(t, out[0].GetRoll())
+		require.Empty(t, stepsOfKind(got[who], storypb.TableStepKind_TABLE_STEP_KIND_FOLDED), "%s: a failed save is not a fold", who)
+	}
+}
+
+// a chosen leave in the middle of a dice hand still reads FOLDED.
+func TestDiceTable_AChosenLeaveMidHandStillReadsFolded(t *testing.T) {
+	s := newCheatScene(t, "dice-leave-run", nil)
+	acts := watchActs(ctxFor("bob"), t, s.h, s.run, "bob", func() {
+		s.move("alice", &sessionpb.TableMoveRequest{Move: &sessionpb.TableMoveRequest_Leave{Leave: &sessionpb.TableLeave{}}})
+	})
+	require.NotEmpty(t, stepsOfKind(acts, storypb.TableStepKind_TABLE_STEP_KIND_FOLDED), "positive first: the leave folded her")
+	require.Empty(t, stepsOfKind(acts, storypb.TableStepKind_TABLE_STEP_KIND_OUT), "a chosen leave is not out")
+}
