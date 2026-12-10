@@ -131,9 +131,9 @@ func TestAcceptance_APlayerShortOfTheStakeReadsHowShort(t *testing.T) {
 const oldRunFixture = "testdata/table_sitting_v0.275.2.json"
 
 // TestAcceptance_ARunSavedBeforeTheChangeSaysSoAtTheTableAndPlaysOn: the
-// table's two reads are refused with the old-table sentence and
-// FAILED_PRECONDITION (the tables list WHOLE, a table move for any move), and
-// every other call of the run works.
+// table is left out of the list and named in `refused` with the old-table sentence
+// (rpg-project#1683; before, the whole list failed), a table move for any move is
+// refused with it and FAILED_PRECONDITION, and every other call of the run works.
 func TestAcceptance_ARunSavedBeforeTheChangeSaysSoAtTheTableAndPlaysOn(t *testing.T) {
 	s := newCheatScene(t, "old-run", nil)
 	ctx := ctxFor("alice")
@@ -158,13 +158,21 @@ func TestAcceptance_ARunSavedBeforeTheChangeSaysSoAtTheTableAndPlaysOn(t *testin
 
 	// The table's own calls say it is old, in the session's words.
 	fp := codes.FailedPrecondition
-	_, err = s.h.handler.ListTables(ctx, &sessionpb.ListTablesRequest{Session: s.run, Member: "alice"})
-	refusedAs(t, "tables list", err, fp, sentenceOldTable)
+	// the list no longer fails whole (rpg-project#1683): the old table is left out of
+	// `tables` and named in `refused` with the session's sentence.
+	listed, err = s.h.handler.ListTables(ctx, &sessionpb.ListTablesRequest{Session: s.run, Member: "alice"})
+	require.NoError(t, err)
+	require.Empty(t, listed.GetTables())
+	require.Len(t, listed.GetRefused(), 1)
+	require.Equal(t, messHallTable, listed.GetRefused()[0].GetTableId())
+	require.Equal(t, sentenceOldTable, listed.GetRefused()[0].GetWords())
 	for name, req := range map[string]*sessionpb.TableMoveRequest{"sit": sitReq(), "deal": dealReq(), "roll": rollReq(), "leave": leaveReq()} {
 		refusedAs(t, "table move "+name, s.moveErr("alice", req), fp, sentenceOldTable)
 	}
-	_, err = s.h.handler.ListTables(ctxFor("bob"), &sessionpb.ListTablesRequest{Session: s.run, Member: "bob"})
-	refusedAs(t, "tables list, another player", err, fp, sentenceOldTable)
+	listed, err = s.h.handler.ListTables(ctxFor("bob"), &sessionpb.ListTablesRequest{Session: s.run, Member: "bob"})
+	require.NoError(t, err)
+	require.Len(t, listed.GetRefused(), 1, "another player is told the same")
+	require.Equal(t, sentenceOldTable, listed.GetRefused()[0].GetWords())
 
 	// Everything else of the run still works: reading what she can do, walking,
 	// and leaving the run.

@@ -15,7 +15,7 @@ import (
 // THE CONTEST, SERVED (rpg-project#1661, S22e): a site names the toolkit's
 // built-in contest, a seat makes its move by NAME through TableMove, and what the
 // game keeps (its scores, its saves) reaches the screen. EVERY KEY, WORD AND NAME
-// HERE IS A PLACEHOLDER OF OURS (`builtin:`, `gives:`, `drinking-contest`, the move
+// HERE IS A PLACEHOLDER OF OURS (the contest's names: the game id, the move
 // `drink`, the scores `dc` and `drinks`, the status `tipsy`): the API reads none.
 
 const (
