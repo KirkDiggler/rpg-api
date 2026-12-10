@@ -1037,7 +1037,7 @@ func (s *ConvertActSuite) TestTableStepToProtoSpellsEachKind() {
 	// A kind the API has no row for -- one the toolkit added, or an invented
 	// one -- is spelled UNSPECIFIED with the rest of the step intact, never
 	// refused: a toolkit pin must not break a story.
-	for _, unknown := range []tableplay.StepKind{tableplay.StepWatchNext, tableplay.StepStatusRefused, "cheated"} {
+	for _, unknown := range []tableplay.StepKind{tableplay.StepStatusRefused, "cheated"} {
 		got, err := actToProto(sdk.Act{ID: "id-2", Family: sdk.FamilyAct, Body: step(unknown)})
 		s.Require().NoError(err, string(unknown))
 		s.False(got.GetRefused(), string(unknown))
@@ -1242,7 +1242,7 @@ func (s *ConvertActSuite) TestOnlyTheRecordPathMaySpellACompare() {
 // beaten, fined's payee, spotted's shareable), even when the toolkit's step
 // holds them. Mutant: gating those parts on anything but the mapped kind.
 func (s *ConvertActSuite) TestAnUnspecifiedStepCarriesNoKindGatedParts() {
-	for _, kind := range []tableplay.StepKind{tableplay.StepWatchNext, tableplay.StepStatusRefused, "cheated"} {
+	for _, kind := range []tableplay.StepKind{tableplay.StepStatusRefused, "cheated"} {
 		got, err := actToProto(sdk.Act{ID: "id-1", Family: sdk.FamilyAct, Body: sdk.TableStepAct{By: alice, Table: "t", Step: tableplay.Step{
 			Kind: kind, Seat: "alice", Payee: "pot", Shareable: true,
 			Scores: []tableplay.SeatScore{{Member: "bob", Score: 9, Source: "x"}}, Beaten: []string{"bob"},

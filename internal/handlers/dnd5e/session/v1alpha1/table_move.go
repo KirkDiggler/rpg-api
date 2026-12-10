@@ -93,6 +93,9 @@ func tableMoveInputFromProto(req *sessionpb.TableMoveRequest) (*sdk.TableMoveInp
 		in.Kind = sdk.TableMoveTurn
 		in.Index = int(move.Turn.GetIndex())
 		in.Face = int(move.Turn.GetFace())
+		// The face-turning move the turn is made by, by the name its offer gave; the
+		// session judges it (empty is today's turn).
+		in.Move = move.Turn.GetMove()
 	case *sessionpb.TableMoveRequest_Play:
 		// A game's move is made by its NAME (rpg-project#1661). The name goes as
 		// sent: the session refuses one the caller is not offered, in its own
