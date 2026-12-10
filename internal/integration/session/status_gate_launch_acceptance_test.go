@@ -53,7 +53,7 @@ func recordedRefusals(t *testing.T, s *cheatScene) []map[string]any {
 
 func TestStatusGate_AHeldBackWordInASiteLaunchesAndTheGivingIsRefused(t *testing.T) {
 	// positive first: the same site with a released word gives the status.
-	ok := seatedCheatScene(t, "gate-released-run", func(site string) string { return contestSite(site) }, bystander)
+	ok := seatedCheatScene(t, "gate-released-run", contestSite, bystander)
 	ok.move("alice", &sessionpb.TableMoveRequest{Move: &sessionpb.TableMoveRequest_Deal{Deal: &sessionpb.TableDeal{}}})
 	ok.dice.queue(1)
 	ok.move("alice", playReq(contestMoveName))
