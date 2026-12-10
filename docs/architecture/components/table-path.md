@@ -1,6 +1,7 @@
 ---
 name: table path
 description: How rpg-api serves a game table — a request becomes a toolkit session call, what comes back becomes protos, and nothing is derived here
+updated: 2026-12-10
 confidence: high — every symbol below is read from the code
 ---
 
@@ -54,7 +55,9 @@ Content (`internal/dungeons/`, `cmd/server/`):
 - `internal/dungeons/registry.go` — `NewFileRegistry` loads every `*.yaml` in
   the content directory. `compileEntry` compiles each through `sessionworld.Compile`,
   then `contentRefusals` runs the session's `CheckContent`.
-- `cmd/server/server.go` — at boot the server builds the shipped registry from
+- `cmd/server/server.go` — at boot, when `RPG_CONTENT_DIR` is set, `SeedShipped`
+  first copies the shipped files the directory lacks and never overwrites one.
+  The server builds the shipped registry from
   `RPG_CONTENT_DIR` (the shipped `content` directory when it is unset and
   authoring is off) and warms each site with `warmShippedSites`.
 - `internal/dungeons/stores.go` — `storeRegistry.Put` is the studio's save. It
@@ -119,8 +122,13 @@ Three answers carry a table:
 
 `spellTableStep` looks the toolkit's kind up in `tableStepKindToProto`. A kind
 with no row is `TABLE_STEP_KIND_UNSPECIFIED`, with the rest of the step intact,
-and is logged once per kind. The steps the toolkit keeps for the record only
-(`status_refused`, `nothing_applied`, `moved`) have no row.
+and is logged once per kind. Two groups have no row:
+
+- The steps the toolkit keeps for the record only: `status_refused`,
+  `nothing_applied` and `moved`.
+- Two steps the toolkit tells to every seat and the wire has no value for yet:
+  `not_dealt` (a seat sits a hand out) and `no_hand` (a deal opened no hand).
+  Players receive both as `UNSPECIFIED`.
 
 A roll goes on the wire only for the kinds in `tableStepKindsWithARoll`:
 `WATCHED`, `TURNED` and `SAVE_WORKING`. A roll fed to any other kind is dropped.
@@ -142,7 +150,8 @@ as a `play` offer.
    `ErrBadTableMove`, and the caller gets `InvalidArgument` with the toolkit's
    sentence.
 4. The answer is the mover's table with `offers`, `as_of` and `watching_next`.
-   Its `scores` hold the bar and each seat's drinks.
+   Its `scores` hold `dc` and each seat's `drinks`. The pot, `kitty`, is the
+   hand's, not a score of the view.
 5. The table steps reach each member through `Manager.Acts`. `SAVED` reaches the
    seats and a bystander, with the move and the total and no roll.
    `SAVE_WORKING` reaches the saver alone, with the roll. A failed drink also
@@ -169,15 +178,27 @@ real manager:
 | `GameTable.offers` | `TableMoveOutput.Offers`, `TablesOutput.Offers` | the viewer's own seat, per-viewer answers only |
 | `GameTable.as_of` | the server's clock (`Handler.clock`) | the viewer, per-viewer answers only |
 | `GameTable.watching_next` | `View.WatchingNext` | the viewer's own seat, per-viewer answers only |
-| `GameTable.past_hands` | `View.Past` | a table read only, never a step's table |
+| `GameTable.past_hands` | `View.Past` | the per-viewer answers (`TableMoveResponse.table`, `ListTablesResponse.tables`), never a step's table |
+| `GameTable.last_hand` | `View.Last` | every seat and a bystander, on a step's table too |
 | `TableHandSeat.rolled` | `View.Hand` seats | the roller sees the faces; other seats see `under_cup` |
-| `TableHandSeat.watching`, `turned`, `turns_left` | `View.Hand` seats | the viewer's own seat only |
+| `TableHandSeat.watching`, `turned` | `View.Hand` seats | the viewer's own seat only |
+| `TableHandSeat.turns_left` | `View.Hand` seats; nil stays unset and 0 stays 0 | the viewer's own seat only |
 | `ListTablesResponse.refused` | `TablesOutput.Refused` | the caller who listed |
 | `TableStepAct.kind`, `seat_member_id`, `move`, `total` | the step | whoever the toolkit tells the step to |
 | `TableStepAct.roll` | the act's roll | for `SAVE_WORKING`, the saver alone; for `WATCHED` and `TURNED`, whoever the toolkit tells them to |
 
 The audience of a step is the toolkit's. rpg-api converts the steps a member
-has and adds no reader.
+has and adds no reader. rpg-api enforces none of the third column: every row is
+the toolkit's view. Each is pinned by an acceptance test on a real manager:
+
+- `past_hands`, `last_hand` and a step's table: `TestAcceptance_AHandAtTheTableIsPlayedThrough`
+  and `TestGameTableToProto_ARecordedStepCarriesNoPastHands`.
+- `under_cup` and `rolled`: `TestAcceptance_ARollUnderTheCupIsToldOnlyToTheRoller`.
+- `watching` and `turned`: the watch scenes in `table_watch_acceptance_test.go`
+  (`seatFlagged`).
+- `turns_left`: `requireLeftOnlyOnOwnSeat` in `table_turn_limit_acceptance_test.go`.
+- `watching_next`: `table_watch_next_acceptance_test.go`.
+- The `SAVE_WORKING` roll: `TestContest_SavedReachesEverySeatAndABystanderAndTheWorkingTheSaverAlone`.
 
 ## What it does not do
 
