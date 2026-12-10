@@ -3,7 +3,7 @@ module github.com/KirkDiggler/rpg-api
 go 1.27.0
 
 require (
-	github.com/KirkDiggler/rpg-api-protos/gen/go v0.0.0-20261209011652-22604aa3cdef
+	github.com/KirkDiggler/rpg-api-protos/gen/go v0.0.0-20261210031402-cadee451eea4
 	github.com/KirkDiggler/rpg-toolkit/core v0.12.2
 	github.com/KirkDiggler/rpg-toolkit/dice v0.3.3
 	github.com/KirkDiggler/rpg-toolkit/events v0.6.4
@@ -17,10 +17,10 @@ require (
 	github.com/KirkDiggler/rpg-toolkit/play/record v0.4.0
 	github.com/KirkDiggler/rpg-toolkit/play/tablegame v0.2.0
 	github.com/KirkDiggler/rpg-toolkit/rpgerr v0.1.3
-	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e v0.286.4
-	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter v0.332.5
+	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e v0.286.8
+	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter v0.332.6
 	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resolution v0.100.1
-	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session v0.276.6
+	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session v0.276.7
 	github.com/KirkDiggler/rpg-toolkit/tools/spatial v0.17.0
 	github.com/KirkDiggler/rpg-toolkit/world v0.4.3
 	github.com/alicebob/miniredis/v2 v2.35.0
@@ -33,7 +33,7 @@ require (
 	github.com/testcontainers/testcontainers-go v0.40.0
 	github.com/testcontainers/testcontainers-go/modules/redis v0.40.0
 	go.uber.org/mock v0.6.0
-	google.golang.org/grpc v1.85.0
+	google.golang.org/grpc v1.85.1
 	google.golang.org/protobuf v1.36.12
 	gopkg.in/yaml.v3 v3.0.1
 )
