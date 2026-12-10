@@ -25,8 +25,38 @@ const (
 	bystander       = "dave" // in the run, never seated
 )
 
-// contestSite is the cheat site with its game the built-in contest giving tipsy
-// (no line of the site gives it) and the guards' purses too small to be dealt in.
+// contestGame is the contest written whole in the author's keys (the spelling page,
+// section 5), giving the status tipsy. EVERY NAME AND NUMBER IS A PLACEHOLDER OF OURS.
+const contestGame = `games:
+  ladys-favor:
+    name: The drinking contest (placeholder)
+    scores:
+      kitty:  { shared: true }
+      dc:     { perHand: true, start: 12 }
+      drinks: { perPlayer: true, perHand: true }
+    steps:
+      - open: { cost: stake, into: kitty }
+      - repeat:
+          until: [{ playersLeft: 1 }]
+          raise: { dc: 1 }
+          steps:
+            - round: { moves: [drink] }
+      - settle: { from: kitty }
+    moves:
+      drink:
+        onYourTurn: true
+        asks: { save: constitution }
+        sets: drinks
+        outBelow: dc
+    on:
+      - { moment: ask_failed, move: drink, to: the_player, give: { status: tipsy } }
+    winner: { highest: total }
+    tie: split
+
+`
+
+// contestSite is the cheat site with its game the contest written in keys giving
+// tipsy (no line of the site gives it) and the guards' purses too small to be dealt in.
 func contestSite(site string) string {
 	replace := func(old, repl string) {
 		if !strings.Contains(site, old) {
@@ -36,9 +66,7 @@ func contestSite(site string) string {
 	}
 	start := strings.Index(site, "games:\n  ladys-favor:")
 	end := strings.Index(site, "gameTables:")
-	site = site[:start] + "statuses:\n  tipsy:\n    name: Tipsy (placeholder)\n    maintenance: [ { ends_on: rest } ]\n" +
-		"games:\n  ladys-favor:\n    name: The drinking contest (placeholder)\n    builtin: drinking-contest\n    gives: tipsy\n\n" + site[end:]
-	replace("    cheats: [palm]\n", "")
+	site = site[:start] + "statuses:\n  tipsy:\n    name: Tipsy (placeholder)\n    maintenance: [ { ends_on: rest } ]\n" + contestGame + site[end:]
 	replace(`{npc: off-duty-gambler-1, purse: "3 gp"}`, `{npc: off-duty-gambler-1, purse: "1 cp"}`)
 	replace(`{npc: off-duty-gambler-2, purse: "3 gp"}`, `{npc: off-duty-gambler-2, purse: "1 cp"}`)
 
