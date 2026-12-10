@@ -90,7 +90,9 @@ session's. The handler never reads the caller's offers.
 
 ## Where a refusal comes from
 
-The toolkit writes the sentence. `StatusErrorFor` keeps it and picks the code:
+The toolkit writes the sentence, and it says the game's own word for a thing when
+the game writes one (`It is not your go at this table.` for a game that names the
+turn `go`). `StatusErrorFor` keeps it and picks the code:
 
 - A request built wrong is `InvalidArgument`. `ErrBadTableMove` is one: a name
   that is not offered, a pick that is not a die.
@@ -109,7 +111,9 @@ at it is refused with `ErrTableFromBeforeTheChange`.
 `face_scores`, `low_wins`) come from `View.Facts`. A game with no pieces has no
 facts, and those fields stay unset. `scores` copies `View.Scores` in the order
 given, with an empty `member_id` for a score the whole table shares. `cheats`
-copies `View.Cheats`.
+copies `View.Cheats`. `game.words` copies the game's own names for its things
+(`View.Game.Words`) verbatim: it makes no plural, article or capital and filters no
+key. An empty map leaves the field unset.
 
 Three answers carry a table:
 
@@ -174,6 +178,7 @@ real manager:
 |---|---|---|
 | `GameTable.game` dice fields | `View.Facts` | everyone who sees the table |
 | `GameTable.game.slots`, `roll_beat_seconds` | `View.Game` | everyone who sees the table |
+| `GameTable.game.words` | `View.Game.Words`: thing to `one`, `many`, `a`, every key and form as given; unset when the game writes none | everyone who sees the table, on every table, with the game |
 | `GameTable.scores` | `View.Scores` | every seat and a bystander, on a step's table and a per-viewer answer |
 | `GameTable.offers` | `TableMoveOutput.Offers`, `TablesOutput.Offers` | the viewer's own seat, per-viewer answers only |
 | `GameTable.as_of` | the server's clock (`Handler.clock`) | the viewer, per-viewer answers only |
@@ -191,6 +196,9 @@ The audience of a step is the toolkit's. rpg-api converts the steps a member
 has and adds no reader. rpg-api enforces none of the third column: every row is
 the toolkit's view. Each is pinned by an acceptance test on a real manager:
 
+- `game.words`: `TestWords_EveryViewerReadsTheGamesWordsAndASiteWithNoneSendsNone`
+  (a seat, another seat and a bystander read the same words, on the move's answer
+  and on a step's table) and `TestGameTableToProto_AGamesWordsAreCopiedVerbatim`.
 - `past_hands`, `last_hand` and a step's table: `TestAcceptance_AHandAtTheTableIsPlayedThrough`
   and `TestGameTableToProto_ARecordedStepCarriesNoPastHands`.
 - `under_cup` and `rolled`: `TestAcceptance_ARollUnderTheCupIsToldOnlyToTheRoller`.
