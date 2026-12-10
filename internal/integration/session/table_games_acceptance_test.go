@@ -285,8 +285,9 @@ func TestAcceptance_TheKeepsMessHallHasATable(t *testing.T) {
 	require.NotNil(t, table.Game.Written)
 	require.Equal(t, "total", table.Game.Written.Winner.Lowest)
 	require.Equal(t, "kept", table.Game.Written.Winner.Of)
-	var values []int
-	for _, face := range table.Game.Written.Pieces["d6"].Faces {
+	faces := table.Game.Written.Pieces["d6"].Faces
+	values := make([]int, 0, len(faces))
+	for _, face := range faces {
 		values = append(values, face.Value)
 	}
 	require.Equal(t, []int{1, 2, 0, 4, 5, 6}, values)
