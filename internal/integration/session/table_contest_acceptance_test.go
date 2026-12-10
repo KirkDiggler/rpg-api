@@ -26,7 +26,7 @@ const (
 )
 
 // contestSite is the cheat site with its game the built-in contest giving tipsy
-// (no dialogue line gives it) and the guards' purses too small to be dealt in.
+// (no line of the site gives it) and the guards' purses too small to be dealt in.
 func contestSite(site string) string {
 	replace := func(old, repl string) {
 		if !strings.Contains(site, old) {
@@ -72,7 +72,7 @@ func scoreIn(table *storypb.GameTable, name, member string) (*storypb.TableScore
 // aContestHand is alice, bob and carol at a dealt contest, alice up, dave in the run.
 func aContestHand(t *testing.T, run string) *cheatScene {
 	t.Helper()
-	s := seatedCheatScene(t, run, func(site string) string { return contestSite(site) }, bystander)
+	s := seatedCheatScene(t, run, contestSite, bystander)
 	s.move("alice", &sessionpb.TableMoveRequest{Move: &sessionpb.TableMoveRequest_Deal{Deal: &sessionpb.TableDeal{}}})
 	dealt := s.read("alice")
 	require.Equal(t, "alice", dealt.GetHand().GetActiveMemberId(), "precondition: alice is up")
@@ -106,8 +106,9 @@ func TestContest_ANameNotOfferedIsRefusedWithTheToolkitsReason(t *testing.T) {
 	err := s.moveErr("alice", playReq("wink"))
 	require.Error(t, err)
 	require.Equal(t, codes.InvalidArgument, status.Code(err))
-	require.Contains(t, status.Convert(err).Message(), `"wink"`, "the toolkit names what was asked")
-	require.Contains(t, status.Convert(err).Message(), "table move", "in the toolkit's own sentence, not the API's")
+	require.Equal(t, "table move: that move cannot be made at this table now: That is not a move you can make at this table right now.",
+		status.Convert(err).Message(), "the toolkit's own sentence, passed through unchanged")
+	require.NotNil(t, playOffer(s.read("alice"), contestMoveName), "and nothing was made: the real move is still offered")
 }
 
 func TestContest_SavedReachesEverySeatAndABystanderAndTheWorkingTheSaverAlone(t *testing.T) {
