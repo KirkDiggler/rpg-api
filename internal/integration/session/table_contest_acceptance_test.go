@@ -55,6 +55,26 @@ const contestGame = `games:
 
 `
 
+// contestWords is the contest's words (placeholders of ours): a pot, a hand and its
+// plural and article, a button and a turn, each named as the game's own.
+const contestWords = `    words:
+      pot:    { one: kitty }
+      hand:   { one: round, many: rounds, a: a round }
+      button: { one: first pour }
+      turn:   { one: go }
+`
+
+// withContestWords is a site edit: the contest with its `words:` block.
+func withContestWords(site string) string {
+	site = contestSite(site)
+	const name = "    name: The drinking contest (placeholder)\n"
+	if !strings.Contains(site, name) {
+		panic("the contest site no longer says its name")
+	}
+
+	return strings.Replace(site, name, name+contestWords, 1)
+}
+
 // contestSite is the cheat site with its game the contest written in keys giving
 // tipsy (no line of the site gives it) and the guards' purses too small to be dealt in.
 func contestSite(site string) string {
