@@ -280,10 +280,18 @@ func TestAcceptance_TheKeepsMessHallHasATable(t *testing.T) {
 	require.Equal(t, messHallTable, table.ID)
 	require.Equal(t, "The mess hall table", table.Name)
 	require.Equal(t, "Lady's Favor", table.Game.Name)
-	require.Equal(t, "low", table.Game.Wins)
-	require.Equal(t, []int{1, 2, 0, 4, 5, 6}, table.Game.FaceScores)
+	// the game is written in keys: the lowest total of what is kept wins, and the
+	// die's faces are worth what the old face scores said, in face order.
+	require.NotNil(t, table.Game.Written)
+	require.Equal(t, "total", table.Game.Written.Winner.Lowest)
+	require.Equal(t, "kept", table.Game.Written.Winner.Of)
+	var values []int
+	for _, face := range table.Game.Written.Pieces["d6"].Faces {
+		values = append(values, face.Value)
+	}
+	require.Equal(t, []int{1, 2, 0, 4, 5, 6}, values)
 	require.Equal(t, "2 sp", table.Stake, "twenty copper, as the walk site's table")
-	require.Equal(t, "pot", table.Pay)
+	require.Equal(t, "pot", table.Payout)
 
 	placed := map[string]bool{}
 	for _, m := range dungeon.Spec.Monsters {
