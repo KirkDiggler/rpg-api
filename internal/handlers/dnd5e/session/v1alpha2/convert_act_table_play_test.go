@@ -1,0 +1,78 @@
+package sessionv1alpha2
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
+
+	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/tableplay"
+
+	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
+)
+
+// rpg-project#1661 (S22e): a game's saving throw is told to the table as SAVED
+// (the total, never a roll) and its working to the saver alone as SAVE_WORKING.
+// The names are placeholders of ours; who is told is the toolkit's.
+
+func TestTableStepToProto_ASavedStepCarriesTheMoveAndTheTotalAndNoRoll(t *testing.T) {
+	got, err := tableStepToProto(sdk.TableStepAct{By: alice, Table: "mess-hall-table", Step: tableplay.Step{
+		Kind: tableplay.StepSaved, Seat: "alice", Move: "drink (placeholder)", Total: 14, View: tableAfter()},
+		Roll: tableDie}) // a roll fed to a saved step must not reach the wire: only the kinds that may carry one do
+	require.NoError(t, err)
+	require.Equal(t, sessionpb.TableStepKind_TABLE_STEP_KIND_SAVED, got.GetKind())
+	require.Equal(t, "drink (placeholder)", got.GetMove())
+	require.Equal(t, int32(14), got.GetTotal())
+	require.Equal(t, "alice", got.GetSeatMemberId())
+	require.Nil(t, got.GetRoll(), "a saved step never carries a roll")
+}
+
+func TestTableStepToProto_ASaveWorkingStepCarriesTheRoll(t *testing.T) {
+	got, err := tableStepToProto(sdk.TableStepAct{By: alice, Table: "mess-hall-table", Roll: tableDie, Step: tableplay.Step{
+		Kind: tableplay.StepSaveWorking, Seat: "alice", Move: "drink (placeholder)", Total: 4, View: tableAfter()}})
+	require.NoError(t, err)
+	require.Equal(t, sessionpb.TableStepKind_TABLE_STEP_KIND_SAVE_WORKING, got.GetKind())
+	require.Equal(t, "drink (placeholder)", got.GetMove())
+	require.NotNil(t, got.GetRoll(), "the working is the roll, as the watched step's is")
+	want, err := rollToProto(tableDie)
+	require.NoError(t, err)
+	require.True(t, proto.Equal(want, got.GetRoll()))
+}
+
+func TestTableStepToProto_AMovedStepCarriesNoMove(t *testing.T) {
+	got, err := tableStepToProto(sdk.TableStepAct{By: alice, Table: "mess-hall-table", Step: tableplay.Step{
+		Kind: tableplay.StepSat, Seat: "alice", View: tableAfter()}})
+	require.NoError(t, err, "positive first: a step with no move converts")
+	require.Empty(t, got.GetMove())
+}
+
+func TestTableStepToProto_RecordOnlyStepsGetNoWireValueAndDrawNothing(t *testing.T) {
+	for _, kind := range []tableplay.StepKind{tableplay.StepStatusRefused, tableplay.StepNothingApplied, tableplay.StepMoved} {
+		got, err := tableStepToProto(sdk.TableStepAct{By: alice, Table: "mess-hall-table", Step: tableplay.Step{
+			Kind: kind, Seat: "alice", View: tableAfter()}})
+		require.NoError(t, err, kind)
+		require.Equal(t, sessionpb.TableStepKind_TABLE_STEP_KIND_UNSPECIFIED, got.GetKind(), "%s has no wire value", kind)
+	}
+}
+
+// THE ROLL IS GATED BY KIND, like payee and scores: only watched, turned and
+// save_working may carry one; any other kind is sent without it even when the
+// session's act holds one.
+func TestTableStepToProto_ARollGoesOnTheWireOnlyForTheKindsThatMayCarryOne(t *testing.T) {
+	for _, kind := range []tableplay.StepKind{tableplay.StepWatched, tableplay.StepTurned, tableplay.StepSaveWorking} {
+		got, err := tableStepToProto(sdk.TableStepAct{By: alice, Table: "mess-hall-table", Roll: tableDie, Step: tableplay.Step{
+			Kind: kind, Seat: "alice", View: tableAfter()}})
+		require.NoError(t, err, kind)
+		require.NotNil(t, got.GetRoll(), "%s carries its roll", kind)
+	}
+	for _, kind := range []tableplay.StepKind{
+		tableplay.StepSaved, tableplay.StepRolled, tableplay.StepCupped, tableplay.StepShown, tableplay.StepSpotted,
+		tableplay.StepKept, tableplay.StepSat, tableplay.StepStatusRefused, "cheated",
+	} {
+		got, err := tableStepToProto(sdk.TableStepAct{By: alice, Table: "mess-hall-table", Roll: tableDie, Step: tableplay.Step{
+			Kind: kind, Seat: "alice", View: tableAfter()}})
+		require.NoError(t, err, kind)
+		require.Nil(t, got.GetRoll(), "%s is sent without a roll even when the act holds one", kind)
+	}
+}

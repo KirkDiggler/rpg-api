@@ -39,6 +39,11 @@ func GameTableToProto(v tableplay.View) *storypb.GameTable {
 			SittingOut:  seat.SittingOut,
 		})
 	}
+	// The game's own scores, as given and in the order given: nothing sorted,
+	// filtered or invented. A table-wide score has an empty member id.
+	for _, score := range v.Scores {
+		out.Scores = append(out.Scores, &storypb.TableScore{Name: score.Name, MemberId: score.Member, Value: i32(score.Value)})
+	}
 	for _, cheat := range v.Cheats {
 		out.Cheats = append(out.Cheats, &storypb.TableCheat{Name: cheat.Name, Kind: cheat.Kind, Skill: cheat.Skill, UsesPerHand: i32(cheat.UsesPerHand)})
 	}

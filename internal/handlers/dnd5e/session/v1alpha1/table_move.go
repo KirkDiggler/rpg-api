@@ -93,6 +93,16 @@ func tableMoveInputFromProto(req *sessionpb.TableMoveRequest) (*sdk.TableMoveInp
 		in.Kind = sdk.TableMoveTurn
 		in.Index = int(move.Turn.GetIndex())
 		in.Face = int(move.Turn.GetFace())
+	case *sessionpb.TableMoveRequest_Play:
+		// A game's move is made by its NAME (rpg-project#1661). The name goes as
+		// sent: the session refuses one the caller is not offered, in its own
+		// sentence, and the handler judges nothing. A play naming nothing is a
+		// request that names no move.
+		if move.Play.GetMove() == "" {
+			return nil, status.Error(codes.InvalidArgument, errTableMoveNamesNoMove)
+		}
+		in.Kind = sdk.TableMovePlay
+		in.Move = move.Play.GetMove()
 	case *sessionpb.TableMoveRequest_Keep:
 		in.Kind = sdk.TableMoveKeep
 		picks := move.Keep.GetPicks()
