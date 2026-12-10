@@ -267,6 +267,14 @@ var showKindToProto = map[sdk.ShowKind]sessionpb.ShowKind{
 	sdk.ShowFadeIn:  sessionpb.ShowKind_SHOW_KIND_FADE_IN,
 }
 
+// tableStepKindsWithARoll are the table steps that may carry a roll: a watch's
+// and a turn's skill roll, and a save's working (told to the saver alone).
+var tableStepKindsWithARoll = map[sessionpb.TableStepKind]bool{
+	sessionpb.TableStepKind_TABLE_STEP_KIND_WATCHED:      true,
+	sessionpb.TableStepKind_TABLE_STEP_KIND_TURNED:       true,
+	sessionpb.TableStepKind_TABLE_STEP_KIND_SAVE_WORKING: true,
+}
+
 // warnedStepKinds holds each unknown step kind already warned of in this process.
 var warnedStepKinds sync.Map
 
@@ -905,13 +913,18 @@ func spellTableStep(b sdk.TableStepAct, path stepPath) (*sessionpb.TableStepAct,
 		Total:           int32(b.Step.Total),  //nolint:gosec // a total at a table fits int32
 		AmountCopper:    int32(b.Step.Amount), //nolint:gosec // a copper amount at a table fits int32
 		Slow:            b.Step.Slow,
-		Roll:            p.roll(b.Roll),
 		FromFace:        int32(b.Step.From), //nolint:gosec // a face fits int32
 		ToFace:          int32(b.Step.To),   //nolint:gosec // a face fits int32
 		Die:             int32(b.Step.Die),  //nolint:gosec // a die number fits int32; 1-based, as the session gives it
 		SpotterMemberId: b.Step.Spotter,
 		Move:            b.Step.Move,
 		Table:           tableconv.GameTableToProto(b.Step.View),
+	}
+	// THE ROLL IS GATED BY KIND, like payee and scores: only the kinds that may
+	// carry one put it on the wire, so a roll fed to any other (a saved step is told
+	// to the whole table) never reaches a seat that may not see a working.
+	if tableStepKindsWithARoll[kind] {
+		out.Roll = p.roll(b.Roll)
 	}
 	if kind == compareKind {
 		out.Scores = make([]*sessionpb.TableSeatScore, 0, len(b.Step.Scores))
