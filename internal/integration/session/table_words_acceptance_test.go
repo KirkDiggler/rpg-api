@@ -45,9 +45,12 @@ func TestWords_EveryViewerReadsTheGamesWordsAndASiteWithNoneSendsNone(t *testing
 }
 
 func TestWords_ARefusalSaysTheGamesWord(t *testing.T) {
+	plain := aContestHand(t, "words-plain-refusal-run")
+	refusedAs(t, "a game with no words", plain.moveErr("bob", rollReq()), codes.FailedPrecondition, "It is not your turn at this table.")
+
 	s := seatedCheatScene(t, "words-refusal-run", withContestWords, bystander)
 	s.move("alice", dealReq())
 	require.Equal(t, "alice", s.read("bob").GetHand().GetActiveMemberId(), "positive first: it is alice's go")
-	err := s.moveErr("bob", playReq(contestMoveName))
+	err := s.moveErr("bob", rollReq())
 	refusedAs(t, "bob out of turn", err, codes.FailedPrecondition, "It is not your go at this table.")
 }
