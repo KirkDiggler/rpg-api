@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -12,8 +13,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/KirkDiggler/rpg-api/internal/auth"
+	"github.com/KirkDiggler/rpg-api/internal/entities"
 	recordhandler "github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/session/v1alpha2"
 	sessionorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/session"
+	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
+	"github.com/KirkDiggler/rpg-api/internal/sessionworld"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/currency"
 
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
@@ -21,7 +26,7 @@ import (
 
 // rpg-project#1717 (S27d): a guard decides by the first row that holds, through the real handler
 // and manager. The game here is a toast with no pieces: two moves on a turn that each ask a
-// save, `drink` and `second` (once a hand), the bar `dc` at 12 and rising by 1 a round, a
+// save, `drink` and `second` (once a hand), the bar `dc` at 13 and rising by 1 a round, a
 // failed ask gives `tipsy`. EVERY NAME AND NUMBER IS A PLACEHOLDER OF OURS (the moves, the
 // lists `steady-go` and `drunk-go`, the status `tipsy`, the bar of 14).
 
@@ -30,7 +35,7 @@ const toastGame = `games:
     name: The site's own toast (placeholder)
     scores:
       kitty:  { shared: true }
-      dc:     { perHand: true, start: 12 }
+      dc:     { perHand: true, start: 13 }
       drinks: { perPlayer: true, perHand: true }
     steps:
       - open: { cost: stake, into: kitty }
@@ -147,11 +152,11 @@ func (s *cheatScene) deal(def int) {
 
 // playTheHand drives a hand to its end or until stop says so: a player in the seat drinks
 // with the d20 dice gives for him, a guard is nudged.
-func (s *cheatScene) playTheHand(def int, stop func() bool) {
+func (s *cheatScene) playTheHand(def int, stop func(table *storypb.GameTable) bool) {
 	s.t.Helper()
 	for i := 0; i < 120; i++ {
 		table := s.read("alice")
-		if table.GetHand() == nil || stop() {
+		if table.GetHand() == nil || stop(table) {
 			return
 		}
 		active := table.GetHand().GetActiveMemberId()
@@ -211,6 +216,12 @@ func guardState(s *cheatScene) string {
 	return ""
 }
 
+// drunkGoes is how many goes of guard-1 the drunk hand is played for: the bar reads 13, 14, 15.
+const drunkGoes = 3
+
+// drunkLastBar is the bar at guard-1's last go in the drunk hand.
+const drunkLastBar = 15
+
 // toastRun is two hands at the toast with guard-1 on a routine.
 type toastRun struct {
 	scene *cheatScene
@@ -225,13 +236,38 @@ type toastRun struct {
 	hand1Other, hand2Other []int
 }
 
+// aliceSeatedCheatScene is seatedCheatScene with alice the only one who sits: bob, carol and the
+// bystander are in the run, to read their stories, but every round is one player's drink and the
+// guards' goes, not three players' (each go loads and saves the whole world).
+func aliceSeatedCheatScene(t *testing.T, run string, edit func(string) string) *cheatScene {
+	t.Helper()
+	dice := &cupDice{}
+	h := newAcceptanceHarnessWithDice(t, dice)
+	members := []string{"alice", "bob", "carol", bystander}
+	for _, who := range members {
+		data := armedFighter(who, "player-"+who)
+		data.Wallet = currency.FromSilver(10)
+		_, err := h.charRepo.Create(context.Background(), characterrepo.CreateInput{Character: &entities.Character{Data: data}})
+		require.NoError(t, err)
+	}
+	raw, err := os.ReadFile(cheatSiteFile)
+	require.NoError(t, err)
+	dungeon, err := sessionworld.Compile([]byte(edit(string(raw))))
+	require.NoError(t, err)
+	h.launchAtStart(t, run, dungeon.Spec, members...)
+	s := &cheatScene{t: t, h: h, dice: dice, run: run}
+	s.move("alice", &sessionpb.TableMoveRequest{Move: &sessionpb.TableMoveRequest_Sit{Sit: &sessionpb.TableSit{}}})
+
+	return s
+}
+
 // playToast plays two hands. HAND ONE: every d20 is a 1, so every drink fails and tipsy is given
 // to guard-1; he is steady. HAND TWO: every d20 is a 20, nothing fails, and the bar rises
-// 12, 13, 14, 15 across guard-1's goes. otherInHand2 answers every die that is not a d20 from the
+// 13, 14, 15 across guard-1's goes. otherInHand2 answers every die that is not a d20 from the
 // second hand's deal on (nil: the test FAILS if one is asked).
 func playToast(t *testing.T, site func(string) string, run string, otherInHand2 func(size int) int) *toastRun {
 	t.Helper()
-	s := seatedCheatScene(t, run, site, bystander)
+	s := aliceSeatedCheatScene(t, run, site)
 	r := &toastRun{scene: s}
 	var mu sync.Mutex
 	var asked []int
@@ -247,7 +283,7 @@ func playToast(t *testing.T, site func(string) string, run string, otherInHand2 
 	r.stateBeforeHand1 = guardState(s)
 	s.deal(1)
 	require.Contains(t, offeredNames(s.read("alice")), "drink", "positive first: alice is offered the toast's moves by name")
-	s.playTheHand(1, func() bool { return false })
+	s.playTheHand(1, func(*storypb.GameTable) bool { return false })
 	r.hand1 = guardOneSaves(s, "alice")
 	r.stateAfterHand1 = guardState(s)
 	mu.Lock()
@@ -270,10 +306,17 @@ func playToast(t *testing.T, site func(string) string, run string, otherInHand2 
 	}
 	s.dice.mu.Unlock()
 	s.deal(20)
-	s.playTheHand(20, func() bool { return len(guardOneSaves(s, "alice")) >= len(r.hand1)+4 })
+	s.playTheHand(20, func(table *storypb.GameTable) bool {
+		// a story read folds the whole log, so it is read only once the bar is where guard-1's last go is made.
+		if dc, ok := scoreIn(table, "dc", ""); !ok || dc.GetValue() < drunkLastBar {
+			return false
+		}
+
+		return len(guardOneSaves(s, "alice")) >= len(r.hand1)+drunkGoes
+	})
 	all := guardOneSaves(s, "alice")
-	require.GreaterOrEqual(t, len(all), len(r.hand1)+4, "the second hand ran to four goes of guard-1")
-	r.hand2 = all[len(r.hand1) : len(r.hand1)+4]
+	require.GreaterOrEqual(t, len(all), len(r.hand1)+drunkGoes, "the second hand ran to three goes of guard-1")
+	r.hand2 = all[len(r.hand1) : len(r.hand1)+drunkGoes]
 	mu.Lock()
 	r.hand2Other = append([]int(nil), asked...)
 	mu.Unlock()
@@ -282,7 +325,7 @@ func playToast(t *testing.T, site func(string) string, run string, otherInHand2 
 }
 
 // THE ACCEPTANCE: while he is steady he drinks; given Tipsy his machine is in drunk; drunk he
-// drinks at 12 and 13, makes `second` at 14; his next go that hand `second` is spent, so the record
+// drinks at 13, makes `second` at 14; his next go that hand `second` is spent, so the record
 // says it was skipped and the default was played. THE DICE FAIL THE TEST if a die that is not a d20
 // is asked in the drunk hand: under `select: first` nothing but saves is rolled.
 func TestGuardChoice_AGuardDecidesByTheFirstRowThatHolds(t *testing.T) {
@@ -311,9 +354,9 @@ func TestGuardChoice_AGuardDecidesByTheFirstRowThatHolds(t *testing.T) {
 	}
 	require.Equal(t, 1, turned, "the record holds the one transition on status_given:tipsy, steady to drunk")
 	require.NotEmpty(t, recordedAnswered(t, r.scene, "steady-go"), "and his steady list answered in the first hand")
-	require.Len(t, r.hand2, 4)
-	require.Equal(t, []guardSave{{"drink", 12}, {"drink", 13}, {"second", 14}, {"drink", 15}}, r.hand2,
-		"drunk, he drinks at 12 and 13, makes second at 14, and at 15 (second spent) the default is played")
+	require.Len(t, r.hand2, drunkGoes)
+	require.Equal(t, []guardSave{{"drink", 13}, {"second", 14}, {"drink", 15}}, r.hand2,
+		"drunk, he drinks at 13 (below the threshold), makes second at 14, and at 15 (second spent) the default is played")
 	// the dice: the first hand's weighted draw rolled a die that is not a d20 (positive: the
 	// detector sees one); the drunk hand's did not.
 	require.NotEmpty(t, r.hand1Other, "positive first: while he was steady his list drew by weight, and the dice saw the draw")
@@ -331,11 +374,77 @@ func TestGuardChoice_AGuardDecidesByTheFirstRowThatHolds(t *testing.T) {
 	}
 	require.Equal(t, 1, skipped, "the record says second was skipped at 15 and the default played")
 	picks := recordedAnswered(t, s, "drunk-go")
-	require.Len(t, picks, 4, "one pick a go")
+	require.Len(t, picks, drunkGoes, "one pick a go")
 	for _, p := range picks {
 		require.Equal(t, "first", p["method"])
 		require.NotContains(t, p, "roll", "decided by first: no die")
 	}
+
+	// WHAT A PLAYER SEES (a subtest: it reads the one played run above, so the two hands are played once): the steps a story carries show the guard's moves and saves; the record-only
+	// steps (`played the default`, `skipped`) and the pick's record reach no story and no table read.
+	t.Run("TheRecordOnlyStepsReachNoPlayer", func(t *testing.T) {
+		s := r.scene
+
+		// positive first: the record holds what the players must not see.
+		moved := recordedMoved(t, s)
+		require.NotEmpty(t, moved)
+		recorded := make([]string, 0, len(moved))
+		for _, m := range moved {
+			recorded = append(recorded, fmt.Sprint(m["detail"]))
+		}
+		require.Contains(t, strings.Join(recorded, "\n"), "played the default", "positive first: the record says the default was played")
+		require.Contains(t, strings.Join(recorded, "\n"), "skipped second", "positive first: and that second was skipped")
+		require.Len(t, recordedAnswered(t, s, "drunk-go"), drunkGoes, "positive first: and the pick's own beat is there")
+
+		require.NotEmpty(t, recordedAnswered(t, s, "steady-go"), "positive first: the steady list's answer is in the record too")
+		recordedSaves, recordedWorkings := 0, 0
+		for _, f := range recordedBeats(t, s) {
+			if f.Beat == "table_step" && f.Data["kind"] == "saved" && f.Data["seat"] == toastGuard {
+				recordedSaves++
+			}
+			if f.Beat == "table_step" && f.Data["kind"] == "save_working" && f.Data["seat"] == toastGuard {
+				recordedWorkings++
+			}
+		}
+		require.Positive(t, recordedWorkings, "positive first: the record holds the working of the guard's saves")
+		require.Equal(t, len(guardOneSaves(s, "alice")), recordedSaves, "positive first: the record holds guard-1's saves")
+
+		// the same record, read as a player's story: the steps are the guard's saves.
+		for _, who := range []string{"alice", "bob", "carol", bystander} {
+			acts := s.story(who)
+			steps := tableSteps(acts)
+			require.NotEmpty(t, steps, "positive first: %s's story can hold a table step", who)
+			saved := 0
+			moves := map[string]bool{}
+			for _, step := range steps {
+				require.NotEqual(t, storypb.TableStepKind_TABLE_STEP_KIND_UNSPECIFIED, step.GetKind(),
+					"%s's story holds no step the wire has no kind for: a record-only step would arrive as one", who)
+				if step.GetSeatMemberId() == toastGuard && step.GetKind() == storypb.TableStepKind_TABLE_STEP_KIND_SAVED {
+					saved++
+					moves[step.GetMove()] = true
+				}
+			}
+			require.True(t, moves["drink"] && moves["second"], "%s's story shows the guard's moves, both of them: %v", who, moves)
+			require.Equal(t, recordedSaves, saved, "%s's story holds each save of guard-1 the record holds, once", who)
+			// the real shape of what a story carries: no table answer (the pick), nothing refused,
+			// and no working of the guard's save (a guard's working is the record's alone).
+			for _, act := range acts {
+				require.False(t, act.GetRefused(), "%s's story holds no refused act", who)
+				require.NotEqual(t, storypb.Family_FAMILY_TABLE_ANSWER, act.GetFamily(), "%s's story holds no table answer: the pick reaches no one", who)
+				require.Nil(t, act.GetTableAnswer(), "%s's story holds no table answer", who)
+			}
+			for _, step := range steps {
+				if step.GetSeatMemberId() == toastGuard {
+					require.NotEqual(t, storypb.TableStepKind_TABLE_STEP_KIND_SAVE_WORKING, step.GetKind(), "%s is not told guard-1's working", who)
+				}
+			}
+		}
+		// and a table read is a table: it reads, and holds the scores the moves are made at.
+		for _, who := range []string{"alice", "bob", "carol", bystander} {
+			_, ok := scoreIn(s.read(who), "dc", "")
+			require.True(t, ok, "positive first: %s's table read holds the table's bar", who)
+		}
+	})
 }
 
 // THE CONTROL: the same site without `select: first`, the choice die scripted onto each row in
@@ -343,83 +452,16 @@ func TestGuardChoice_AGuardDecidesByTheFirstRowThatHolds(t *testing.T) {
 // and not luck, made `second` above; and the detector that fails the test above sees these dice.
 func TestGuardChoice_TheSameSiteWithoutFirstIsDrawnByTheDie(t *testing.T) {
 	onFirst := playToast(t, toastSiteWith(drinkerRoutine(false)), "guard-choice-control-1", func(int) int { return 1 })
-	require.Len(t, onFirst.hand2, 4)
+	require.Len(t, onFirst.hand2, drunkGoes)
 	require.Equal(t, "drunk", onFirst.stateAfterHand1, "positive first: the same machine turned")
-	require.Equal(t, guardSave{"second", 14}, onFirst.hand2[2], "the die on the first row: second at 14")
+	require.Equal(t, guardSave{"second", 14}, onFirst.hand2[1], "the die on the first row: second at 14")
 	require.NotEmpty(t, onFirst.hand2Other, "the choice die was asked: the very roll the test above forbids")
 
 	onLast := playToast(t, toastSiteWith(drinkerRoutine(false)), "guard-choice-control-2", func(size int) int { return size })
-	require.Len(t, onLast.hand2, 4)
-	require.Equal(t, []guardSave{{"drink", 12}, {"drink", 13}, {"drink", 14}, {"drink", 15}}, onLast.hand2,
+	require.Len(t, onLast.hand2, drunkGoes)
+	require.Equal(t, []guardSave{{"drink", 13}, {"drink", 14}, {"drink", 15}}, onLast.hand2,
 		"the die on the last row: he drinks at 14 as at every bar")
 	require.NotEmpty(t, onLast.hand2Other)
-}
-
-// WHAT A PLAYER SEES: the steps a story carries show the guard's moves and saves; the record-only
-// steps (`played the default`, `skipped`) and the pick's record reach no story and no table read.
-func TestGuardChoice_TheRecordOnlyStepsReachNoPlayer(t *testing.T) {
-	r := playToast(t, toastSite, "guard-choice-wire-run", nil)
-	s := r.scene
-
-	// positive first: the record holds what the players must not see.
-	moved := recordedMoved(t, s)
-	require.NotEmpty(t, moved)
-	recorded := make([]string, 0, len(moved))
-	for _, m := range moved {
-		recorded = append(recorded, fmt.Sprint(m["detail"]))
-	}
-	require.Contains(t, strings.Join(recorded, "\n"), "played the default", "positive first: the record says the default was played")
-	require.Contains(t, strings.Join(recorded, "\n"), "skipped second", "positive first: and that second was skipped")
-	require.Len(t, recordedAnswered(t, s, "drunk-go"), 4, "positive first: and the pick's own beat is there")
-
-	require.NotEmpty(t, recordedAnswered(t, s, "steady-go"), "positive first: the steady list's answer is in the record too")
-	recordedSaves, recordedWorkings := 0, 0
-	for _, f := range recordedBeats(t, s) {
-		if f.Beat == "table_step" && f.Data["kind"] == "saved" && f.Data["seat"] == toastGuard {
-			recordedSaves++
-		}
-		if f.Beat == "table_step" && f.Data["kind"] == "save_working" && f.Data["seat"] == toastGuard {
-			recordedWorkings++
-		}
-	}
-	require.Positive(t, recordedWorkings, "positive first: the record holds the working of the guard's saves")
-	require.Equal(t, len(guardOneSaves(s, "alice")), recordedSaves, "positive first: the record holds guard-1's saves")
-
-	// the same record, read as a player's story: the steps are the guard's saves.
-	for _, who := range []string{"alice", "bob", "carol", bystander} {
-		acts := s.story(who)
-		steps := tableSteps(acts)
-		require.NotEmpty(t, steps, "positive first: %s's story can hold a table step", who)
-		saved := 0
-		moves := map[string]bool{}
-		for _, step := range steps {
-			require.NotEqual(t, storypb.TableStepKind_TABLE_STEP_KIND_UNSPECIFIED, step.GetKind(),
-				"%s's story holds no step the wire has no kind for: a record-only step would arrive as one", who)
-			if step.GetSeatMemberId() == toastGuard && step.GetKind() == storypb.TableStepKind_TABLE_STEP_KIND_SAVED {
-				saved++
-				moves[step.GetMove()] = true
-			}
-		}
-		require.True(t, moves["drink"] && moves["second"], "%s's story shows the guard's moves, both of them: %v", who, moves)
-		require.Equal(t, recordedSaves, saved, "%s's story holds each save of guard-1 the record holds, once", who)
-		// the real shape of what a story carries: no table answer (the pick), nothing refused,
-		// and no working of the guard's save (a guard's working is the record's alone).
-		for _, act := range acts {
-			require.False(t, act.GetRefused(), "%s's story holds no refused act", who)
-			require.NotEqual(t, storypb.Family_FAMILY_TABLE_ANSWER, act.GetFamily(), "%s's story holds no table answer: the pick reaches no one", who)
-			require.Nil(t, act.GetTableAnswer(), "%s's story holds no table answer", who)
-		}
-		for _, step := range steps {
-			if step.GetSeatMemberId() == toastGuard {
-				require.NotEqual(t, storypb.TableStepKind_TABLE_STEP_KIND_SAVE_WORKING, step.GetKind(), "%s is not told guard-1's working", who)
-			}
-		}
-	}
-	// and a table read is a table: it reads, and holds the scores the moves are made at.
-	for _, who := range []string{"alice", "bob", "carol", bystander} {
-		_, ok := scoreIn(s.read(who), "dc", "")
-		require.True(t, ok, "positive first: %s's table read holds the table's bar", who)
-	}
 }
 
 // recordedMoved is the moved steps of the run's record, as their data.
@@ -460,6 +502,11 @@ type recordedBeat struct {
 // recordedBeats is every beat of the run's record, read through the record handler.
 func recordedBeats(t *testing.T, s *cheatScene) []recordedBeat {
 	t.Helper()
+	// a played run is read many times and never changes after its hands are played: fold the
+	// record once per scene (every caller reads after playToast has returned).
+	if cached, ok := recordedBeatsOf.Load(s); ok {
+		return cached.([]recordedBeat)
+	}
 	rh, err := recordhandler.New(&recordhandler.HandlerConfig{Manager: s.h.manager.Manager, Broker: s.h.manager.RecordBroker, Enabled: true})
 	require.NoError(t, err)
 	page, err := rh.GetRecord(auth.WithPlayerID(context.Background(), "player-onlooker"), &storypb.GetRecordRequest{Session: s.run, Limit: 1000})
@@ -471,9 +518,13 @@ func recordedBeats(t *testing.T, s *cheatScene) []recordedBeat {
 		require.NoError(t, json.Unmarshal(e.GetFieldsJson(), &f.All))
 		out = append(out, f)
 	}
+	recordedBeatsOf.Store(s, out)
 
 	return out
 }
+
+// recordedBeatsOf holds each scene's folded record, read once.
+var recordedBeatsOf sync.Map
 
 func offeredNames(table *storypb.GameTable) []string {
 	out := make([]string, 0, len(table.GetOffers().GetMoves()))
