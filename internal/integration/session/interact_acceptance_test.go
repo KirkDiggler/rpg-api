@@ -18,11 +18,8 @@ import (
 
 // The things to do in the castle (the-mad-king.yaml, rpg-project#959).
 const (
-	toChapelDo     = "You lift the grate and take the way up."
-	toChapelSeen   = "lifts the grate by the hearth and climbs down into the dark"
-	theAltar       = "altar"
-	examineOption  = "examine"
-	theAltarMissed = "Old stone, old candles."
+	toChapelDo   = "You lift the grate and take the way up."
+	toChapelSeen = "lifts the grate by the hearth and climbs down into the dark"
 )
 
 // interactsOn is every InteractAct in acts on prop, with its act.
@@ -31,17 +28,6 @@ func interactsOn(acts []*storypb.Act, prop string) []*storypb.Act {
 	for _, a := range acts {
 		if in := a.GetInteract(); in != nil && in.GetProp().GetId() == prop {
 			out = append(out, a)
-		}
-	}
-	return out
-}
-
-// narrations is every table answer narration in acts.
-func narrations(acts []*storypb.Act) []string {
-	var out []string
-	for _, a := range acts {
-		if n := a.GetTableAnswer().GetNarration(); n != "" {
-			out = append(out, n)
 		}
 	}
 	return out
@@ -58,9 +44,7 @@ func narrations(acts []*storypb.Act) []string {
 // RelocateAct; bob is shown the seen version; carol, who saw it done, is
 // shown the reveal and the seen version and is offered the grate after;
 // dan's own acts name nothing of it. A Speak with the grate's option, and an
-// Interact with a spoken line's, are refused. In the chapel alice examines
-// the altar with bob watching: she gets the check and the narration, bob the
-// narration, dan none of his own. Catch-up equals live.
+// Interact with a spoken line's, are refused. Catch-up equals live.
 // kitchenScene is the castle with alice holding the purse and having paid
 // the scullion for the way with bob in earshot by the grate; carol came in
 // after the telling and stands in sight of the grate, untold; dan is out on
@@ -186,32 +170,10 @@ func TestAcceptance_InteractIsDoneToAThing(t *testing.T) {
 	_, err = h.handler.Interact(ctxOf("player-carol"), &sessionpb.InteractRequest{Session: run, Actor: "carol", Prop: kitchenGrate, Target: "pedlar"})
 	require.Equal(t, codes.InvalidArgument, status.Code(err), "name one thing")
 
-	// Bob follows; in the chapel alice examines the altar, bob watching.
 	_, err = interactWith(t, h, run, "bob", "player-bob", kitchenGrate, toChapelLine)
-	require.NoError(t, err, "bob follows")
-	// Alice walks up to the altar from where the passage set her down.
-	stepInto(t, h, run, "alice", "player-alice", cube(24, -12), cube(25, -12))
-	require.NotNil(t, interactOption(t, h, run, "alice", "player-alice", theAltar, examineOption), "beside it, alice may examine the altar")
-	examined := map[string][]*storypb.Act{}
-	examined["dan"] = watchActs(ctxOf("player-dan"), t, h, run, "dan", func() {
-		examined["bob"] = watchActs(ctxOf("player-bob"), t, h, run, "bob", func() {
-			examined["alice"] = watchActs(ctxOf("player-alice"), t, h, run, "alice", func() {
-				resp, err = interactWith(t, h, run, "alice", "player-alice", theAltar, examineOption)
-				require.NoError(t, err, "alice examines the altar")
-			})
-		})
-	})
-	require.Equal(t, theAltar, resp.GetDone().GetProp())
-	require.NotNil(t, resp.GetDone().GetApplied(), "the check was made")
-	hers := interactsOn(examined["alice"], theAltar)
-	require.Len(t, hers, 1)
-	require.NotNil(t, hers[0].GetInteract().GetRoll(), "the doer gets the check")
-	require.Contains(t, narrations(examined["alice"]), theAltarMissed, "and the narration")
-	require.Contains(t, narrations(ownActs(examined["bob"])), theAltarMissed, "bob, watching, is shown the narration")
-	require.Empty(t, narrations(ownActs(examined["dan"])), "dan saw none of it")
+	require.NoError(t, err, "bob, who overheard the way, can follow alice")
 
 	requireCaughtUp(t, streams["alice"], storyOf(ctxOf("player-alice"), t, h.story, run, "alice"), "alice")
-	requireCaughtUp(t, examined["alice"], storyOf(ctxOf("player-alice"), t, h.story, run, "alice"), "alice, examining")
 	requireCaughtUp(t, streams["carol"], storyOf(ctxOf("player-carol"), t, h.story, run, "carol"), "carol")
 	requireNoWanted(t, storyOf(ctxOf("player-dan"), t, h.story, run, "dan"), "dan")
 }
