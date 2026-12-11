@@ -239,9 +239,10 @@ func TestAcceptance_AWatchIsToldOnlyToTheWatcher(t *testing.T) {
 	// Then everyone else: no step, no flag, on every path.
 	for _, who := range []string{"alice", "carol"} {
 		require.Empty(t, stepsOfKind(streams[who], storypb.TableStepKind_TABLE_STEP_KIND_WATCHED), "%s's stream", who)
-		require.Empty(t, stepsOfKind(s.story(who), storypb.TableStepKind_TABLE_STEP_KIND_WATCHED), "%s's story", who)
+		story := s.story(who)
+		require.Empty(t, stepsOfKind(story, storypb.TableStepKind_TABLE_STEP_KIND_WATCHED), "%s's story", who)
 		require.False(t, seatFlagged(streams[who], "", true), "%s's stream carries no watching flag", who)
-		require.False(t, seatFlagged(s.story(who), "", true), "%s's story carries no watching flag", who)
+		require.False(t, seatFlagged(story, "", true), "%s's story carries no watching flag", who)
 		require.False(t, tableFlagged(t, s.read(who), "bob", true), "%s's read of bob's seat", who)
 	}
 	require.False(t, tableFlagged(t, aliceRoll, "bob", true), "alice's move response, made while bob watches")
@@ -249,12 +250,13 @@ func TestAcceptance_AWatchIsToldOnlyToTheWatcher(t *testing.T) {
 	// And nothing else differs: with the same dice and no watch, alice's and
 	// carol's streams are the same, count for count and step for step, and
 	// alice's roll response is the same table.
-	plain := playACup(t, "no-watch-run", false, 0, nil)
-	watching := playACup(t, "watch-compare-run", false, bobWatch, nil)
+	plain := newCheatScene(t, "no-watch-run", nil)
+	var plainRoll *storypb.GameTable
+	plainStreams := plain.watchEach(func() { plainRoll = plain.move("alice", rollReq()) })
 	for _, who := range []string{"alice", "carol"} {
-		requireSameSteps(t, who+": a watch by bob", watching.pre[who], plain.pre[who])
+		requireSameSteps(t, who+": a watch by bob", streams[who], plainStreams[who])
 	}
-	require.True(t, proto.Equal(plain.resp["roll"], watching.resp["roll"]), "alice's roll response is the same table")
+	require.True(t, proto.Equal(plainRoll, aliceRoll), "alice's roll response is the same table")
 }
 
 // requireSameSteps fails unless two streams hold as many acts, and the same
