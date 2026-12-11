@@ -13,9 +13,6 @@ import (
 	"github.com/KirkDiggler/rpg-api/internal/auth"
 )
 
-// cube is a cube cell as the wire carries it.
-func cube(x, y float64) *sessionpb.Position { return &sessionpb.Position{X: x, Y: y} }
-
 // stepInto stands member one step from to in the stored world and walks
 // that step, so the step is a verb the world refreshes on: a placement for
 // the getting there, a walk for the arriving.
