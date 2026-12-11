@@ -121,7 +121,7 @@ func TestGuardChoice_TheStudiosSaveRefusesWhatTheTableCannotDoWithItsSentence(t 
 			Caller: dungeonstest.Caller, Key: "table-cheat-site", YAML: []byte(yaml), ValidateOnly: true,
 		})
 		require.NoError(t, putErr, "a site filled in wrong is an answer, never a status")
-		var said []string
+		said := make([]string, 0, len(out.Errors))
 		for _, e := range out.Errors {
 			said = append(said, e.Message)
 		}
@@ -140,10 +140,10 @@ func TestGuardChoice_TheStudiosSaveRefusesWhatTheTableCannotDoWithItsSentence(t 
 	// A list that says a method the engine does not have, and a weight on a row of a list that
 	// takes the first row that holds: each is refused at the save, in the engine's sentence.
 	edited := func(old, repl string) string {
-		site := toastSite(site)
-		require.Contains(t, site, old, "the edit changes something")
+		shipped := toastSite(site)
+		require.Contains(t, shipped, old, "the edit changes something")
 
-		return strings.Replace(site, old, repl, 1)
+		return strings.Replace(shipped, old, repl, 1)
 	}
 	said := strings.Join(save(edited("        select: first\n", "        select: maybe\n")), "\n")
 	require.Contains(t, said, `a list selects by "roll" (a weighted draw, the default) or "first" (the first row that holds), not "maybe"`,

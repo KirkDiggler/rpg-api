@@ -345,7 +345,7 @@ func TestGuardChoice_TheRecordOnlyStepsReachNoPlayer(t *testing.T) {
 	// positive first: the record holds what the players must not see.
 	moved := recordedMoved(t, s)
 	require.NotEmpty(t, moved)
-	var recorded []string
+	recorded := make([]string, 0, len(moved))
 	for _, m := range moved {
 		recorded = append(recorded, fmt.Sprint(m["detail"]))
 	}
@@ -440,7 +440,7 @@ func recordedBeats(t *testing.T, s *cheatScene) []recordedBeat {
 	require.NoError(t, err)
 	page, err := rh.GetRecord(auth.WithPlayerID(context.Background(), "player-onlooker"), &storypb.GetRecordRequest{Session: s.run, Limit: 1000})
 	require.NoError(t, err)
-	var out []recordedBeat
+	out := make([]recordedBeat, 0, len(page.GetEvents()))
 	for _, e := range page.GetEvents() {
 		var f recordedBeat
 		require.NoError(t, json.Unmarshal(e.GetFieldsJson(), &f))
@@ -452,7 +452,7 @@ func recordedBeats(t *testing.T, s *cheatScene) []recordedBeat {
 }
 
 func offeredNames(table *storypb.GameTable) []string {
-	var out []string
+	out := make([]string, 0, len(table.GetOffers().GetMoves()))
 	for _, o := range table.GetOffers().GetMoves() {
 		out = append(out, o.GetMove())
 	}
