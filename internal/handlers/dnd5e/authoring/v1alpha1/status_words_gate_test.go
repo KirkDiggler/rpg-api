@@ -42,10 +42,11 @@ func (s *StatusWordsSuite) TestAHeldBackWordIsRefusedWithTheGatesReason() {
 	s.Require().Empty(ok.GetErrors(), "positive first: a released word is said")
 	s.NotEmpty(ok.GetSentence())
 
-	held := `{"name":"Held","changes":[{"disadvantage":"saves"}],"maintenance":[{"ends_when_given":"other"}],"again":"ignored"}`
+	// turns_halve_when_given is an example held-back word; it moves to another held-back word when it is released.
+	held := `{"name":"Held","changes":[{"disadvantage":"saves"}],"maintenance":[{"turns_halve_when_given":"other"}],"again":"ignored"}`
 	resp, err := s.handler.SayStatus(worldCtx("alice"), &authoringpb.SayStatusRequest{Id: "held", StatusJson: held})
 	s.Require().NoError(err)
 	s.Empty(resp.GetSentence())
 	s.Require().Len(resp.GetErrors(), 1)
-	s.Equal(`maintenance[0].ends_when_given: "ends_when_given" is built in the rules and not yet released to sites`, resp.GetErrors()[0].GetPath()+": "+resp.GetErrors()[0].GetMessage())
+	s.Equal(`maintenance[0].turns_halve_when_given: "turns_halve_when_given" is built in the rules and not yet released to sites`, resp.GetErrors()[0].GetPath()+": "+resp.GetErrors()[0].GetMessage())
 }

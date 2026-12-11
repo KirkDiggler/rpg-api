@@ -16,14 +16,14 @@ import (
 
 // THE GATE, THROUGH A RUN (session v0.276.13, which checks a status a game gives at
 // launch). A site whose status is written with a word the rules hold back from sites
-// (`ends_when_given`) is still not refused at site compile, but a run from it is
+// (`turns_halve_when_given`, an example held-back word that moves to another when it is released) is still not refused at site compile, but a run from it is
 // REFUSED AT LAUNCH with the gate's own sentence, so the held-back ending is never
 // live. (Before session v0.276.13 the run launched and the giving was refused
 // silently, with the table's fixed reason.)
 
 func heldBackEnding(site string) string {
 	site = contestSite(site)
-	return strings.Replace(site, "    maintenance: [ { ends_on: rest } ]\n", "    maintenance: [ { ends_when_given: other } ]\n", 1)
+	return strings.Replace(site, "    maintenance: [ { ends_on: rest } ]\n", "    maintenance: [ { turns_halve_when_given: other } ]\n", 1)
 }
 
 func TestStatusGate_AHeldBackWordInASiteIsRefusedAtLaunchWithTheGatesReason(t *testing.T) {
@@ -43,7 +43,7 @@ func TestStatusGate_AHeldBackWordInASiteIsRefusedAtLaunchWithTheGatesReason(t *t
 	})
 	require.Error(t, err)
 	require.Contains(t, err.Error(), `status "tipsy"`)
-	require.Contains(t, err.Error(), `"ends_when_given" is built in the rules and not yet released to sites`)
+	require.Contains(t, err.Error(), `"turns_halve_when_given" is built in the rules and not yet released to sites`)
 }
 
 // readCheatSite is the cheat site's text.
