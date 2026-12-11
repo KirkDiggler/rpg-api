@@ -170,6 +170,9 @@ func TestAcceptance_InteractIsDoneToAThing(t *testing.T) {
 	_, err = h.handler.Interact(ctxOf("player-carol"), &sessionpb.InteractRequest{Session: run, Actor: "carol", Prop: kitchenGrate, Target: "pedlar"})
 	require.Equal(t, codes.InvalidArgument, status.Code(err), "name one thing")
 
+	_, err = interactWith(t, h, run, "bob", "player-bob", kitchenGrate, toChapelLine)
+	require.NoError(t, err, "bob, who overheard the way, can follow alice")
+
 	requireCaughtUp(t, streams["alice"], storyOf(ctxOf("player-alice"), t, h.story, run, "alice"), "alice")
 	requireCaughtUp(t, streams["carol"], storyOf(ctxOf("player-carol"), t, h.story, run, "carol"), "carol")
 	requireNoWanted(t, storyOf(ctxOf("player-dan"), t, h.story, run, "dan"), "dan")
