@@ -165,3 +165,98 @@ func TestGuardChoice_TheStudiosSaveRefusesWhatTheTableCannotDoWithItsSentence(t 
 	require.Contains(t, said, "off-duty-gambler-3 sits only at games with no pieces")
 	require.Contains(t, said, "a game with no pieces has no watch")
 }
+
+// rpg-project#1717: the site the studio's save is given below. The game here is a toast with no pieces: two moves on a turn that each ask a
+// save, `drink` and `second` (once a hand), the bar `dc` at 13 and rising by 1 a round, a
+// failed ask gives `tipsy`. EVERY NAME AND NUMBER IS A PLACEHOLDER OF OURS (the moves, the
+// lists `steady-go` and `drunk-go`, the status `tipsy`, the bar of 14).
+
+const toastGame = `games:
+  ladys-favor:
+    name: The site's own toast (placeholder)
+    scores:
+      kitty:  { shared: true }
+      dc:     { perHand: true, start: 13 }
+      drinks: { perPlayer: true, perHand: true }
+    steps:
+      - open: { cost: stake, into: kitty }
+      - repeat:
+          until: [{ playersLeft: 1 }]
+          raise: { dc: 1 }
+          steps:
+            - round: { moves: [drink, second] }
+      - settle: { from: kitty }
+    moves:
+      drink:
+        onYourTurn: true
+        asks: { save: constitution }
+        sets: drinks
+        outBelow: dc
+      second:
+        onYourTurn: true
+        oncePerHand: true
+        asks: { save: charisma }
+        sets: drinks
+        outBelow: dc
+    on:
+      - { moment: ask_failed, move: drink, to: the_player, give: { status: tipsy } }
+      - { moment: ask_failed, move: second, to: the_player, give: { status: tipsy } }
+    winner: { highest: total }
+    tie: split
+
+`
+
+// drinkerRoutine is a guard whose machine goes steady, then drunk when tipsy is given to him.
+// Steady he drinks; drunk, his list says what the first row that holds makes: `second` once the
+// bar is 14 or more, else `drink`. selectFirst is the `select: first` line, or none for the control.
+func drinkerRoutine(selectFirst bool) string {
+	sel := ""
+	if selectFirst {
+		sel = "  select: first\n"
+	}
+
+	return `behaviorDefinitions:
+  drinker:
+    recipe:
+      ref: site:behaviors:drinker
+      initial: steady
+      states:
+        steady:
+          transitions:
+            - { on: "status_given:tipsy", to: drunk }
+            - { on: table-turn, do: [ { pick: steady-go } ] }
+        drunk:
+          transitions:
+            - { on: table-turn, do: [ { pick: drunk-go } ] }
+    table:
+      steady-go: { from: table, rows: [ { make: { drink: {} } } ] }
+      drunk-go:
+        from: table
+` + strings.ReplaceAll(sel, "  select", "        select") + `        rows:
+          - { when: [{ number: { name: dc, at_least: 14 } }], make: { second: {} } }
+          - { make: { drink: {} } }
+
+`
+}
+
+// toastSiteWith is the cheat site with the toast, the status tipsy declared, and guard-1 bound
+// to the drinker routine as given. The guards keep their purses, so both are dealt in.
+func toastSiteWith(routine string) func(string) string {
+	return func(site string) string {
+		replace := func(old, repl string) {
+			if !strings.Contains(site, old) {
+				panic("the cheat site no longer says " + old)
+			}
+			site = strings.Replace(site, old, repl, 1)
+		}
+		start := strings.Index(site, "games:\n  ladys-favor:")
+		end := strings.Index(site, "gameTables:")
+		site = site[:start] + "statuses:\n  tipsy:\n    name: Tipsy (placeholder)\n    maintenance: [ { ends_on: rest } ]\n" + routine + toastGame + site[end:]
+		replace("      off-duty-gambler-1: {faction: off-duty}\n", "      off-duty-gambler-1: {faction: off-duty, behaviors: [ { id: drinker, use: drinker } ]}\n")
+
+		return site
+	}
+}
+
+// toastSite is the site the story writes: the drunk list says `select: first`.
+func toastSite(site string) string { return toastSiteWith(drinkerRoutine(true))(site) }
