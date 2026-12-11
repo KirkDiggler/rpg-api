@@ -1,7 +1,7 @@
 ---
 name: table path
 description: How rpg-api serves a game table — a request becomes a toolkit session call, what comes back becomes protos, and nothing is derived here
-updated: 2026-12-10
+updated: 2026-12-12
 confidence: high — every symbol below is read from the code
 ---
 
@@ -140,6 +140,54 @@ A roll goes on the wire only for the kinds in `tableStepKindsWithARoll`:
 
 A compared step is spelled only by `recordTableStep`. On a player's path it is
 refused.
+
+## Who picks a guard's move
+
+A guard at a table is a creature with a machine, and his machine picks his move.
+rpg-api does not pick it, rank it or draw for it. The toolkit session tells his
+machine `table-turn` and reads the answer; the machine's step names a list
+(`pick: drunk-go`), and the list is the site author's.
+
+- **When he is asked.** At a game with no pieces, before each move he makes in
+  his go. At a game of pieces, `table-turn` is told before each roll he makes and
+  asks nothing, so a `pick` there is refused when the site is saved (`the moment
+  "table-turn" does not pick for <guard>`).
+- **What the list says.** `from: table`, then rows. A row's `when` is a
+  condition (a table number such as `dc`, read fresh for this go); its `make`
+  names a move of the game. A row whose `when` does not hold is not a candidate.
+- **How the list chooses: `select`.** `select: first` makes the first row, in
+  written order, whose `when` holds. It asks no die and a `weight` on one of its
+  rows is refused when the site is saved. `select: roll`, or no `select`, draws
+  one of the rows that hold by weight, and asks a die that is not a d20 to do it.
+  A word other than `first` or `roll` is refused at the save in the engine's
+  sentence. Both refusals reach the studio's save as `errors` from `PutDungeon`.
+- **Then the table checks the row.** The move must be one of this game's, made on
+  a turn, and offered him now. A row that names a move he cannot make (a
+  `oncePerHand` move already made) is skipped, and the table plays the game's
+  default, the first move he can make; if he can make none he folds. The record
+  says which: `skipped second: ...`, `played the default: drink`.
+- **A status a move gives** reaches his machine as it does any creature's
+  (`status_given:<name>`), and a transition on it turns the machine.
+
+### What reaches a player, and what stays in the record
+
+`internal/integration/session/table_guard_choice_acceptance_test.go` plays this
+through the real handler and manager.
+
+| What happened | Where it is kept | Who is told |
+|---|---|---|
+| A guard's save (the move he made, its total) | `SAVED` step | every seat and a bystander, with the table after it |
+| The working of that save | `SAVE_WORKING` step | the saver alone |
+| A seat put out because its move failed | `OUT` step | told with the move that failed |
+| A skip, the default played, a fold, with the reason | a `moved` step, record-only | no one: `moved` is not in `tableStepKindToProto` and the toolkit names no audience |
+| What the list did: the rows that held, the method, a roll if one was asked | an `answered` beat in the record | no one: it is not an act |
+
+A record-only step is left out of every member's story and stream by the
+toolkit (`RecordOnly` leaves its seats empty), so a player's story holds the
+guard's moves and saves and never the skip or the pick. The record read shows
+them, in development mode, with `method: first` and no `roll` for a list that
+chose by `first`, and `roll` and `of` for a list that drew. A `moved` step
+spelled on the record read has no wire kind and reads as `UNSPECIFIED`.
 
 ## One followed example: a drink in the contest
 
