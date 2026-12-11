@@ -35,9 +35,6 @@ const (
 type cupDice struct {
 	mu   sync.Mutex
 	d20s []int
-	// other, when set, answers every die that is not a d20 (the top face when nil): a
-	// test that must know what a pick's die did, or that no one asked it, sets it.
-	other func(size int) (int, error)
 }
 
 // pending is how many scripted d20s have not been rolled.
@@ -55,12 +52,6 @@ func (d *cupDice) queue(faces ...int) {
 
 func (d *cupDice) Roll(_ context.Context, size int) (int, error) {
 	if size != 20 {
-		d.mu.Lock()
-		other := d.other
-		d.mu.Unlock()
-		if other != nil {
-			return other(size)
-		}
 		return size, nil
 	}
 	d.mu.Lock()

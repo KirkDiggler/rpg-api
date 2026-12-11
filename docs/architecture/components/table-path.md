@@ -172,8 +172,8 @@ machine `table-turn` and reads the answer; the machine's step names a list
 
 ### What reaches a player, and what stays in the record
 
-`internal/integration/session/table_guard_choice_acceptance_test.go` plays this
-through the real handler and manager.
+`rulebooks/dnd5e/session/table_select_first_test.go` in the toolkit plays this
+through the toolkit's session manager (the server maps what it returns).
 
 | What happened | Where it is kept | Who is told |
 |---|---|---|
