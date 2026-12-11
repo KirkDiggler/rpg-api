@@ -158,7 +158,8 @@ machine `table-turn` and reads the answer; the machine's step names a list
 - **How the list chooses: `select`.** `select: first` makes the first row, in
   written order, whose `when` holds. It asks no die and a `weight` on one of its
   rows is refused when the site is saved. `select: roll`, or no `select`, draws
-  one of the rows that hold by weight, and asks a die that is not a d20 to do it.
+  one of the rows that hold by weight, rolling a die sized to the sum of the
+  eligible rows' weights (default 100 per row).
   A word other than `first` or `roll` is refused at the save in the engine's
   sentence. Both refusals reach the studio's save as `errors` from `PutDungeon`.
 - **Then the table checks the row.** The move must be one of this game's, made on
@@ -177,17 +178,20 @@ through the real handler and manager.
 | What happened | Where it is kept | Who is told |
 |---|---|---|
 | A guard's save (the move he made, its total) | `SAVED` step | every seat and a bystander, with the table after it |
-| The working of that save | `SAVE_WORKING` step | the saver alone |
-| A seat put out because its move failed | `OUT` step | told with the move that failed |
-| A skip, the default played, a fold, with the reason | a `moved` step, record-only | no one: `moved` is not in `tableStepKindToProto` and the toolkit names no audience |
-| What the list did: the rows that held, the method, a roll if one was asked | an `answered` beat in the record | no one: it is not an act |
+| The working of that save | `SAVE_WORKING` step | no one for a guard (record-only); the saver alone for a player seat |
+| A seat put out because its move failed | `OUT` step | every seat and a bystander, with the move that failed |
+| The reason for a skip, the default played, or a guard's fold (the fold itself is a public `FOLDED` step) | a `moved` step, record-only | no one: the toolkit marks it `RecordOnly` (empty audience) |
+| What the list did: the rows that held, the method, a roll if one was asked | an `answered` beat in the record | no one: `tableTeller.Tell` lands it with an empty audience |
 
 A record-only step is left out of every member's story and stream by the
-toolkit (`RecordOnly` leaves its seats empty), so a player's story holds the
-guard's moves and saves and never the skip or the pick. The record read shows
-them, in development mode, with `method: first` and no `roll` for a list that
-chose by `first`, and `roll` and `of` for a list that drew. A `moved` step
-spelled on the record read has no wire kind and reads as `UNSPECIFIED`.
+toolkit (`RecordOnly` leaves its seats empty), and the pick's `answered` beat is
+an act of the table-answer family that is landed with an empty audience, so a
+player's story holds the guard's moves and saves and never the skip, the working
+or the pick. The record read shows them, in development mode, with `method:
+first` and no `roll` for a list that chose by `first`, and `roll` and `of` for a
+list that drew. A `moved` step spelled on the record read has no wire kind and
+reads as `UNSPECIFIED`; an unmapped kind that is told to players would reach
+them as `UNSPECIFIED` too.
 
 ## One followed example: a drink in the contest
 

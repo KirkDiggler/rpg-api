@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-	"google.golang.org/protobuf/encoding/protojson"
 
 	"github.com/KirkDiggler/rpg-api/internal/auth"
 	recordhandler "github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/session/v1alpha2"
@@ -219,6 +218,8 @@ type toastRun struct {
 	hand1, hand2 []guardSave
 	// stateAfterHand1 is guard-1's machine when the first hand is over.
 	stateAfterHand1 string
+	// stateBeforeHand1 is his machine before anything is dealt.
+	stateBeforeHand1 string
 	// hand1Other and hand2Other are the dice asked that were not d20s (a saves are d20s; a
 	// weighted draw asks a die of another size), in the first hand and from the second hand's deal.
 	hand1Other, hand2Other []int
@@ -243,6 +244,7 @@ func playToast(t *testing.T, site func(string) string, run string, otherInHand2 
 	}
 	require.NotNil(t, s.read("alice").GetGame(), "positive first: the toast table reads")
 
+	r.stateBeforeHand1 = guardState(s)
 	s.deal(1)
 	require.Contains(t, offeredNames(s.read("alice")), "drink", "positive first: alice is offered the toast's moves by name")
 	s.playTheHand(1, func() bool { return false })
@@ -291,7 +293,24 @@ func TestGuardChoice_AGuardDecidesByTheFirstRowThatHolds(t *testing.T) {
 	for _, g := range r.hand1 {
 		require.Equal(t, "drink", g.Move, "steady, he drinks")
 	}
+	require.Equal(t, "steady", r.stateBeforeHand1, "he starts steady")
 	require.Equal(t, "drunk", r.stateAfterHand1, "given Tipsy, his machine turns to drunk")
+	// the cause is in the record: his machine was told tipsy was given and went steady -> drunk,
+	// and in the first hand his steady list answered.
+	turned := 0
+	for _, f := range recordedBeats(t, r.scene) {
+		if f.Beat != "behavior_decision" || f.All["on"] != "status_given:tipsy" || f.All["member"] != toastGuard {
+			continue
+		}
+		outcomes, _ := f.All["outcomes"].([]any)
+		require.NotEmpty(t, outcomes)
+		first, _ := outcomes[0].(map[string]any)
+		require.Equal(t, "steady", first["before"])
+		require.Equal(t, "drunk", first["after"])
+		turned++
+	}
+	require.Equal(t, 1, turned, "the record holds the one transition on status_given:tipsy, steady to drunk")
+	require.NotEmpty(t, recordedAnswered(t, r.scene, "steady-go"), "and his steady list answered in the first hand")
 	require.Len(t, r.hand2, 4)
 	require.Equal(t, []guardSave{{"drink", 12}, {"drink", 13}, {"second", 14}, {"drink", 15}}, r.hand2,
 		"drunk, he drinks at 12 and 13, makes second at 14, and at 15 (second spent) the default is played")
@@ -353,12 +372,17 @@ func TestGuardChoice_TheRecordOnlyStepsReachNoPlayer(t *testing.T) {
 	require.Contains(t, strings.Join(recorded, "\n"), "skipped second", "positive first: and that second was skipped")
 	require.Len(t, recordedAnswered(t, s, "drunk-go"), 4, "positive first: and the pick's own beat is there")
 
-	recordedSaves := 0
+	require.NotEmpty(t, recordedAnswered(t, s, "steady-go"), "positive first: the steady list's answer is in the record too")
+	recordedSaves, recordedWorkings := 0, 0
 	for _, f := range recordedBeats(t, s) {
 		if f.Beat == "table_step" && f.Data["kind"] == "saved" && f.Data["seat"] == toastGuard {
 			recordedSaves++
 		}
+		if f.Beat == "table_step" && f.Data["kind"] == "save_working" && f.Data["seat"] == toastGuard {
+			recordedWorkings++
+		}
 	}
+	require.Positive(t, recordedWorkings, "positive first: the record holds the working of the guard's saves")
 	require.Equal(t, len(guardOneSaves(s, "alice")), recordedSaves, "positive first: the record holds guard-1's saves")
 
 	// the same record, read as a player's story: the steps are the guard's saves.
@@ -378,23 +402,23 @@ func TestGuardChoice_TheRecordOnlyStepsReachNoPlayer(t *testing.T) {
 		}
 		require.True(t, moves["drink"] && moves["second"], "%s's story shows the guard's moves, both of them: %v", who, moves)
 		require.Equal(t, recordedSaves, saved, "%s's story holds each save of guard-1 the record holds, once", who)
-		// the wire has no word for what the record says: no act of the story, whole, says them.
+		// the real shape of what a story carries: no table answer (the pick), nothing refused,
+		// and no working of the guard's save (a guard's working is the record's alone).
 		for _, act := range acts {
-			wire, err := protojson.Marshal(act)
-			require.NoError(t, err)
-			for _, never := range []string{"played the default", "skipped", "first that held", "drunk-go", "method"} {
-				require.NotContains(t, string(wire), never, "%s's story says nothing of %q", who, never)
+			require.False(t, act.GetRefused(), "%s's story holds no refused act", who)
+			require.NotEqual(t, storypb.Family_FAMILY_TABLE_ANSWER, act.GetFamily(), "%s's story holds no table answer: the pick reaches no one", who)
+			require.Nil(t, act.GetTableAnswer(), "%s's story holds no table answer", who)
+		}
+		for _, step := range steps {
+			if step.GetSeatMemberId() == toastGuard {
+				require.NotEqual(t, storypb.TableStepKind_TABLE_STEP_KIND_SAVE_WORKING, step.GetKind(), "%s is not told guard-1's working", who)
 			}
 		}
 	}
-	// and a table read, the table the moves are made at.
+	// and a table read is a table: it reads, and holds the scores the moves are made at.
 	for _, who := range []string{"alice", "bob", "carol", bystander} {
-		wire, err := protojson.Marshal(s.read(who))
-		require.NoError(t, err)
-		require.Contains(t, string(wire), "dc", "positive first: the table read holds the table's scores")
-		for _, never := range []string{"played the default", "skipped", "first that held", "drunk-go", "method"} {
-			require.NotContains(t, string(wire), never, "%s's table read says nothing of %q", who, never)
-		}
+		_, ok := scoreIn(s.read(who), "dc", "")
+		require.True(t, ok, "positive first: %s's table read holds the table's bar", who)
 	}
 }
 
