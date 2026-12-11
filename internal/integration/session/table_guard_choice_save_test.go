@@ -137,8 +137,23 @@ func TestGuardChoice_TheStudiosSaveRefusesWhatTheTableCannotDoWithItsSentence(t 
 	require.Empty(t, save(withToast("{ make: { drink: {} } }")),
 		"positive first: a pick on table-turn saves for a guard at a game with no pieces")
 
+	// A list that says a method the engine does not have, and a weight on a row of a list that
+	// takes the first row that holds: each is refused at the save, in the engine's sentence.
+	edited := func(old, repl string) string {
+		site := toastSite(site)
+		require.Contains(t, site, old, "the edit changes something")
+
+		return strings.Replace(site, old, repl, 1)
+	}
+	said := strings.Join(save(edited("        select: first\n", "        select: maybe\n")), "\n")
+	require.Contains(t, said, `a list selects by "roll" (a weighted draw, the default) or "first" (the first row that holds), not "maybe"`,
+		"a method the engine does not have is refused, and the sentence says which")
+	said = strings.Join(save(edited("          - { make: { drink: {} } }\n", "          - { weight: 2, make: { drink: {} } }\n")), "\n")
+	require.Contains(t, said, "a weight is never read there", "a weight on a row of a select: first list is refused")
+	require.Contains(t, said, "select: first")
+
 	// A pick on table-turn for a guard at a game of pieces.
-	said := strings.Join(save(bindPicker(site, "{ keep: { best: 1 } }")), "\n")
+	said = strings.Join(save(bindPicker(site, "{ keep: { best: 1 } }")), "\n")
 	require.Contains(t, said, `the moment "table-turn" does not pick for off-duty-gambler-1`)
 	require.Contains(t, said, "game of pieces")
 	require.Contains(t, said, "tells the turn without asking")
