@@ -30,8 +30,8 @@ func TestTwoSeatsReadTheirOwnSideAfterAMove(t *testing.T) {
 	h.launch(t, run, dungeon.Spec, seatAt("alice", 2, 0), seatAt("dan", 0, 0))
 	where := func(t *testing.T, member string, col int) {
 		t.Helper()
-		resp, err := h.handler.GetWhere(ctx(member), &sessionpb.GetWhereRequest{Session: run, Member: member})
-		require.NoError(t, err)
+		resp, whereErr := h.handler.GetWhere(ctx(member), &sessionpb.GetWhereRequest{Session: run, Member: member})
+		require.NoError(t, whereErr)
 		require.True(t, proto.Equal(pbAt(col, 0), resp.GetPosition()), "%s: got %v, want column %d", member, resp.GetPosition(), col)
 	}
 	where(t, "alice", 2)

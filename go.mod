@@ -3,24 +3,23 @@ module github.com/KirkDiggler/rpg-api
 go 1.27.0
 
 require (
-	github.com/KirkDiggler/rpg-api-protos/gen/go v0.0.0-20261210121405-11b54515689e
+	github.com/KirkDiggler/rpg-api-protos/gen/go v0.0.0-20261210221533-bae762fa8fa5
 	github.com/KirkDiggler/rpg-toolkit/core v0.12.2
 	github.com/KirkDiggler/rpg-toolkit/dice v0.3.3
 	github.com/KirkDiggler/rpg-toolkit/events v0.6.4
 	github.com/KirkDiggler/rpg-toolkit/mechanics/effects v0.9.0
-	github.com/KirkDiggler/rpg-toolkit/mind/behavior v0.34.1
+	github.com/KirkDiggler/rpg-toolkit/mind/behavior v0.34.2
 	github.com/KirkDiggler/rpg-toolkit/mind/machine v0.4.1
 	github.com/KirkDiggler/rpg-toolkit/npc v0.2.1
 	github.com/KirkDiggler/rpg-toolkit/play/clock v0.2.0
 	github.com/KirkDiggler/rpg-toolkit/play/intel v0.5.0
 	github.com/KirkDiggler/rpg-toolkit/play/interrupt v0.1.0
 	github.com/KirkDiggler/rpg-toolkit/play/record v0.4.0
-	github.com/KirkDiggler/rpg-toolkit/play/tablegame v0.2.0
 	github.com/KirkDiggler/rpg-toolkit/rpgerr v0.1.3
-	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e v0.298.4
-	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter v0.332.9
-	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resolution v0.100.1
-	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session v0.276.14
+	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e v0.307.0
+	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter v0.333.2
+	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resolution v0.105.1
+	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session v0.279.1
 	github.com/KirkDiggler/rpg-toolkit/tools/spatial v0.17.0
 	github.com/KirkDiggler/rpg-toolkit/world v0.4.3
 	github.com/alicebob/miniredis/v2 v2.35.0

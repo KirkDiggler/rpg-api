@@ -31,6 +31,15 @@ func GameTableToProto(v tableplay.View) *storypb.GameTable {
 		out.Game.FaceScores = i32s(facts.FaceScores)
 		out.Game.LowWins = facts.LowWins
 	}
+	// The game's own names for its things, copied as given: every key and form, nothing
+	// derived (no plural, article or capital made here) and nothing filtered. They are
+	// public, so they ride with the game on every table; none is no field.
+	if len(v.Game.Words) > 0 {
+		out.Game.Words = make(map[string]*storypb.TableWordForms, len(v.Game.Words))
+		for thing, forms := range v.Game.Words {
+			out.Game.Words[thing] = &storypb.TableWordForms{One: forms.One, Many: forms.Many, A: forms.A}
+		}
+	}
 	if v.Seats != nil {
 		out.Seats = make([]*storypb.TableSeat, 0, len(v.Seats))
 	}

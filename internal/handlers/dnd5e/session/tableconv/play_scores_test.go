@@ -85,3 +85,42 @@ func TestWatchNext_OnlyTheViewersAnswerCarriesIt(t *testing.T) {
 	view.WatchingNext = false
 	require.False(t, WithWatchingNext(GameTableToProto(view), view).GetWatchingNext(), "another seat's answer does not")
 }
+
+// rpg-project#1716: a game's words ride with the game, verbatim, every key and form as
+// given; a game with none sends none. The words are placeholders of ours.
+func TestGameTableToProto_AGamesWordsAreCopiedVerbatim(t *testing.T) {
+	view := midTurn()
+	require.Nil(t, GameTableToProto(view).GetGame().GetWords(), "positive first: a game with no words sends none")
+	view.Game.Words = map[string]tableplay.Forms{
+		"pot":    {One: "kitty (placeholder)"},
+		"hand":   {One: "round", Many: "rounds", A: "a round"},
+		"button": {One: "first pour"},
+		"turn":   {One: "go"},
+		"future": {One: "a key this build does not know"},
+	}
+
+	got := GameTableToProto(view).GetGame().GetWords()
+
+	require.Len(t, got, 5, "every key, none filtered")
+	require.Equal(t, "kitty (placeholder)", got["pot"].GetOne())
+	require.Empty(t, got["pot"].GetMany(), "nothing derived: no plural made")
+	require.Empty(t, got["pot"].GetA(), "nothing derived: no article made")
+	require.Equal(t, "round", got["hand"].GetOne())
+	require.Equal(t, "rounds", got["hand"].GetMany())
+	require.Equal(t, "a round", got["hand"].GetA())
+	require.Equal(t, "first pour", got["button"].GetOne())
+	require.Equal(t, "go", got["turn"].GetOne())
+	require.Equal(t, "a key this build does not know", got["future"].GetOne())
+
+	view.Game.Words = map[string]tableplay.Forms{}
+	require.Nil(t, GameTableToProto(view).GetGame().GetWords(), "an empty map leaves the field unset")
+}
+
+func TestGameTableToProto_TheWordsRideWithTheGameOnAStepsTableAndAfterPastHands(t *testing.T) {
+	view := midTurn()
+	view.Game.Words = map[string]tableplay.Forms{"pot": {One: "kitty (placeholder)"}}
+	view.Past = []tableplay.HandResult{{Hand: 1}}
+	got := GameTableToProto(view)
+	require.NotEmpty(t, got.GetPastHands(), "positive first: the table carries past hands")
+	require.Equal(t, "kitty (placeholder)", got.GetGame().GetWords()["pot"].GetOne(), "the words are public: with the game on every table")
+}

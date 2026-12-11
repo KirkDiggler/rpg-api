@@ -67,6 +67,8 @@ func publicMemberToProto(member sdk.PublicMember) *sessionpb.PublicMemberInfo {
 		MonsterRef:         member.MonsterRef,
 		AppearanceRef:      member.AppearanceRef,
 		DefaultActivityRef: member.DefaultActivityRef,
+		StatusActivityRef:  member.StatusActivityRef,
+		StatusVisualRefs:   member.StatusVisualRefs,
 		MaterialChannels:   materialchannels.Convert(materialchannels.Input{Values: member.MaterialChannels}).Values,
 		Customization:      customizationToProto(member.Customization),
 		// The side this member is on (rpg-project#375, design §6): the

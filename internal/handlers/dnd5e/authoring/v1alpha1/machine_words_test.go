@@ -98,6 +98,19 @@ func (s *MachineWordsSuite) TestTheTablesMomentsAreServedWithTheirSender() {
 		s.Equal("table", served[word].GetSender(), word)
 		s.True(served[word].GetStepStands(), word)
 	}
+
+	// S27d (rpg-project#1717): `table-turn` picks now, for a guard at a game with no
+	// pieces, and its words say so. The other moments that pick are as they were; the
+	// ones that do not stay so (positive first: a moment that picks reads as picking).
+	s.True(served["dealt"].GetPicks(), "positive first: dealt picks")
+	s.True(served["rolled"].GetPicks())
+	s.True(served["table-turn"].GetPicks(), "table-turn picks, at a game with no pieces")
+	for _, word := range []string{"dealing", "caught", "sat"} {
+		s.False(served[word].GetPicks(), word+" does not pick")
+	}
+	s.Equal("when {who} is told the turn has come to him, before each roll he makes at a game of pieces "+
+		"and before each move he makes in his go at a game with no pieces, where he may name the move he makes",
+		served["table-turn"].GetLong())
 }
 
 // TestASendersMomentCrossesWithItsSenderAndItsStandingStep: a moment a sender
