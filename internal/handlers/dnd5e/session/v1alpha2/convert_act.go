@@ -109,6 +109,10 @@ func setBody(out *sessionpb.Act, body sdk.ActBody) error {
 		var v *sessionpb.ActivateAct
 		v, err = activateToProto(b)
 		out.Body = &sessionpb.Act_Activate{Activate: v}
+	case sdk.SaveResult:
+		var v *sessionpb.SaveResult
+		v, err = saveToProto(b)
+		out.Body = &sessionpb.Act_Save{Save: v}
 	case sdk.SpeechAct:
 		var v *sessionpb.Speech
 		v, err = speechToProto(b)
@@ -796,9 +800,19 @@ func activateToProto(b sdk.ActivateAct) (*sessionpb.ActivateAct, error) {
 		out.Results = append(out.Results, res)
 	}
 	for _, s := range b.Saves {
-		out.Saves = append(out.Saves, &sessionpb.SaveResult{
-			Saver: p.one(s.Saver), Ability: s.Ability, Source: spellRefToProto(s.Source), Roll: p.rollValue(s.Roll),
-		})
+		save, err := saveToProto(s)
+		if p.err == nil {
+			p.err = err
+		}
+		out.Saves = append(out.Saves, save)
+	}
+	return out, p.err
+}
+
+func saveToProto(b sdk.SaveResult) (*sessionpb.SaveResult, error) {
+	var p parties
+	out := &sessionpb.SaveResult{
+		Saver: p.one(b.Saver), Ability: b.Ability, Source: spellRefToProto(b.Source), Roll: p.rollValue(b.Roll),
 	}
 	return out, p.err
 }
