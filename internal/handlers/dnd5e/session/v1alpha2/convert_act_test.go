@@ -114,6 +114,8 @@ func act(family sessionpb.Family, body any) *sessionpb.Act {
 		out.Body = &sessionpb.Act_Cast{Cast: b}
 	case *sessionpb.ActivateAct:
 		out.Body = &sessionpb.Act_Activate{Activate: b}
+	case *sessionpb.SaveResult:
+		out.Body = &sessionpb.Act_Save{Save: b}
 	case *sessionpb.Speech:
 		out.Body = &sessionpb.Act_Speech{Speech: b}
 	case *sessionpb.RelocateAct:
@@ -215,6 +217,15 @@ func everyBody() map[string]bodyCase {
 					Stabilization: &sessionpb.Stabilization{Before: "dying", After: "stable", Successes: 3, Failures: 1, FailuresRemaining: 2, Stabilized: true},
 				}},
 				Saves: []*sessionpb.SaveResult{{Saver: gate1P, Ability: "con", Source: blessP, Roll: d20P}},
+			})},
+		"save": {sdk.FamilyAct,
+			sdk.SaveResult{
+				Saver: alice, Ability: "wis", Source: sdk.SpellRef{Ref: "site:statuses:frightened", Name: "Frightened"},
+				Roll: sdk.Roll{Dice: []int{1}, Total: 2, Against: ip(13), Beaten: bp(false)},
+			},
+			act(sessionpb.Family_FAMILY_ACT, &sessionpb.SaveResult{
+				Saver: aliceP, Ability: "wis", Source: &sessionpb.SpellRef{Ref: "site:statuses:frightened", Name: "Frightened"},
+				Roll: &sessionpb.Roll{Dice: []int32{1}, Total: 2, Against: i32(13), Beaten: bp(false)},
 			})},
 		"speech": {sdk.FamilyAct,
 			sdk.SpeechAct{Utterance: "u-1", Speaker: alice, SpokenTo: gate1, Words: strp("Stand aside."), Option: "stand-aside",
