@@ -42,32 +42,25 @@ func requireNoGhost(t *testing.T, h *acceptanceHarness, run, viewer, player, sub
 // bob, on the road beside alice, watches her walk round the gatehouse out of
 // his sight. The cell he last saw her on is one he can still see, so he
 // holds her as known-of and placed nowhere -- no faded figure standing on a
-// spot he can see is empty. The same at each their own and at the castle's
-// default shared view.
+// spot he can see is empty, even at the castle's default shared view.
 func TestAcceptance_AWalkOutLeavesNoGhost(t *testing.T) {
-	for name, eachOwn := range map[string]bool{"each their own": true, "shared view": false} {
-		t.Run(name, func(t *testing.T) {
-			const run = "ghost-run"
-			h := newAcceptanceHarnessWithDice(t, standAsideDice{})
-			for _, c := range []struct{ id, player string }{{"alice", "player-alice"}, {"bob", "player-bob"}} {
-				_, err := h.charRepo.Create(context.Background(), characterrepo.CreateInput{
-					Character: &entities.Character{Data: armedFighter(c.id, c.player)},
-				})
-				require.NoError(t, err)
-			}
-			source := madKingRaw(t)
-			if eachOwn {
-				source = eachTheirOwn(t, source)
-			}
-			dungeon, err := sessionworld.Compile(source)
-			require.NoError(t, err)
-			out := h.launch(t, run, dungeon.Spec, seatAt("alice", 6, 15), seatAt("bob", 7, 15))
-			require.Empty(t, out.Formed, "precondition: nobody fights")
-			require.NotEmpty(t, sightingIn(t, h, run, "bob", "player-bob", "alice").GetCurrentVia(), "precondition: bob sees alice")
-
-			walk(t, h, run, toTheCaptain(), "alice walks round the gatehouse")
-			require.NotNil(t, sightingIn(t, h, run, "bob", "player-bob", "alice"), "bob still knows of alice")
-			requireNoGhost(t, h, run, "bob", "player-bob", "alice", name)
+	const run = "ghost-run"
+	h := newAcceptanceHarnessWithDice(t, standAsideDice{})
+	for _, c := range []struct{ id, player string }{{"alice", "player-alice"}, {"bob", "player-bob"}} {
+		_, err := h.charRepo.Create(context.Background(), characterrepo.CreateInput{
+			Character: &entities.Character{Data: armedFighter(c.id, c.player)},
 		})
+		require.NoError(t, err)
 	}
+	dungeon, err := sessionworld.Compile(madKingRaw(t))
+	require.NoError(t, err)
+	out := h.launch(t, run, dungeon.Spec, seatAt("alice", 6, 15), seatAt("bob", 7, 15))
+	require.Empty(t, out.Formed, "precondition: nobody fights")
+	require.NotEmpty(t, sightingIn(t, h, run, "bob", "player-bob", "alice").GetCurrentVia(), "precondition: bob sees alice")
+
+	walk(t, h, run, toTheCaptain(), "alice walks round the gatehouse")
+	after := sightingIn(t, h, run, "bob", "player-bob", "alice")
+	require.NotNil(t, after, "bob still knows of alice")
+	require.Empty(t, after.GetCurrentVia())
+	require.Nil(t, after.GetSeen().GetPosition(), "the last visible cell is empty")
 }

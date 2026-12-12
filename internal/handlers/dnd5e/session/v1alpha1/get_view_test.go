@@ -23,6 +23,32 @@ func TestGetView_Unauthenticated_Errors(t *testing.T) {
 	requireCode(t, err, codes.Unauthenticated)
 }
 
+// A remembered member is still a sighting. Empty current channels alone do
+// not erase a last-known position, and an unknown position is not cell (0,0).
+func TestGetView_PreservesRememberedAndUnknownPositions(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	mgr := sessionv1alpha1mock.NewMockManager(ctrl)
+	mgr.EXPECT().View(gomock.Any(), &sdk.ViewInput{Session: "sess-1", Member: "bob"}).Return(&sdk.ViewOutput{Sightings: []sdk.Sighting{
+		{Subject: "alice", Channel: "sight", LocationState: sdk.LocationUnknown},
+		{Subject: "carol", Channel: "sight", LocationState: sdk.LocationKnown, Seen: &sdk.Seen{Position: spatial.Position{X: 4, Y: 6}}},
+	}}, nil)
+	h := &Handler{manager: mgr, characters: ownedCharacterRepo(ctrl, "bob", "player-bob")}
+	resp, err := h.GetView(auth.WithPlayerID(context.Background(), "player-bob"), &sessionpb.GetViewRequest{Session: "sess-1", Member: "bob"})
+	require.NoError(t, err)
+	require.Len(t, resp.GetSightings(), 2)
+	bySubject := map[string]*sessionpb.Sighting{}
+	for _, s := range resp.GetSightings() {
+		bySubject[s.GetSubject()] = s
+		require.Empty(t, s.GetCurrentVia())
+	}
+	require.Contains(t, bySubject, "alice")
+	require.Nil(t, bySubject["alice"].GetSeen())
+	pos := bySubject["carol"].GetSeen().GetPosition()
+	require.NotNil(t, pos)
+	require.Equal(t, 4.0, pos.GetX())
+	require.Equal(t, 6.0, pos.GetY())
+}
+
 func TestGetView_HappyPath(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	mgr := sessionv1alpha1mock.NewMockManager(ctrl)
