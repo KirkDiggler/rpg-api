@@ -327,6 +327,9 @@ func sentinelCases() []sentinelCase {
 		{"ErrLockNeedsKey", sdk.ErrLockNeedsKey, codes.FailedPrecondition},
 		{"ErrSharingNotBuilt", sdk.ErrSharingNotBuilt, codes.FailedPrecondition},
 		{"ErrCannotMove", sdk.ErrCannotMove, codes.FailedPrecondition},
+		{"ErrCannotAct", sdk.ErrCannotAct, codes.FailedPrecondition},
+		{"ErrCannotSpeak", sdk.ErrCannotSpeak, codes.FailedPrecondition},
+		{"ErrCannotAnswer", sdk.ErrCannotAnswer, codes.FailedPrecondition},
 		{"ErrSavedByOlderVersion", sdk.ErrSavedByOlderVersion, codes.FailedPrecondition},
 		{"ErrNoRoom", sdk.ErrNoRoom, codes.FailedPrecondition},
 		{"ErrStaleOption", sdk.ErrStaleOption, codes.Aborted},
@@ -553,6 +556,16 @@ func TestStatusError_RefusalsAreTheSentenceAlone(t *testing.T) {
 		// HELD BY AN EFFECT (rpg-project#990): the hold's own sentence, naming it.
 		{"held by a status", "alice", "You are Held; you cannot move.", fmt.Errorf("move: %w", &sdk.CannotMoveError{Member: "alice", HeldBy: []string{"Held"}})},
 		{"held, the bare sentinel", "alice", "You cannot move.", fmt.Errorf("move: %w", sdk.ErrCannotMove)},
+		// STATUS REFUSALS (rpg-project#1766): carry the session's exact sentence.
+		{"cannot act, one hold", "alice", "You are Asleep; you cannot act.", fmt.Errorf("attack: %w", &sdk.CannotActError{Member: "alice", HeldBy: []string{"Asleep"}})},
+		{"cannot act, two holds", "alice", "You are Asleep and Stunned; you cannot act.", fmt.Errorf("attack: %w", &sdk.CannotActError{Member: "alice", HeldBy: []string{"Asleep", "Stunned"}})},
+		{"cannot act, the bare sentinel", "alice", "You cannot act.", fmt.Errorf("attack: %w", sdk.ErrCannotAct)},
+		{"cannot speak, one hold", "alice", "You are Asleep; you cannot speak.", fmt.Errorf("speak: %w", &sdk.CannotSpeakError{Member: "alice", HeldBy: []string{"Asleep"}})},
+		{"cannot speak, two holds", "alice", "You are Asleep and Silenced; you cannot speak.", fmt.Errorf("speak: %w", &sdk.CannotSpeakError{Member: "alice", HeldBy: []string{"Asleep", "Silenced"}})},
+		{"cannot speak, the bare sentinel", "alice", "You cannot speak.", fmt.Errorf("speak: %w", sdk.ErrCannotSpeak)},
+		{"cannot answer, one hold", "alice", "They are Asleep; they cannot answer.", fmt.Errorf("speak: %w", &sdk.CannotAnswerError{Target: "bob", HeldBy: []string{"Asleep"}})},
+		{"cannot answer, two holds", "alice", "They are Asleep and Silenced; they cannot answer.", fmt.Errorf("speak: %w", &sdk.CannotAnswerError{Target: "bob", HeldBy: []string{"Asleep", "Silenced"}})},
+		{"cannot answer, the bare sentinel", "alice", "They cannot answer.", fmt.Errorf("speak: %w", sdk.ErrCannotAnswer)},
 		// SAVED BY AN OLDER VERSION (rpg-project#1036): the one plain sentence.
 		{"saved by an older version, the bare sentinel", "alice", "This game was saved by an older version of the game and can no longer be loaded. Start a new game.", fmt.Errorf("where: %w", sdk.ErrSavedByOlderVersion)},
 		{"saved by an older version", "alice", "This game was saved by an older version of the game and can no longer be loaded. Start a new game.", fmt.Errorf("where: %w", &sdk.SavedByOlderVersionError{Why: "no status receiver"})},
