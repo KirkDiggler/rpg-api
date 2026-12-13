@@ -67,6 +67,22 @@ func StatusErrorFor(err error, viewer string) error {
 		return status.Error(codes.FailedPrecondition, stuck.Error())
 	}
 
+	// A status can also stop a member from acting or speaking, or stop the
+	// creature they addressed from answering (rpg-project#1766). The session
+	// supplies the whole sentence, including who is held.
+	var cannotAct *sdk.CannotActError
+	if errors.As(err, &cannotAct) {
+		return status.Error(codes.FailedPrecondition, cannotAct.Error())
+	}
+	var cannotSpeak *sdk.CannotSpeakError
+	if errors.As(err, &cannotSpeak) {
+		return status.Error(codes.FailedPrecondition, cannotSpeak.Error())
+	}
+	var cannotAnswer *sdk.CannotAnswerError
+	if errors.As(err, &cannotAnswer) {
+		return status.Error(codes.FailedPrecondition, cannotAnswer.Error())
+	}
+
 	// SAVED BY AN OLDER VERSION (rpg-project#1036): a stored game the engine
 	// refuses because an older version wrote it. Its sentence tells the
 	// player what happened and what to do, and is the whole message. The type
@@ -656,6 +672,13 @@ func StatusErrorFor(err error, viewer string) error {
 	// sentence for a hold it does not name.
 	case errors.Is(err, sdk.ErrCannotMove):
 		return status.Error(codes.FailedPrecondition, (&sdk.CannotMoveError{}).Error())
+	// The other status refusals without details (rpg-project#1766).
+	case errors.Is(err, sdk.ErrCannotAct):
+		return status.Error(codes.FailedPrecondition, (&sdk.CannotActError{}).Error())
+	case errors.Is(err, sdk.ErrCannotSpeak):
+		return status.Error(codes.FailedPrecondition, (&sdk.CannotSpeakError{}).Error())
+	case errors.Is(err, sdk.ErrCannotAnswer):
+		return status.Error(codes.FailedPrecondition, (&sdk.CannotAnswerError{}).Error())
 	// ErrNoRoom (rpg-project#959): a line or a thing done that would set its
 	// doer down where nobody can stand now -- the cells full, a passage's far
 	// end crowded.
