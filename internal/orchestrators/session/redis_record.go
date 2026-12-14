@@ -160,6 +160,27 @@ type storedCheckpoint struct {
 // ErrCheckpointBeforePieces; one stored nowhere is sdk.ErrNotFound; keys that
 // disagree are ErrCheckpointMismatch, naming the piece.
 func (r *redisEncounterRepository) loadCheckpoint(ctx context.Context, id string) (*storedCheckpoint, error) {
+	return r.readCheckpoint(ctx, id, withHistory)
+}
+
+// GetCurrentEncounter implements sdk.CurrentEncounterReader. Only the current
+// pieces leave this method, never marks or a fence that could authorize a save.
+func (r *redisEncounterRepository) GetCurrentEncounter(ctx context.Context, id string) (*sdk.CurrentEncounterData, error) {
+	stored, err := r.readCheckpoint(ctx, id, currentOnly)
+	if err != nil {
+		return nil, err
+	}
+	return (*sdk.CurrentEncounterData)(stored.data), nil
+}
+
+type checkpointRead uint8
+
+const (
+	withHistory checkpointRead = iota
+	currentOnly
+)
+
+func (r *redisEncounterRepository) readCheckpoint(ctx context.Context, id string, mode checkpointRead) (*storedCheckpoint, error) {
 	var (
 		headCmd    *goredis.StringCmd
 		rosterCmd  *goredis.MapStringStringCmd
@@ -168,6 +189,7 @@ func (r *redisEncounterRepository) loadCheckpoint(ctx context.Context, id string
 		floorCmd   *goredis.StringCmd
 		verCmd     *goredis.StringCmd
 		logCmd     *goredis.StringSliceCmd
+		countCmd   *goredis.IntCmd
 		earlierCmd *goredis.IntCmd
 	)
 	_, err := r.client.TxPipelined(ctx, func(pipe goredis.Pipeliner) error {
@@ -177,7 +199,11 @@ func (r *redisEncounterRepository) loadCheckpoint(ctx context.Context, id string
 		journalCmd = pipe.Get(ctx, sessionEncJournalKeyPrefix+id)
 		floorCmd = pipe.Get(ctx, sessionEncFloorKeyPrefix+id)
 		verCmd = pipe.Get(ctx, sessionEncVerKeyPrefix+id)
-		logCmd = pipe.LRange(ctx, sessionEncLogKeyPrefix+id, 0, -1)
+		if mode == currentOnly {
+			countCmd = pipe.LLen(ctx, sessionEncLogKeyPrefix+id)
+		} else {
+			logCmd = pipe.LRange(ctx, sessionEncLogKeyPrefix+id, 0, -1)
+		}
 		earlierCmd = pipe.Exists(ctx, appendedRestKeyPrefix+id, legacyEncKeyPrefix+id)
 		return nil
 	})
@@ -185,7 +211,14 @@ func (r *redisEncounterRepository) loadCheckpoint(ctx context.Context, id string
 		return nil, fmt.Errorf("get encounter %q: %w", id, err)
 	}
 
-	elems, err := logCmd.Result()
+	var elems []string
+	var count int64
+	if mode == currentOnly {
+		count, err = countCmd.Result()
+	} else {
+		elems, err = logCmd.Result()
+		count = int64(len(elems))
+	}
 	if err != nil {
 		return nil, fmt.Errorf("get encounter %q record: %w", id, err)
 	}
@@ -210,9 +243,9 @@ func (r *redisEncounterRepository) loadCheckpoint(ctx context.Context, id string
 
 	rawHead, err := headCmd.Result()
 	if errors.Is(err, goredis.Nil) {
-		if len(elems) > 0 || hasFloor || len(roster) > 0 || len(know) > 0 || hasJournal {
+		if count > 0 || hasFloor || len(roster) > 0 || len(know) > 0 || hasJournal {
 			return nil, mismatch(id, "pieces or a record with no %s (roster %d, knowledge %d, journal %v, "+
-				"%d segments, floor %v)", tkencounter.PieceHead, len(roster), len(know), hasJournal, len(elems), hasFloor)
+				"%d segments, floor %v)", tkencounter.PieceHead, len(roster), len(know), hasJournal, count, hasFloor)
 		}
 		if earlierCmd.Val() > 0 {
 			return nil, fmt.Errorf("encounter %q: %w", id, ErrCheckpointBeforePieces)
@@ -268,6 +301,14 @@ func (r *redisEncounterRepository) loadCheckpoint(ctx context.Context, id string
 	floor, err := strconv.ParseUint(rawFloor, 10, 64)
 	if err != nil {
 		return nil, mismatch(id, "stored floor %q: %v", rawFloor, err)
+	}
+	if mode == currentOnly {
+		// LLEN detects a missing record without transferring any segment.
+		// Only a full read can validate the contents of individual segments.
+		if floor > max(data.Log.NextSeq, 1) || (count == 0 && max(floor, 1) < data.Log.NextSeq) {
+			return nil, mismatch(id, "record at floor %d with %d segments and next seq %d", floor, count, data.Log.NextSeq)
+		}
+		return &storedCheckpoint{data: data}, nil
 	}
 	segments := make([]record.LogData, 0, len(elems))
 	for i, elem := range elems {

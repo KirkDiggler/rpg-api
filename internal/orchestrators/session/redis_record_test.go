@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/alicebob/miniredis/v2"
+	"github.com/alicebob/miniredis/v2/server"
 	goredis "github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/suite"
 
@@ -62,6 +64,35 @@ func (s *AppendedRecordRepoSuite) SetupTest() {
 	s.Require().NoError(err)
 	s.log = log
 	s.ticks = 0
+}
+
+func (s *AppendedRecordRepoSuite) TestCurrentCheckpointOmitsHistory() {
+	s.beats(5)
+	_, err := s.save("enc-1", 1, 0, 0)
+	s.Require().NoError(err)
+	reader, ok := s.plain.(sdk.CurrentEncounterReader)
+	s.Require().True(ok)
+	var ranges atomic.Int32
+	s.mr.Server().SetPreHook(func(_ *server.Peer, cmd string, _ ...string) bool {
+		if strings.EqualFold(cmd, "lrange") {
+			ranges.Add(1)
+		}
+		return false
+	})
+	current, err := reader.GetCurrentEncounter(s.ctx, "enc-1")
+	s.Require().NoError(err)
+	s.Equal(s.next(), current.Log.NextSeq)
+	s.Empty(current.Log.Entries)
+	s.Empty(current.Log.Audiences)
+	s.Zero(ranges.Load())
+	s.Equal(s.log.ToData(), s.loaded("enc-1").Data.Log)
+	s.Equal(int32(1), ranges.Load(), "full reads still check and join the record")
+
+	s.mr.Del(logKey + "enc-1")
+	_, err = reader.GetCurrentEncounter(s.ctx, "enc-1")
+	s.ErrorIs(err, sdk.ErrBadRepository)
+	_, err = reader.GetCurrentEncounter(s.ctx, "absent")
+	s.ErrorIs(err, sdk.ErrNotFound)
 }
 
 func (s *AppendedRecordRepoSuite) TearDownTest() { _ = s.client.Close() }
