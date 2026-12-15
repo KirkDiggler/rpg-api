@@ -136,6 +136,17 @@ func TestTwoSeatsReadTheirOwnSideAfterAMove(t *testing.T) {
 		require.Zero(t, reads.ranges.Load(), "Afford must not fetch story segments")
 		require.Equal(t, int32(2), reads.lengths.Load(), "both seats read current offers")
 	})
+	t.Run("ListTables", func(t *testing.T) {
+		reads := &checkpointReads{}
+		h.redis.AddHook(reads)
+		for _, member := range []string{"alice", "dan"} {
+			resp, err := h.handler.ListTables(ctx(member), &sessionpb.ListTablesRequest{Session: run, Member: member})
+			require.NoError(t, err)
+			require.Empty(t, resp.GetTables())
+		}
+		require.Zero(t, reads.ranges.Load(), "empty table lists must not fetch story segments")
+		require.Equal(t, int32(2), reads.lengths.Load(), "both seats still read current state")
+	})
 	t.Run("GetAtlas", func(t *testing.T) {
 		for _, member := range []string{"alice", "dan"} {
 			resp, err := h.handler.GetAtlas(ctx(member), &sessionpb.GetAtlasRequest{Session: run, Member: member})
