@@ -2,7 +2,10 @@ package session_test
 
 import (
 	"context"
+	"sync/atomic"
 	"testing"
+
+	goredis "github.com/redis/go-redis/v9"
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -14,6 +17,36 @@ import (
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 	"github.com/KirkDiggler/rpg-api/internal/sessionworld"
 )
+
+// Observe both direct and transactional commands on the harness's real client.
+type positionReads struct{ ranges, lengths atomic.Int32 }
+
+func (p *positionReads) DialHook(next goredis.DialHook) goredis.DialHook { return next }
+
+func (p *positionReads) count(cmd goredis.Cmder) {
+	switch cmd.Name() {
+	case "lrange":
+		p.ranges.Add(1)
+	case "llen":
+		p.lengths.Add(1)
+	}
+}
+
+func (p *positionReads) ProcessHook(next goredis.ProcessHook) goredis.ProcessHook {
+	return func(ctx context.Context, cmd goredis.Cmder) error {
+		p.count(cmd)
+		return next(ctx, cmd)
+	}
+}
+
+func (p *positionReads) ProcessPipelineHook(next goredis.ProcessPipelineHook) goredis.ProcessPipelineHook {
+	return func(ctx context.Context, cmds []goredis.Cmder) error {
+		for _, cmd := range cmds {
+			p.count(cmd)
+		}
+		return next(ctx, cmds)
+	}
+}
 
 // Same session, opposite sides of a closed door. The test compares what each
 // authenticated player actually reads, not what the handler asked the SDK for.
@@ -37,7 +70,14 @@ func TestTwoSeatsReadTheirOwnSideAfterAMove(t *testing.T) {
 	where(t, "alice", 2)
 	_, err = h.handler.Move(ctx("alice"), &sessionpb.MoveRequest{Session: run, Member: "alice", Path: []*sessionpb.Position{pbAt(3, 0)}})
 	require.NoError(t, err)
-	t.Run("GetWhere", func(t *testing.T) { where(t, "alice", 3); where(t, "dan", 0) })
+	t.Run("GetWhere", func(t *testing.T) {
+		reads := &positionReads{}
+		h.redis.AddHook(reads)
+		where(t, "alice", 3)
+		where(t, "dan", 0)
+		require.Zero(t, reads.ranges.Load(), "position must not fetch story segments")
+		require.Equal(t, int32(2), reads.lengths.Load(), "both seats used the current checkpoint")
+	})
 	// Check the entire wire message on the uninformed side: a second field
 	// that leaks the books is still a leak, even if the intended field is empty.
 	noBooks := func(t *testing.T, msg proto.Message) {

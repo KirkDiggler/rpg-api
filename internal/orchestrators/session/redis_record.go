@@ -163,6 +163,8 @@ func (r *redisEncounterRepository) loadCheckpoint(ctx context.Context, id string
 	return r.readCheckpoint(ctx, id, withHistory)
 }
 
+var _ sdk.CurrentEncounterReader = (*redisEncounterRepository)(nil)
+
 // GetCurrentEncounter implements sdk.CurrentEncounterReader. Only the current
 // pieces leave this method, never marks or a fence that could authorize a save.
 func (r *redisEncounterRepository) GetCurrentEncounter(ctx context.Context, id string) (*sdk.CurrentEncounterData, error) {
@@ -180,6 +182,8 @@ const (
 	currentOnly
 )
 
+// readCheckpoint joins current pieces from one transaction. Only withHistory
+// reads and validates segments and returns marks and a version for saving.
 func (r *redisEncounterRepository) readCheckpoint(ctx context.Context, id string, mode checkpointRead) (*storedCheckpoint, error) {
 	var (
 		headCmd    *goredis.StringCmd
@@ -303,8 +307,8 @@ func (r *redisEncounterRepository) readCheckpoint(ctx context.Context, id string
 		return nil, mismatch(id, "stored floor %q: %v", rawFloor, err)
 	}
 	if mode == currentOnly {
-		// LLEN detects a missing record without transferring any segment.
-		// Only a full read can validate the contents of individual segments.
+		// LLEN detects an absent required list, not a truncated or corrupt
+		// nonempty list. Only a full read validates the retained segments.
 		if floor > max(data.Log.NextSeq, 1) || (count == 0 && max(floor, 1) < data.Log.NextSeq) {
 			return nil, mismatch(id, "record at floor %d with %d segments and next seq %d", floor, count, data.Log.NextSeq)
 		}

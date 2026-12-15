@@ -88,6 +88,12 @@ func (s *AppendedRecordRepoSuite) TestCurrentCheckpointOmitsHistory() {
 	s.Equal(s.log.ToData(), s.loaded("enc-1").Data.Log)
 	s.Equal(int32(1), ranges.Load(), "full reads still check and join the record")
 
+	s.Require().NoError(s.client.Set(s.ctx, floorKey+"enc-1", "9", 0).Err())
+	_, err = reader.GetCurrentEncounter(s.ctx, "enc-1")
+	s.Require().ErrorIs(err, sessionorch.ErrCheckpointMismatch)
+	s.ErrorIs(err, sdk.ErrBadRepository)
+	s.Require().NoError(s.client.Set(s.ctx, floorKey+"enc-1", "0", 0).Err())
+
 	s.mr.Del(logKey + "enc-1")
 	_, err = reader.GetCurrentEncounter(s.ctx, "enc-1")
 	s.ErrorIs(err, sdk.ErrBadRepository)
