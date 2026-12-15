@@ -19,11 +19,11 @@ import (
 )
 
 // Observe both direct and transactional commands on the harness's real client.
-type positionReads struct{ ranges, lengths atomic.Int32 }
+type checkpointReads struct{ ranges, lengths atomic.Int32 }
 
-func (p *positionReads) DialHook(next goredis.DialHook) goredis.DialHook { return next }
+func (p *checkpointReads) DialHook(next goredis.DialHook) goredis.DialHook { return next }
 
-func (p *positionReads) count(cmd goredis.Cmder) {
+func (p *checkpointReads) count(cmd goredis.Cmder) {
 	switch cmd.Name() {
 	case "lrange":
 		p.ranges.Add(1)
@@ -32,14 +32,14 @@ func (p *positionReads) count(cmd goredis.Cmder) {
 	}
 }
 
-func (p *positionReads) ProcessHook(next goredis.ProcessHook) goredis.ProcessHook {
+func (p *checkpointReads) ProcessHook(next goredis.ProcessHook) goredis.ProcessHook {
 	return func(ctx context.Context, cmd goredis.Cmder) error {
 		p.count(cmd)
 		return next(ctx, cmd)
 	}
 }
 
-func (p *positionReads) ProcessPipelineHook(next goredis.ProcessPipelineHook) goredis.ProcessPipelineHook {
+func (p *checkpointReads) ProcessPipelineHook(next goredis.ProcessPipelineHook) goredis.ProcessPipelineHook {
 	return func(ctx context.Context, cmds []goredis.Cmder) error {
 		for _, cmd := range cmds {
 			p.count(cmd)
@@ -71,7 +71,7 @@ func TestTwoSeatsReadTheirOwnSideAfterAMove(t *testing.T) {
 	_, err = h.handler.Move(ctx("alice"), &sessionpb.MoveRequest{Session: run, Member: "alice", Path: []*sessionpb.Position{pbAt(3, 0)}})
 	require.NoError(t, err)
 	t.Run("GetWhere", func(t *testing.T) {
-		reads := &positionReads{}
+		reads := &checkpointReads{}
 		h.redis.AddHook(reads)
 		where(t, "alice", 3)
 		where(t, "dan", 0)
@@ -87,6 +87,8 @@ func TestTwoSeatsReadTheirOwnSideAfterAMove(t *testing.T) {
 		require.NotContains(t, string(raw), `"books"`)
 	}
 	t.Run("GetView", func(t *testing.T) {
+		reads := &checkpointReads{}
+		h.redis.AddHook(reads)
 		for _, member := range []string{"alice", "dan"} {
 			resp, err := h.handler.GetView(ctx(member), &sessionpb.GetViewRequest{Session: run, Member: member})
 			require.NoError(t, err)
@@ -96,6 +98,8 @@ func TestTwoSeatsReadTheirOwnSideAfterAMove(t *testing.T) {
 				noBooks(t, resp)
 			}
 		}
+		require.Zero(t, reads.ranges.Load(), "observer views must not fetch story segments")
+		require.Equal(t, int32(2), reads.lengths.Load(), "both views used the current checkpoint")
 	})
 	t.Run("Afford", func(t *testing.T) {
 		for _, member := range []string{"alice", "dan"} {
