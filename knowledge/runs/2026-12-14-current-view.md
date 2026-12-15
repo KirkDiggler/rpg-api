@@ -8,7 +8,7 @@ Slice [#1800](https://github.com/KirkDiggler/rpg-project/issues/1800) of [#879](
 
 ## Decided
 
-- Keep visibility in `projectView`; the API only pins the provider and verifies the request path and returned knowledge — [scope](https://github.com/KirkDiggler/rpg-project/issues/1800).
+- Keep visibility in `projectView` and check storage commands at the authenticated API boundary · options: reimplement the view in the API or check only the returned payload · because: the toolkit owns observer rules and the same payload can conceal an unwanted history fetch — [scope](https://github.com/KirkDiggler/rpg-project/issues/1800).
 
 ## Found
 
