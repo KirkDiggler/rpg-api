@@ -594,6 +594,12 @@ func StatusErrorFor(err error, viewer string) error {
 		// becomes legal once the member holds the key: the code a worked lock
 		// gets, with the engine's sentence.
 		errors.Is(err, sdk.ErrLockNeedsKey),
+		// ErrLockNeedsThing (rpg-project#1813) -- a lock whose rolled way
+		// needs a thing the member does not carry: picking the lock on a
+		// door needs the Lockpicks. Well formed, refused before anything is
+		// rolled or written, and it becomes legal once the member holds the
+		// thing: the code a key-only lock gets, with the engine's sentence.
+		errors.Is(err, sdk.ErrLockNeedsThing),
 		// ErrSharingNotBuilt (rpg-project#935) -- a launch of a dungeon whose
 		// party's sharing dial is at a stop not built yet (shared knowledge,
 		// rpg-project#937). The dungeon is valid and its author can change
