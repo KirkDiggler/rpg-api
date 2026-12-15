@@ -57,11 +57,15 @@ func TestAcceptance_ATableIsToldToItsSeatsAndToThoseWhoCanSeeIt(t *testing.T) {
 	h.launch(t, run, dungeon.Spec, seatAt("alice", 1, 0), seatAt("bob", -2, 0), seatAt("carol", 2, 2))
 	s := &cheatScene{t: t, h: h, dice: dice, run: run}
 
+	reads := &checkpointReads{}
+	h.redis.AddHook(reads)
 	// The table read, before any step. Positive first: a member in sight of a
 	// seat is shown the table, seated or not; the far one is not.
 	require.Len(t, listedTables(t, s, "alice"), 1, "alice sees the guards' seats")
 	require.Len(t, listedTables(t, s, "bob"), 1, "bob sees them too, and never sat")
 	require.Empty(t, listedTables(t, s, "carol"), "carol, behind the wall, is shown no table")
+	require.Zero(t, reads.ranges.Load(), "neither visible nor hidden tables require story segments")
+	require.Equal(t, int32(3), reads.lengths.Load(), "all three viewers read current state, even behind the wall")
 
 	// A move at the table by someone who cannot see it answers exactly as a
 	// move at a table that does not exist.
@@ -100,7 +104,12 @@ func TestAcceptance_ATableIsToldToItsSeatsAndToThoseWhoCanSeeIt(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Equal(t, sessionpb.MovementStatus_MOVEMENT_STATUS_COMPLETED, moved.GetStatus(), moved.GetStopReason())
+	// The preceding writes load history. Measure only these reads of the dealt hand.
+	ranges, lengths := reads.ranges.Load(), reads.lengths.Load()
+	require.Len(t, listedTables(t, s, "alice"), 1, "the seated player sees the hand")
 	require.Len(t, listedTables(t, s, "carol"), 1, "now she sees a seat, so the table is listed")
+	require.Equal(t, ranges, reads.ranges.Load(), "the dealt hand needs no story segments")
+	require.Equal(t, lengths+2, reads.lengths.Load(), "both the seated player and the new observer read current state")
 	before := tableActIDs(s.story("alice"))
 
 	later := s.watchEach(func() {

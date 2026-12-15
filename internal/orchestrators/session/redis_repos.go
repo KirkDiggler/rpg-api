@@ -91,7 +91,7 @@ type redisEncounterRepository struct {
 // only the pieces of the rest that moved, and sdk.SiteRepository
 // (redis_sites.go), so a launch stores its site piece once by hash and a
 // cold process loads through it. It also implements sdk.CurrentEncounterReader
-// for Where, View, Turn and Afford without story segments (redis_record.go).
+// for Where, View, Turn, Afford and Tables without story segments (redis_record.go).
 // ttl is the per-key expiration applied on
 // save, to every piece of the encounter, its record, its checkpoint version
 // and a fenced save's session record; pass 0 to disable
