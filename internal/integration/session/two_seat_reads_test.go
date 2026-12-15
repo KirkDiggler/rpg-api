@@ -101,10 +101,24 @@ func TestTwoSeatsReadTheirOwnSideAfterAMove(t *testing.T) {
 		require.Zero(t, reads.ranges.Load(), "observer views must not fetch story segments")
 		require.Equal(t, int32(2), reads.lengths.Load(), "both views used the current checkpoint")
 	})
+	t.Run("Turn", func(t *testing.T) {
+		reads := &checkpointReads{}
+		h.redis.AddHook(reads)
+		for _, member := range []string{"alice", "dan"} {
+			resp, err := h.handler.Turn(ctx(member), &sessionpb.TurnRequest{Session: run, Member: member})
+			require.NoError(t, err)
+			require.Equal(t, sessionpb.ClockKind_CLOCK_KIND_WORLD, resp.GetClock())
+		}
+		require.Zero(t, reads.ranges.Load(), "Turn must not fetch story segments")
+		require.Equal(t, int32(2), reads.lengths.Load(), "both seats read the current clock")
+	})
 	t.Run("Afford", func(t *testing.T) {
+		reads := &checkpointReads{}
+		h.redis.AddHook(reads)
 		for _, member := range []string{"alice", "dan"} {
 			resp, err := h.handler.Afford(ctx(member), &sessionpb.AffordRequest{Session: run, Member: member})
 			require.NoError(t, err)
+			require.Equal(t, sessionpb.ClockKind_CLOCK_KIND_WORLD, resp.GetClock())
 			if member == "dan" {
 				noBooks(t, resp)
 				continue
@@ -119,6 +133,8 @@ func TestTwoSeatsReadTheirOwnSideAfterAMove(t *testing.T) {
 			}
 			require.Contains(t, options, "read")
 		}
+		require.Zero(t, reads.ranges.Load(), "Afford must not fetch story segments")
+		require.Equal(t, int32(2), reads.lengths.Load(), "both seats read current offers")
 	})
 	t.Run("GetAtlas", func(t *testing.T) {
 		for _, member := range []string{"alice", "dan"} {
