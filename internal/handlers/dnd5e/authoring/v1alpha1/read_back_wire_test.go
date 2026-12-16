@@ -18,6 +18,7 @@ import (
 	"github.com/KirkDiggler/rpg-api/internal/dungeons/dungeonstest"
 	authoringhandler "github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/authoring/v1alpha1"
 	authoringorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/authoring"
+	"github.com/KirkDiggler/rpg-api/internal/sessionworld"
 )
 
 // readBackCastleKey is the author's own copy of the castle the read-back
@@ -244,7 +245,7 @@ func (s *ReadBackWireSuite) waysOnTheWire(rb *authoringpb.ReadBack, all []*autho
 	s.Equal(map[string]int32{"skill:persuasion": 13, "skill:deception": 15}, troupe,
 		"the gate's straggler way names each check with its difficulty")
 
-	engine, err := readback.Of([]byte(s.castle))
+	engine, err := sessionworld.ReadBack([]byte(s.castle))
 	s.Require().NoError(err)
 	var want []any
 	for _, st := range engine.Statements() {
@@ -262,7 +263,7 @@ const (
 	// kitchenDoor is the castle's locked kitchen door.
 	kitchenDoor = ":kitchen-wall-door"
 	// thievesTools is the tool the kitchen lock is picked with.
-	thievesTools = "tool:dnd5e:item:thieves-tools"
+	thievesTools = "tool:dnd5e:tools:thieves-tools"
 	// approachBy marks a check that is an alternative of its own; approachWith
 	// marks a part of the approach before it (rpg-toolkit#2445).
 	approachBy   = "by"
@@ -272,7 +273,7 @@ const (
 // isKitchenToolsLock reports whether st is the kitchen door's lock way that
 // picks it with thieves' tools, and asserts the tool rides as a PART of the
 // Dexterity approach: `{method, ability:dex, by, 13}` immediately followed by
-// `{method, thieves-tools, with, 13}` (rpg-project#974). Found by its
+// `{method, tool:dnd5e:tools:thieves-tools, with, 13}` (rpg-project#974). Found by its
 // `through` join and its tool, never by index.
 func (s *ReadBackWireSuite) isKitchenToolsLock(st *authoringpb.ReadBackStatement) bool {
 	if st.GetKind() != "place.way.lock" {

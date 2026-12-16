@@ -12,7 +12,9 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	tkcharacter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/shared"
 
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
@@ -32,9 +34,8 @@ const (
 	keyOnlyGate = keyedSite + "/gate-wall-door"
 )
 
-// siteYAMLOf is a named site of the pinned session module for a lock that opens
-// to a key, read from the pinned module as test data (no site of this repository
-// has one), with each old/new pair applied.
+// siteYAMLOf reads a named site from the pinned session module's testdata,
+// with each old/new pair applied.
 func siteYAMLOf(t *testing.T, site string, pairs ...string) []byte {
 	t.Helper()
 	out, err := exec.CommandContext(context.Background(), "go", "list", "-m", "-f", "{{.Dir}}", sessionModule).Output()
@@ -59,13 +60,22 @@ type keyedScene struct {
 func newKeyedScene(t *testing.T) *keyedScene { return newKeyedSceneOn(t, keyedSite) }
 
 // newKeyedSceneOn launches a named site of the pinned session module for alice
-// and bob.
-func newKeyedSceneOn(t *testing.T, site string) *keyedScene {
+// and bob. A member named in withToolsFor carries thieves' tools on their
+// sheet.
+func newKeyedSceneOn(t *testing.T, site string, withToolsFor ...string) *keyedScene {
 	t.Helper()
 	h := newAcceptanceHarness(t)
 	for _, c := range []struct{ id, player string }{{"alice", givenAlice}, {"bob", givenBob}} {
+		data := armedFighter(c.id, c.player)
+		for _, id := range withToolsFor {
+			if id == c.id {
+				data.Inventory = append(data.Inventory, tkcharacter.InventoryItemData{
+					Type: shared.EquipmentTypeTool, ID: thievesTools, Quantity: 1,
+				})
+			}
+		}
 		_, err := h.charRepo.Create(auth.WithPlayerID(context.Background(), c.player), characterrepo.CreateInput{
-			Character: &entities.Character{Data: armedFighter(c.id, c.player)},
+			Character: &entities.Character{Data: data},
 		})
 		require.NoError(t, err)
 	}
