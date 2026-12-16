@@ -16,6 +16,7 @@ Slice [rpg-project#1844](https://github.com/KirkDiggler/rpg-project/issues/1844)
 
 - Tidy replaces only the three pins' module and `/go.mod` checksum entries; the quiver floor control is the test that changes from assembled layout to a member's testimony — [slice branch](https://github.com/KirkDiggler/rpg-api/compare/dev...feat/server-tells-lootable).
 - Before adoption the sword appeared as fixed layout, Alice had no placed or observed-empty sighting, and the loot act lacked a source for both live recipients; the two mapper-drop mutants each fail their unit test and the v1alpha1 mutant also fails the played sighting test — [slice branch](https://github.com/KirkDiggler/rpg-api/compare/dev...feat/server-tells-lootable).
+- The first `make test` found five atlas fixtures with stale bytes: old and adopted Go module graphs project thirteen fixtures, and deleting only 321 new `"lootable": false` lines from the adopted output restores the five changed files byte for byte; the other eight do not change — [atlas fixtures](https://github.com/KirkDiggler/rpg-api/tree/feat/server-tells-lootable/internal/dungeons/testdata/atlas).
 
 ## Mistaken
 

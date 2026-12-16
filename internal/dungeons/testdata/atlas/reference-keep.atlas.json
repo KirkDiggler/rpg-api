@@ -115758,6 +115758,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -55,
@@ -115783,6 +115784,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -26,
@@ -115808,6 +115810,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -49,
@@ -115833,6 +115836,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -19,
@@ -115858,6 +115862,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -57,
@@ -115883,6 +115888,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -83,
@@ -115908,6 +115914,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -48,
@@ -115933,6 +115940,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -31,
@@ -115958,6 +115966,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -74,
@@ -115983,6 +115992,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -44,
@@ -116008,6 +116018,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -91,
@@ -116033,6 +116044,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -66,
@@ -116058,6 +116070,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 18,
@@ -116083,6 +116096,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 41,
@@ -116108,6 +116122,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 10,
@@ -116133,6 +116148,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 4,
@@ -116158,6 +116174,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 33,
@@ -116183,6 +116200,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 56,
@@ -116208,6 +116226,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 23,
@@ -116233,6 +116252,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 12,
@@ -116258,6 +116278,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 13,
@@ -116283,6 +116304,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -22,
@@ -116308,6 +116330,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -30,
@@ -116333,6 +116356,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -42,
@@ -116358,6 +116382,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 82,
@@ -116383,6 +116408,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 107,
@@ -116408,6 +116434,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 78,
@@ -116433,6 +116460,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 44,
@@ -116458,6 +116486,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 47,
@@ -116483,6 +116512,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 35,
@@ -116508,6 +116538,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -104,
@@ -116533,6 +116564,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -75,
@@ -116558,6 +116590,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -64,
@@ -116583,6 +116616,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 119,
@@ -116608,6 +116642,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 28,
@@ -116633,6 +116668,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 54,
@@ -116658,6 +116694,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -34,
@@ -116683,6 +116720,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 73,
@@ -116708,6 +116746,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 108,
@@ -116733,6 +116772,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -8,
@@ -116758,6 +116798,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 17,
@@ -116783,6 +116824,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 43,
@@ -116808,6 +116850,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 44,
@@ -116833,6 +116876,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 61,
@@ -116858,6 +116902,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -22,
@@ -116883,6 +116928,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -91,
@@ -116908,6 +116954,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 13,
@@ -116933,6 +116980,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 47,
@@ -116958,6 +117006,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -65,
@@ -116983,6 +117032,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -30,
@@ -117008,6 +117058,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -94,
@@ -117033,6 +117084,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -103,
@@ -117058,6 +117110,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 1,
@@ -117083,6 +117136,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 36,
@@ -117108,6 +117162,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -77,
@@ -117133,6 +117188,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -42,
@@ -117158,6 +117214,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -48,
@@ -117183,6 +117240,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -22,
@@ -117208,6 +117266,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 56,
@@ -117233,6 +117292,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 78,
@@ -117258,6 +117318,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 96,
@@ -117283,6 +117344,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 10,
@@ -117308,6 +117370,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -57,
@@ -117333,6 +117396,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -30,
@@ -117358,6 +117422,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 4,
@@ -117383,6 +117448,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 44,
@@ -117408,6 +117474,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 36,
@@ -117433,6 +117500,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -74,
@@ -117458,6 +117526,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -47,
@@ -117483,6 +117552,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -55,
@@ -117508,6 +117578,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -110,
@@ -117533,6 +117604,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -116,
@@ -117558,6 +117630,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -68,
@@ -117583,6 +117656,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -83,
@@ -117608,6 +117682,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -100,
@@ -117633,6 +117708,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 61,
@@ -117658,6 +117734,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 47,
@@ -117683,6 +117760,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 0,
@@ -117708,6 +117786,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -10,
@@ -117733,6 +117812,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 37,
@@ -117758,6 +117838,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 33,
@@ -117783,6 +117864,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 29,
@@ -117808,6 +117890,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 23,
@@ -117833,6 +117916,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 11,
@@ -117858,6 +117942,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 96,
@@ -117883,6 +117968,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 81,
@@ -117908,6 +117994,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 34,
@@ -117933,6 +118020,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 24,
@@ -117958,6 +118046,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 67,
@@ -117983,6 +118072,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 57,
@@ -118008,6 +118098,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 45,
@@ -118033,6 +118124,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 67,
@@ -118058,6 +118150,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 130,
@@ -118083,6 +118176,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 116,
@@ -118108,6 +118202,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 68,
@@ -118133,6 +118228,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 58,
@@ -118158,6 +118254,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -26,
@@ -118183,6 +118280,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -75,
@@ -118208,6 +118306,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -81,
@@ -118233,6 +118332,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -48,
@@ -118258,6 +118358,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 10,
@@ -118283,6 +118384,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -3,
@@ -118308,6 +118410,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -52,
@@ -118333,6 +118436,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -62,
@@ -118358,6 +118462,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -13,
@@ -118383,6 +118488,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -19,
@@ -118408,6 +118514,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -31,
@@ -118433,6 +118540,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -44,
@@ -118458,6 +118566,7 @@
    "blocks_movement": false,
    "blocks_line_of_sight": false,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 36,
@@ -118483,6 +118592,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 119,
@@ -118508,6 +118618,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 28,
@@ -118533,6 +118644,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 54,
@@ -118558,6 +118670,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -34,
@@ -118583,6 +118696,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 73,
@@ -118608,6 +118722,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 98,
@@ -118633,6 +118748,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 117,
@@ -118658,6 +118774,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -8,
@@ -118683,6 +118800,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 11,
@@ -118708,6 +118826,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 25,
@@ -118733,6 +118852,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 35,
@@ -118758,6 +118878,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 49,
@@ -118783,6 +118904,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 41,
@@ -118808,6 +118930,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 48,
@@ -118833,6 +118956,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 61,
@@ -118858,6 +118982,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -36,
@@ -118883,6 +119008,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -8,
@@ -118908,6 +119034,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -101,
@@ -118933,6 +119060,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -82,
@@ -118958,6 +119086,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 3,
@@ -118983,6 +119112,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 22,
@@ -119008,6 +119138,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 38,
@@ -119033,6 +119164,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 56,
@@ -119058,6 +119190,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -70,
@@ -119083,6 +119216,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -60,
@@ -119108,6 +119242,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -44,
@@ -119133,6 +119268,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -17,
@@ -119158,6 +119294,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -108,
@@ -119183,6 +119320,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -90,
@@ -119208,6 +119346,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -103,
@@ -119233,6 +119372,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 1,
@@ -119258,6 +119398,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 26,
@@ -119283,6 +119424,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 45,
@@ -119308,6 +119450,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -77,
@@ -119333,6 +119476,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -56,
@@ -119358,6 +119502,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -28,
@@ -119383,6 +119528,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -56,
@@ -119408,6 +119554,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -41,
@@ -119433,6 +119580,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -22,
@@ -119458,6 +119606,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 47,
@@ -119483,6 +119632,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 65,
@@ -119508,6 +119658,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 75,
@@ -119533,6 +119684,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 82,
@@ -119558,6 +119710,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 96,
@@ -119583,6 +119736,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -4,
@@ -119608,6 +119762,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 24,
@@ -119633,6 +119788,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -66,
@@ -119658,6 +119814,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -48,
@@ -119683,6 +119840,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -30,
@@ -119708,6 +119866,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -10,
@@ -119733,6 +119892,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 18,
@@ -119758,6 +119918,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 44,
@@ -119783,6 +119944,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 36,
@@ -119808,6 +119970,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -83,
@@ -119833,6 +119996,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -64,
@@ -119858,6 +120022,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -47,
@@ -119883,6 +120048,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -51,
@@ -119908,6 +120074,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -59,
@@ -119933,6 +120100,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -110,
@@ -119958,6 +120126,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -116,
@@ -119983,6 +120152,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -68,
@@ -120008,6 +120178,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -78,
@@ -120033,6 +120204,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -87,
@@ -120058,6 +120230,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -100,
@@ -120083,6 +120256,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 61,
@@ -120108,6 +120282,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 47,
@@ -120133,6 +120308,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 0,
@@ -120158,6 +120334,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -10,
@@ -120183,6 +120360,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 37,
@@ -120208,6 +120386,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 35,
@@ -120233,6 +120412,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 31,
@@ -120258,6 +120438,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 29,
@@ -120283,6 +120464,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 25,
@@ -120308,6 +120490,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 21,
@@ -120333,6 +120516,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 15,
@@ -120358,6 +120542,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 7,
@@ -120383,6 +120568,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 96,
@@ -120408,6 +120594,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 86,
@@ -120433,6 +120620,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 77,
@@ -120458,6 +120646,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 34,
@@ -120483,6 +120672,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 24,
@@ -120508,6 +120698,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 67,
@@ -120533,6 +120724,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 57,
@@ -120558,6 +120750,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 45,
@@ -120583,6 +120776,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 67,
@@ -120608,6 +120802,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 130,
@@ -120633,6 +120828,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 116,
@@ -120658,6 +120854,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 68,
@@ -120683,6 +120880,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 58,
@@ -120708,6 +120906,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -22,
@@ -120733,6 +120932,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -30,
@@ -120758,6 +120958,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -74,
@@ -120783,6 +120984,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -76,
@@ -120808,6 +121010,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -81,
@@ -120833,6 +121036,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -43,
@@ -120858,6 +121062,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -52,
@@ -120883,6 +121088,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 10,
@@ -120908,6 +121114,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -3,
@@ -120933,6 +121140,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -52,
@@ -120958,6 +121166,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -60,
@@ -120983,6 +121192,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -66,
@@ -121008,6 +121218,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -13,
@@ -121033,6 +121244,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -17,
@@ -121058,6 +121270,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -21,
@@ -121083,6 +121296,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -26,
@@ -121108,6 +121322,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -35,
@@ -121133,6 +121348,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -41,
@@ -121158,6 +121374,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": -46,
@@ -121183,6 +121400,7 @@
    "blocks_movement": true,
    "blocks_line_of_sight": true,
    "holdable": false,
+   "lootable": false,
    "cells": [
     {
      "x": 36,
