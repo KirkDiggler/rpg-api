@@ -14,7 +14,7 @@ import (
 
 const (
 	toolSite = "a-lock-asks-for-its-tool-site"
-	// thievesTools is the catalogue ID stored on a member's sheet. The lock
+	// thievesTools is the catalog ID stored on a member's sheet. The lock
 	// names the same tool by its full rulebook ref.
 	thievesTools    = "thieves-tools"
 	thievesToolsRef = "dnd5e:tools:thieves-tools"
