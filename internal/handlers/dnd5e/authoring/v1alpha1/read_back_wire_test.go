@@ -263,7 +263,7 @@ const (
 	// kitchenDoor is the castle's locked kitchen door.
 	kitchenDoor = ":kitchen-wall-door"
 	// thievesTools is the tool the kitchen lock is picked with.
-	thievesTools = "tool:thieves-tools"
+	thievesTools = "tool:dnd5e:tools:thieves-tools"
 	// approachBy marks a check that is an alternative of its own; approachWith
 	// marks a part of the approach before it (rpg-toolkit#2445).
 	approachBy   = "by"
@@ -273,7 +273,7 @@ const (
 // isKitchenToolsLock reports whether st is the kitchen door's lock way that
 // picks it with thieves' tools, and asserts the tool rides as a PART of the
 // Dexterity approach: `{method, ability:dex, by, 13}` immediately followed by
-// `{method, thieves-tools, with, 13}` (rpg-project#974). Found by its
+// `{method, tool:dnd5e:tools:thieves-tools, with, 13}` (rpg-project#974). Found by its
 // `through` join and its tool, never by index.
 func (s *ReadBackWireSuite) isKitchenToolsLock(st *authoringpb.ReadBackStatement) bool {
 	if st.GetKind() != "place.way.lock" {

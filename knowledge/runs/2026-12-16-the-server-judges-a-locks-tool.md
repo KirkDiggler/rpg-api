@@ -1,24 +1,24 @@
-# Run — 2026-12-16 — Keep cast S9 the server judges a lock's tool and passes the refusal on
+# Run — 2026-12-16–17 — The server judges a lock's tool and loots placed items
 
-Slice [rpg-project#1828](https://github.com/KirkDiggler/rpg-project/issues/1828) of story [rpg-project#1531](https://github.com/KirkDiggler/rpg-project/issues/1531). Base: `rpg-api` `dev` at [`bb70cdac`](https://github.com/KirkDiggler/rpg-api/commit/bb70cdac).
+Slice [rpg-project#1828](https://github.com/KirkDiggler/rpg-project/issues/1828) of [rpg-project#1531](https://github.com/KirkDiggler/rpg-project/issues/1531) and [rpg-project#1824](https://github.com/KirkDiggler/rpg-project/issues/1824). Base: `rpg-api` `dev` at [`bb70cdac`](https://github.com/KirkDiggler/rpg-api/commit/bb70cdac).
 
 ## Shipped
 
-- Session v0.293.0 and encounter v0.341.0 pinned; no other toolkit module's pin moved — [slice](https://github.com/KirkDiggler/rpg-project/issues/1828).
-- `sessionworld.Load` and `sessionworld.ReadBack` hand `sdk.ToolNames()` beside `sdk.ConditionNames()`, so a lock's `tool:` is judged at publish and launch — [slice](https://github.com/KirkDiggler/rpg-project/issues/1828).
-- `sdk.ErrLockNeedsTool` maps to `FailedPrecondition` in place of `ErrLockNeedsThing` — [slice](https://github.com/KirkDiggler/rpg-project/issues/1828).
-- Acceptance tests on the pinned `a-lock-asks-for-its-tool-site` replace the pick-needs-the-picks ones; the castle's two tool locks write `thieves-tools` — [slice](https://github.com/KirkDiggler/rpg-project/issues/1828).
+- Session `v0.295.0` and encounter `v0.342.0` are pinned; their graph also selects dnd5e `v0.317.0` and resolution `v0.115.0` — [rpg-api#1405](https://github.com/KirkDiggler/rpg-api/pull/1405).
+- `sessionworld.Load` and `sessionworld.ReadBack` pass the session's condition, tool and item tables; the castle's kitchen and cells locks use `dnd5e:tools:thieves-tools` — [rpg-api#1405](https://github.com/KirkDiggler/rpg-api/pull/1405).
+- Loot by placed ID reaches the stored sheet and clears the witnessed floor placement; `sdkerr` gives `encounter.ErrNotAnItem` the same `FailedPrecondition` as Hold's `ErrNotHoldable` — [rpg-api#1405](https://github.com/KirkDiggler/rpg-api/pull/1405).
 
 ## Decided
 
-- The read-back wire test's engine side now calls `sessionworld.ReadBack`, the server's own call, so both sides name tools the same way — [slice](https://github.com/KirkDiggler/rpg-project/issues/1828).
+- Rulebook tools and placed items use existing full refs, not bare catalogue IDs; a ref absent from the catalogue is refused by name — [Amendment 1](https://github.com/KirkDiggler/rpg-project/issues/1828#issuecomment-7778276258).
+- Loot keeps the existing wire shape, save mode and save order — [slice](https://github.com/KirkDiggler/rpg-project/issues/1828), [fenced save decision](https://github.com/KirkDiggler/rpg-project/issues/1836).
 
 ## Found
 
-- Before the mapping, a member without the tool was refused as `Internal` with the engine's sentence `picking the lock on "..." needs Thieves' Tools` — [slice](https://github.com/KirkDiggler/rpg-project/issues/1828).
-- Before `Tools` was passed, a lock naming `lockpiks` compiled — [slice](https://github.com/KirkDiggler/rpg-project/issues/1828).
-- No test failed for a character picking a castle lock without thieves' tools; the one test that failed on the castle read-back said the tool by id where it now says it by name — [slice](https://github.com/KirkDiggler/rpg-project/issues/1828).
+- Before the tables were wired, the server's load and read-back both rejected the loot site's valid longsword and quiver refs; before the new error mapping, looting a visible bench surfaced `Internal` — [rpg-api#1405](https://github.com/KirkDiggler/rpg-api/pull/1405).
+- Repeat Loot reaches the API as `sdk.ErrAlreadyHeld` (`FailedPrecondition`); an unknown id reaches it as `sdk.ErrNoMember` (`NotFound`) after session translates encounter's `ErrNotMember`/`ErrNoProp` chain — [rpg-toolkit#3069](https://github.com/KirkDiggler/rpg-toolkit/pull/3069), [rpg-api#1405](https://github.com/KirkDiggler/rpg-api/pull/1405).
+- The pinned proto still describes `LootRequest.target` as “The downed member whose body is looted. A member id.”; the same field also carries a placed item's id — [rpg-api#1405](https://github.com/KirkDiggler/rpg-api/pull/1405).
 
 ## Mistaken
 
-- None observed — [slice](https://github.com/KirkDiggler/rpg-project/issues/1828).
+- The first acceptance compile found a duplicate test constant name; after renaming it, the new tests reproduced the item-table and refusal failures on the unchanged production code — [rpg-api#1405](https://github.com/KirkDiggler/rpg-api/pull/1405).

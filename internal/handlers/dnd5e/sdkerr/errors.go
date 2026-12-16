@@ -14,6 +14,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 
 	sessionorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/session"
@@ -400,10 +401,9 @@ func StatusErrorFor(err error, viewer string) error {
 		// written, or is not this speaker's to say yet, and telling them to
 		// move would be the wrong instruction twice over.
 		errors.Is(err, sdk.ErrNoOption),
-		// Three more arrive with the holdings verbs (rpg-project#368), and
-		// all three are this bucket by the same test every row above meets:
-		// the request is well-formed and names real things, and it is the
-		// world's present state that refuses it.
+		// The holdings verbs (rpg-project#368, #1828) have the same shape as
+		// the rows above: the request names a real thing, and the world's
+		// present state refuses it.
 		//
 		//   ErrNotDown (Loot) -- the target is a real member, standing up.
 		//   Ordinary rather than probe-scoped on purpose: a body is visible,
@@ -414,16 +414,18 @@ func StatusErrorFor(err error, viewer string) error {
 		//   declared holdable. A thing nobody declared holdable stays
 		//   scenery, so this names the pillar rather than hiding it.
 		//
-		//   ErrAlreadyHeld (Hold) -- somebody is carrying it. State, not a
-		//   malformed request: the remedy is looting the carrier or waiting
-		//   for them to drop it, not new arguments.
+		//   ErrAlreadyHeld (Hold or Loot) -- the prop has already left the
+		//   floor, whether another member is carrying it or it was looted.
 		//
-		// Each is reachable ONLY for a prop or body the member can see; for
-		// anything they cannot, the composition collapses the refusal to
-		// ErrNoProp in the NOT_FOUND bucket above.
+		//   ErrNotAnItem (Loot) -- the visible prop has no item binding, like
+		//   Hold's ErrNotHoldable. Session passes this encounter sentinel through.
+		//
+		// Unseen prop probes instead reach the NOT_FOUND bucket as ErrNoProp
+		// for Hold and ErrNoMember for Loot.
 		errors.Is(err, sdk.ErrNotDown),
 		errors.Is(err, sdk.ErrNotHoldable),
 		errors.Is(err, sdk.ErrAlreadyHeld),
+		errors.Is(err, encounter.ErrNotAnItem),
 		// Trade (rpg-project#369/#370, buy wave of rpg-toolkit#1275) adds
 		// three, all the same well-formed-call-the-world-refuses shape as
 		// the rows above:

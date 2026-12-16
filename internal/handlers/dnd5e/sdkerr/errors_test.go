@@ -14,6 +14,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 
 	sessionorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/session"
@@ -172,6 +173,7 @@ func sentinelCases() []sentinelCase {
 		{"ErrNotDown", sdk.ErrNotDown, codes.FailedPrecondition},
 		{"ErrNotHoldable", sdk.ErrNotHoldable, codes.FailedPrecondition},
 		{"ErrAlreadyHeld", sdk.ErrAlreadyHeld, codes.FailedPrecondition},
+		{"ErrNotAnItem", encounter.ErrNotAnItem, codes.FailedPrecondition},
 		// Trade (rpg-project#369/#370, buy wave of rpg-toolkit#1275): the
 		// same well-formed-call-the-world-refuses family: ErrInvalidTradeOffer
 		// (the populated side isn't exactly one valid item, both/neither side

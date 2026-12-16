@@ -17,15 +17,21 @@ import (
 // reads one back, or serves the engine's words goes through the three
 // functions below, so no call site can forget the senders.
 
-// Load is the toolkit's load of one authored file with the session's senders.
+// Load is the toolkit's load of one authored file with the session's senders
+// and rulebook names.
 func Load(raw []byte) (tkdungeonspec.Compiled, error) {
-	return tkdungeonspec.LoadWith(&tkdungeonspec.LoadInput{Raw: raw, SendersFor: sdk.SendersFor, Conditions: sdk.ConditionNames(), Tools: sdk.ToolNames()})
+	return tkdungeonspec.LoadWith(&tkdungeonspec.LoadInput{
+		Raw: raw, SendersFor: sdk.SendersFor,
+		Conditions: sdk.ConditionNames(), Tools: sdk.ToolNames(), ItemNames: sdk.ItemNames(),
+	})
 }
 
-// ReadBack is the engine's read-back of one authored file with the session's
-// senders, so a list that states one is said in that sender's words.
+// ReadBack reads one authored file with the same senders and rulebook names as Load.
 func ReadBack(raw []byte) (*readback.ReadBack, error) {
-	return readback.OfWith(&readback.OfInput{Raw: raw, SendersFor: sdk.SendersFor, Conditions: sdk.ConditionNames(), Tools: sdk.ToolNames()})
+	return readback.OfWith(&readback.OfInput{
+		Raw: raw, SendersFor: sdk.SendersFor,
+		Conditions: sdk.ConditionNames(), Tools: sdk.ToolNames(), ItemNames: sdk.ItemNames(),
+	})
 }
 
 // MachineWords is the machine's words with the session's senders' moments

@@ -34,9 +34,8 @@ const (
 	keyOnlyGate = keyedSite + "/gate-wall-door"
 )
 
-// siteYAMLOf is a named site of the pinned session module for a lock that opens
-// to a key, read from the pinned module as test data (no site of this repository
-// has one), with each old/new pair applied.
+// siteYAMLOf reads a named site from the pinned session module's testdata,
+// with each old/new pair applied.
 func siteYAMLOf(t *testing.T, site string, pairs ...string) []byte {
 	t.Helper()
 	out, err := exec.CommandContext(context.Background(), "go", "list", "-m", "-f", "{{.Dir}}", sessionModule).Output()

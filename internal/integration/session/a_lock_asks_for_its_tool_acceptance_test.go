@@ -14,13 +14,14 @@ import (
 
 const (
 	toolSite = "a-lock-asks-for-its-tool-site"
-	// thievesTools is the rulebook's id for the tool, as a lock's `tool:` and a
-	// sheet's inventory row both write it.
-	thievesTools = "thieves-tools"
+	// thievesTools is the catalogue ID stored on a member's sheet. The lock
+	// names the same tool by its full rulebook ref.
+	thievesTools    = "thieves-tools"
+	thievesToolsRef = "dnd5e:tools:thieves-tools"
 	// The servants' door rolls dex only for one whose sheet holds thieves' tools.
 	toolDoor = toolSite + "/26369b41-e58f-475d-963a-95086d4cd868"
 	// The tool the site's door writes, as the one line the publish test edits.
-	toolLockLine = "tool: thieves-tools"
+	toolLockLine = "tool: " + thievesToolsRef
 )
 
 // TestAcceptance_AMemberWhoHoldsThievesToolsUnlocksTheToolDoor: the positive
@@ -61,9 +62,9 @@ func TestAcceptance_AMemberWithoutThievesToolsIsRefusedTheToolDoor(t *testing.T)
 // site with a misspelled tool is refused at compile, naming the word.
 func TestAcceptance_ASiteWhoseLockNamesAToolTheRulebookLacksIsRefused(t *testing.T) {
 	_, err := sessionworld.Compile(siteYAMLOf(t, toolSite))
-	require.NoError(t, err, "thieves-tools is the rulebook's id")
+	require.NoError(t, err, "the rulebook's full tool ref compiles")
 
-	_, err = sessionworld.Compile(siteYAMLOf(t, toolSite, toolLockLine, "tool: lockpiks"))
+	_, err = sessionworld.Compile(siteYAMLOf(t, toolSite, toolLockLine, "tool: dnd5e:tools:lockpiks"))
 
 	require.Error(t, err)
 	require.True(t, strings.Contains(err.Error(), "lockpiks"), "names the word: %v", err)
