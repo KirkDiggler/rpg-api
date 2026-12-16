@@ -40,10 +40,12 @@ func TestAcceptance_LootSiteDoorNeedsTheNamedTool(t *testing.T) {
 
 func TestAcceptance_PlacedLootLandsOnTheStoredSheetAndLeavesTheFloor(t *testing.T) {
 	s := newKeyedSceneOn(t, placedLootSite)
-	bobFloor := func() map[string]*sessionpb.AtlasPlacedProp {
-		return placedByID(renderedKnowledgeAtlas(s.ctx("bob"), t, s.h, s.run, "bob"))
+	bobQuiver := func() *sessionpb.PropSighting {
+		return placedSighting(readPropView(s.ctx("bob"), t, s.h, s.run, "bob"), lootQuiver)
 	}
-	require.Contains(t, bobFloor(), lootQuiver, "Bob saw the quiver on the floor")
+	before := bobQuiver()
+	require.NotNil(t, before, "Bob saw the quiver on the floor")
+	require.False(t, before.GetObservedEmpty())
 
 	req := &sessionpb.LootRequest{Session: s.run, Member: "alice", Target: lootQuiver}
 	_, err := s.h.handler.Loot(s.ctx("alice"), req)
@@ -53,7 +55,9 @@ func TestAcceptance_PlacedLootLandsOnTheStoredSheetAndLeavesTheFloor(t *testing.
 	require.Contains(t, stored.Character.Data.Inventory, tkcharacter.InventoryItemData{
 		Type: shared.EquipmentTypeAmmunition, ID: "arrows-20", Quantity: 2,
 	})
-	require.NotContains(t, bobFloor(), lootQuiver, "Bob no longer sees the quiver on the floor")
+	after := bobQuiver()
+	require.NotNil(t, after, "Bob saw the quiver's place become empty")
+	require.True(t, after.GetObservedEmpty(), "Bob no longer sees the quiver on the floor")
 
 	_, err = s.h.handler.Loot(s.ctx("alice"), req)
 	require.Equal(t, codes.FailedPrecondition, status.Code(err), "already taken: %v", err)

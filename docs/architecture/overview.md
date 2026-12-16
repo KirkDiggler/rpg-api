@@ -181,7 +181,9 @@ repo~~ / ~~Encounter log repo~~ — all DELETED (rpg-api#642, 2026-07-13).
 - ~~`EncounterData` (local type)~~ / ~~`Dungeon` (local entity)~~ / ~~`EncounterEvent` (local entity)~~ — all DELETED (rpg-api#642); these were the v1alpha1 encounter stack's storage types.
 
 **What rpg-api publishes:**
+- Member `GetAtlas` returns fixed placed geometry. In `GetView` and `GetKnowledge`, `viewToProto` carries holdable and lootable placements as member-scoped prop sightings. `atlasPlacedPropToProto` copies `lootable` from the SDK; it signals that Loot can be tried by placement ID, not permission, contents, or a guaranteed grant. A member never told about an item receives no sighting for it. An observed-empty sighting keeps the placement ID but no longer supplies its footprint or cells. `TestAcceptanceLootablePlacementSuite` exercises the wire behavior.
 - `StoryService.StreamEvents` (session v1alpha2) fans out the toolkit session SDK's per-recipient acts; `StoryService.GetStory` is the catch-up read. `RecordService` serves the record for the debug panel. The v1alpha1 `SessionService.StreamEvents`/`GetStory` are deleted (rpg-project#631) and answer `Unimplemented`.
+- `lootToProto` copies the SDK's loot source into the story: a prop party with the placement ID for placed loot, or a member party for body loot.
 - Spoken `TableAnswer.Activity` cues, including nested `SpeakAct.Answer`, are copied literally by `tableAnswerToProto` into the act stream and catch-up data. Absence remains absent; reference support, cycle completion, live-only execution and movement cancellation belong to the presentation consumer, not the API.
 - `SessionPresentationService.StreamDiceThrows` fans out bounded decorative dice plans through Redis Pub/Sub only. It is live-only and does not write Story.
 - ~~Redis pub/sub channel `encounter:{id}:events`~~ — DELETED (rpg-api#642); this was the v1alpha1 `EncounterEvent` publisher.

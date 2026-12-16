@@ -112,6 +112,11 @@ func TestAcceptance_TheAtlasCarriesAPlacedFootprintAndItsCells(t *testing.T) {
 	table := byID[dungeonstest.PlacedTableID]
 	require.True(t, table.GetHoldable(),
 		"`propBindings` made this one holdable, and the wire says so")
+	view := readPropView(run.alice, t, run.h, placedTableSession, "alice")
+	sighting := placedSighting(view, dungeonstest.PlacedTableID)
+	require.NotNil(t, sighting, "the table is a prop sighting")
+	require.True(t, sighting.GetPlaced().GetHoldable())
+	require.False(t, sighting.GetPlaced().GetLootable(), "Hold does not imply Loot")
 
 	require.Contains(t, byID, dungeonstest.PlacedBenchID)
 	require.False(t, byID[dungeonstest.PlacedBenchID].GetHoldable(),

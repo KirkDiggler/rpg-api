@@ -14,7 +14,8 @@ import (
 // truth for what that member has learned -- unchanged by movement, joins,
 // exits or endings -- so a client should fetch it once per encounter and
 // cache it, never per frame, and re-fetch (or patch from reveal beats) when
-// something new is found.
+// something new is found. A member's placed list is fixed layout; use GetView
+// for holdable and lootable placements.
 //
 // Member is bound to the authenticated caller, never trusted from the
 // request -- the same law GetWhere and Afford keep (rpg-api-protos#266):

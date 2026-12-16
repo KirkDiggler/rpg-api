@@ -29,6 +29,18 @@ func TestConvertActSuite(t *testing.T) {
 	suite.Run(t, new(ConvertActSuite))
 }
 
+func (s *ConvertActSuite) TestPlacedToProtoCopiesLootable() {
+	placed := placedToProto([]sdk.AtlasPlacedProp{
+		{ID: "sword", Lootable: true},
+		{ID: "table", Holdable: true},
+	})
+	s.Require().Len(placed, 2)
+	s.True(placed[0].GetLootable(), "a placed item offers Loot")
+	s.False(placed[0].GetHoldable())
+	s.True(placed[1].GetHoldable())
+	s.False(placed[1].GetLootable(), "Hold does not imply Loot")
+}
+
 func i32(v int32) *int32 { return &v }
 func bp(v bool) *bool    { return &v }
 func ip(v int) *int      { return &v }
