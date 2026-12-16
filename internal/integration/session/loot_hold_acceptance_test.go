@@ -137,5 +137,7 @@ func TestAcceptance_ALootOfABodyHoldingNothingGivesNoHoldAct(t *testing.T) {
 	loot, holds := s.lootAndHold("bob")
 	require.NotNil(t, loot, "bob receives the loot's own act (the positive)")
 	require.Equal(t, "alice", loot.GetBy().GetId())
+	require.Equal(t, storypb.PartyKind_PARTY_KIND_MEMBER, loot.GetFrom().GetKind())
+	require.Equal(t, "guard", loot.GetFrom().GetId())
 	require.Empty(t, holds, "and no hold act: the body held no thing")
 }

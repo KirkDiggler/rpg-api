@@ -12,7 +12,8 @@ import (
 var errViewOutputRequired = errors.New("view returned no output")
 
 // GetView returns one coherent observer view, including current/remembered
-// mutable props and doors. It does not read live world placements separately.
+// mutable props and doors. Lootable placements reach the viewer as placed prop
+// sightings, not fixed layout. The handler does not read live world placements separately.
 func (h *Handler) GetView(ctx context.Context, req *sessionpb.GetViewRequest) (*sessionpb.GetViewResponse, error) {
 	if err := h.callerActingAs(ctx, req.GetMember()); err != nil {
 		return nil, err

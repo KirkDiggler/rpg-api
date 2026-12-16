@@ -228,14 +228,13 @@ the web drew a placement out of the World Builder's own scene bytes, which
 say nothing about the run. `AtlasToProto` now copies `sdk.Atlas.Placed` onto
 `GetAtlasResponse.placed`: the author's `id`, the canonical `placement`
 (width, depth, origin, facing, local offset, in feet on the continuous
-plane), `blocks_movement`, `blocks_line_of_sight`, `holdable`, and `cells`.
-Nothing is derived here — `cells` in particular is COPIED, because standing
-is a trace of the rectangle against the floor and it is the same set `Hold`'s
-reach judges, so re-measuring it at this seam would be a second geometry one
-layer before the client's. Absence stays the whole vocabulary: a placement in
-reserve, one somebody is holding, and one standing on floor this member
-cannot see are each simply off the list, and this converter adds no flag to
-that. `placed` is a separate list from `props` and the two never share an id —
+plane), `blocks_movement`, `blocks_line_of_sight`, `holdable`, `lootable`, and
+`cells`. The server copies the SDK's cells instead of re-measuring reach from
+the footprint. A member's `GetAtlas.placed` lists fixed layout only. `GetView`
+returns the holdable or lootable placements the member knows about as prop
+sightings; when the member observes the placement is gone, the sighting keeps
+its ID but clears its footprint and cells. `placed` is a separate list from
+`props` and the two never share an id —
 a prop occupies a cell and names content, a placement occupies an area and
 names none. `internal/dungeons/testdata/placed-table-room.yaml` is the v4
 fixture the acceptance scene drives: a holdable table and a bench nobody

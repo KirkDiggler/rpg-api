@@ -77,7 +77,8 @@ func placedToProto(ps []sdk.AtlasPlacedProp) []*sessionpb.AtlasPlacedProp {
 				LocalOffset: footprintPointToProto(p.Placement.LocalOffset),
 			},
 			BlocksMovement: p.BlocksMovement, BlocksLineOfSight: p.BlocksLineOfSight, Holdable: p.Holdable,
-			Cells: positionsToProto(p.Cells),
+			Lootable: p.Lootable,
+			Cells:    positionsToProto(p.Cells),
 		}
 	})
 }

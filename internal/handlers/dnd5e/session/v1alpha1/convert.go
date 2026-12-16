@@ -940,6 +940,7 @@ func atlasPlacedPropToProto(p sdk.AtlasPlacedProp) *sessionpb.AtlasPlacedProp {
 		BlocksMovement:    p.BlocksMovement,
 		BlocksLineOfSight: p.BlocksLineOfSight,
 		Holdable:          p.Holdable,
+		Lootable:          p.Lootable,
 		Cells:             cells,
 	}
 }

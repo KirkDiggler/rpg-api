@@ -17,6 +17,16 @@ import (
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 )
 
+func TestAtlasPlacedPropToProtoCopiesLootable(t *testing.T) {
+	item := atlasPlacedPropToProto(sdk.AtlasPlacedProp{ID: "sword", Lootable: true})
+	require.True(t, item.GetLootable(), "a placed item offers Loot")
+	require.False(t, item.GetHoldable())
+
+	holdable := atlasPlacedPropToProto(sdk.AtlasPlacedProp{ID: "table", Holdable: true})
+	require.True(t, holdable.GetHoldable())
+	require.False(t, holdable.GetLootable(), "Hold does not imply Loot")
+}
+
 func TestPosition_RoundTrips(t *testing.T) {
 	sdkPos := spatial.Position{X: 3.5, Y: -2}
 	pbPos := positionToProto(sdkPos)
