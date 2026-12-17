@@ -89,6 +89,12 @@ func (s *PolicySuite) TestTheActStreamAndTheRecordRequirePlayPermission() {
 	}
 }
 
+func (s *PolicySuite) TestGetLootRequiresPlayPermission() {
+	permission, known := auth.GameMethodPermission(sessionpb.SessionService_GetLoot_FullMethodName)
+	s.Require().True(known)
+	s.Equal(auth.PermissionPlay, permission)
+}
+
 func (s *PolicySuite) TestCloseDoorRequiresPlayPermission() {
 	permission, known := auth.GameMethodPermission(sessionpb.SessionService_CloseDoor_FullMethodName)
 	s.Require().True(known)

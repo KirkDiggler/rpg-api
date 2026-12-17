@@ -311,6 +311,21 @@ func (mr *MockManagerMockRecorder) Loot(ctx, in any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Loot", reflect.TypeOf((*MockManager)(nil).Loot), ctx, in)
 }
 
+// LootPreview mocks base method.
+func (m *MockManager) LootPreview(ctx context.Context, in *session.LootPreviewInput) (*session.LootPreviewOutput, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "LootPreview", ctx, in)
+	ret0, _ := ret[0].(*session.LootPreviewOutput)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// LootPreview indicates an expected call of LootPreview.
+func (mr *MockManagerMockRecorder) LootPreview(ctx, in any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LootPreview", reflect.TypeOf((*MockManager)(nil).LootPreview), ctx, in)
+}
+
 // Move mocks base method.
 func (m *MockManager) Move(ctx context.Context, in *session.MoveInput) (*session.MoveOutput, error) {
 	m.ctrl.T.Helper()
