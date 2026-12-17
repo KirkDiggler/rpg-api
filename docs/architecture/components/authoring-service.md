@@ -33,6 +33,23 @@ else there. A slice's walk site lives in its worktree's `content/`,
 untracked, and is served from `RPG_API_PATH` (rpg-project
 `.agents/skills/walk`).
 
+## Creature weapons and armor
+
+Use `weapons:` for a creature's authored weapon refs, such as
+`dnd5e:weapons:longsword`. Templates and `room.room.monsterBindings` also
+accept `addWeapons:` and `removeWeapons:`; legacy `place:` accepts only the
+replacement list. `ListWeapons` returns refs to write as-is. On publish and
+validate, `PutDungeon` returns a retired-key refusal in `errors`, with the
+field path and the toolkit's replacement sentence. The response has no atlas
+and the refused file is not saved.
+
+At launch the lobby passes the compiled site to the toolkit. The toolkit
+seats loot grants for authored weapons the creature still has after arming and
+for explicit template `armor:`. Loot updates the looter's stored inventory;
+a witness's Story stream reports the Loot act without naming the items. Stock
+stat-block equipment does not become loot. The server does not derive the
+grants or rebuild the creature's combat actions.
+
 ## Structural wall promotion
 
 The toolkit compiles wall lines, independent blocking footprints, openings and
