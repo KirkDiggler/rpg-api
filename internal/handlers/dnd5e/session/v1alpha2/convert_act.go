@@ -321,6 +321,10 @@ var tableStepKindToProto = map[tableplay.StepKind]sessionpb.TableStepKind{
 	tableplay.StepCalledOff: sessionpb.TableStepKind_TABLE_STEP_KIND_CALLED_OFF,
 	tableplay.StepClosed:    sessionpb.TableStepKind_TABLE_STEP_KIND_CLOSED,
 	tableplay.StepReopened:  sessionpb.TableStepKind_TABLE_STEP_KIND_REOPENED,
+	// A group step's one result, told to the whole table: the winner is the seat, the
+	// result the total, and how it was combined, what it was read against and whether
+	// it was met travel in method, target and met.
+	tableplay.StepGroupResolved: sessionpb.TableStepKind_TABLE_STEP_KIND_GROUP_RESOLVED,
 }
 
 var senseToProto = map[sdk.Sense]sessionpb.Sense{
@@ -937,6 +941,9 @@ func spellTableStep(b sdk.TableStepAct, path stepPath) (*sessionpb.TableStepAct,
 		Die:             int32(b.Step.Die),  //nolint:gosec // a die number fits int32; 1-based, as the session gives it
 		SpotterMemberId: b.Step.Spotter,
 		Move:            b.Step.Move,
+		Method:          b.Step.Method,
+		Target:          int32(b.Step.Target), //nolint:gosec // a target at a table fits int32
+		Met:             b.Step.Met,
 		Table:           tableconv.GameTableToProto(b.Step.View),
 	}
 	// THE ROLL IS GATED BY KIND, like payee and scores: only the kinds that may
