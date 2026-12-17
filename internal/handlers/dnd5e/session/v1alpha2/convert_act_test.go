@@ -1015,7 +1015,7 @@ func (s *ConvertActSuite) TestACalledOffStepsActNamesTheWorldAndConvertsCleanly(
 }
 
 // TestTableStepToProtoSpellsEachKind pins rpg-project#1458: each of the
-// thirteen steps at a game table crosses as its own kind with every part and
+// fourteen steps at a game table crosses as its own kind with every part and
 // the whole table after it, and a kind this build cannot spell refuses the
 // act (never UNSPECIFIED).
 func (s *ConvertActSuite) TestTableStepToProtoSpellsEachKind() {
@@ -1025,21 +1025,22 @@ func (s *ConvertActSuite) TestTableStepToProtoSpellsEachKind() {
 			Kind: kind, Seat: "alice", Faces: []int{1, 3}, Kept: []int{3, 1, 3}, Done: true, Total: 1, Amount: 20, View: view}}
 	}
 	kinds := map[tableplay.StepKind]sessionpb.TableStepKind{
-		tableplay.StepSat:     sessionpb.TableStepKind_TABLE_STEP_KIND_SAT,
-		tableplay.StepLeft:    sessionpb.TableStepKind_TABLE_STEP_KIND_LEFT,
-		tableplay.StepSatOut:  sessionpb.TableStepKind_TABLE_STEP_KIND_SAT_OUT,
-		tableplay.StepSatIn:   sessionpb.TableStepKind_TABLE_STEP_KIND_SAT_IN,
-		tableplay.StepDealt:   sessionpb.TableStepKind_TABLE_STEP_KIND_DEALT,
-		tableplay.StepTurn:    sessionpb.TableStepKind_TABLE_STEP_KIND_TURN,
-		tableplay.StepRolled:  sessionpb.TableStepKind_TABLE_STEP_KIND_ROLLED,
-		tableplay.StepKept:    sessionpb.TableStepKind_TABLE_STEP_KIND_KEPT,
-		tableplay.StepFolded:  sessionpb.TableStepKind_TABLE_STEP_KIND_FOLDED,
-		tableplay.StepPaid:    sessionpb.TableStepKind_TABLE_STEP_KIND_PAID,
-		tableplay.StepSettled: sessionpb.TableStepKind_TABLE_STEP_KIND_SETTLED,
-		tableplay.StepVoided:  sessionpb.TableStepKind_TABLE_STEP_KIND_VOIDED,
-		tableplay.StepButton:  sessionpb.TableStepKind_TABLE_STEP_KIND_BUTTON,
+		tableplay.StepSat:           sessionpb.TableStepKind_TABLE_STEP_KIND_SAT,
+		tableplay.StepLeft:          sessionpb.TableStepKind_TABLE_STEP_KIND_LEFT,
+		tableplay.StepSatOut:        sessionpb.TableStepKind_TABLE_STEP_KIND_SAT_OUT,
+		tableplay.StepSatIn:         sessionpb.TableStepKind_TABLE_STEP_KIND_SAT_IN,
+		tableplay.StepDealt:         sessionpb.TableStepKind_TABLE_STEP_KIND_DEALT,
+		tableplay.StepTurn:          sessionpb.TableStepKind_TABLE_STEP_KIND_TURN,
+		tableplay.StepRolled:        sessionpb.TableStepKind_TABLE_STEP_KIND_ROLLED,
+		tableplay.StepKept:          sessionpb.TableStepKind_TABLE_STEP_KIND_KEPT,
+		tableplay.StepFolded:        sessionpb.TableStepKind_TABLE_STEP_KIND_FOLDED,
+		tableplay.StepPaid:          sessionpb.TableStepKind_TABLE_STEP_KIND_PAID,
+		tableplay.StepSettled:       sessionpb.TableStepKind_TABLE_STEP_KIND_SETTLED,
+		tableplay.StepVoided:        sessionpb.TableStepKind_TABLE_STEP_KIND_VOIDED,
+		tableplay.StepButton:        sessionpb.TableStepKind_TABLE_STEP_KIND_BUTTON,
+		tableplay.StepGroupResolved: sessionpb.TableStepKind_TABLE_STEP_KIND_GROUP_RESOLVED,
 	}
-	s.Require().Len(kinds, 13)
+	s.Require().Len(kinds, 14)
 	for kind, want := range kinds {
 		got, err := actToProto(sdk.Act{ID: "id-1", Family: sdk.FamilyAct, Body: step(kind)})
 		s.Require().NoError(err, string(kind))

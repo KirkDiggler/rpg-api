@@ -123,3 +123,48 @@ func TestTableStepToProto_AWatchNextStepCarriesNoRollTotalOrMove(t *testing.T) {
 	require.Zero(t, got.GetTotal())
 	require.Empty(t, got.GetMove())
 }
+
+// A group step's one result (rpg-project#1605) is told to the whole table as
+// GROUP_RESOLVED: the winner is the seat, the result the total, and how it was
+// combined, what it was read against and whether it was met are method, target
+// and met. The names are placeholders of ours.
+
+func TestTableStepToProto_AGroupResolvedStepCarriesTheWinnerTheResultAndHowItWasRead(t *testing.T) {
+	unmapped, err := tableStepToProto(sdk.TableStepAct{By: alice, Table: "kitchen-stove", Step: tableplay.Step{
+		Kind: tableplay.StepMoved, Seat: "ana", Total: 17, Method: "best", Target: 11, Met: true, View: tableAfter()}})
+	require.NoError(t, err)
+	require.Equal(t, sessionpb.TableStepKind_TABLE_STEP_KIND_UNSPECIFIED, unmapped.GetKind(),
+		"positive first: a kind with no row is UNSPECIFIED, so the next assertion cannot pass by a default")
+
+	got, err := tableStepToProto(sdk.TableStepAct{By: alice, Table: "kitchen-stove", Step: tableplay.Step{
+		Kind: tableplay.StepGroupResolved, Seat: "ana", Total: 17, Method: "best", Target: 11, Met: true, View: tableAfter()}})
+	require.NoError(t, err)
+	require.Equal(t, sessionpb.TableStepKind_TABLE_STEP_KIND_GROUP_RESOLVED, got.GetKind())
+	require.Equal(t, "ana", got.GetSeatMemberId())
+	require.Equal(t, int32(17), got.GetTotal())
+	require.Equal(t, "best", got.GetMethod())
+	require.Equal(t, int32(11), got.GetTarget())
+	require.True(t, got.GetMet())
+	require.Nil(t, got.GetRoll(), "a group result carries no roll")
+}
+
+func TestTableStepToProto_ATotalGroupResolvedStepHasNoWinnerAndAMissedTarget(t *testing.T) {
+	got, err := tableStepToProto(sdk.TableStepAct{By: alice, Table: "kitchen-stove", Step: tableplay.Step{
+		Kind: tableplay.StepGroupResolved, Total: 9, Method: "total", Target: 11, Met: false, View: tableAfter()}})
+	require.NoError(t, err)
+	require.Equal(t, sessionpb.TableStepKind_TABLE_STEP_KIND_GROUP_RESOLVED, got.GetKind())
+	require.Empty(t, got.GetSeatMemberId(), "no winner")
+	require.Equal(t, int32(9), got.GetTotal())
+	require.Equal(t, "total", got.GetMethod())
+	require.Equal(t, int32(11), got.GetTarget())
+	require.False(t, got.GetMet())
+}
+
+func TestTableStepToProto_AStepOfAnyOtherKindCarriesNoMethodTargetOrMet(t *testing.T) {
+	got, err := tableStepToProto(sdk.TableStepAct{By: alice, Table: "mess-hall-table", Step: tableplay.Step{
+		Kind: tableplay.StepSat, Seat: "alice", View: tableAfter()}})
+	require.NoError(t, err)
+	require.Empty(t, got.GetMethod())
+	require.Zero(t, got.GetTarget())
+	require.False(t, got.GetMet())
+}
