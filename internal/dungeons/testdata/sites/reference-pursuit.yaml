@@ -288,7 +288,7 @@ room:
     monsterBindings:
       guard:
         faction: hall
-        dropActions: ['dnd5e:weapons:light-crossbow']
+        removeWeapons: ['dnd5e:weapons:light-crossbow']
         behaviors:
           - id: policy
             use: guard-policy

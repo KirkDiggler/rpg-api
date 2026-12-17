@@ -33,13 +33,13 @@ templates:
     name: Walker A - Knight
     hitDice: 10d8
     abilities: {str: 10, dex: 10, con: 10}
-    actions: ['dnd5e:weapons:unarmed-strike']
+    weapons: ['dnd5e:weapons:unarmed-strike']
   pacing-prisoner:
     base: dnd5e:monsters:human
     name: Walker B - Prisoner
     hitDice: 10d8
     abilities: {str: 10, dex: 10, con: 10}
-    actions: ['dnd5e:weapons:unarmed-strike']
+    weapons: ['dnd5e:weapons:unarmed-strike']
 factions:
   - {id: drill, mind: walker-a}
 dispositions:

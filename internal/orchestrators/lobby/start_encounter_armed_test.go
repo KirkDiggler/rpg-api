@@ -39,7 +39,7 @@ func (s *SessionStackSuite) TestStartEncounter_TheThreeMindsLaunchesWithItsTwoAr
 // TestStartEncounter_AWeaponTheCatalogDoesNotHaveRefusesTheLaunch is what
 // makes the test above a claim about FORWARDING rather than about launching.
 //
-// A launch that quietly dropped `actions:` would pass the scene above — the
+// A launch that quietly dropped `weapons:` would pass the scene above — the
 // goblins would still be members, just holding their stat block's own arms.
 // Here the file names a weapon nothing can build, so the only way the launch
 // can fail is if the list reached session.Spawn. It refuses by name, and the

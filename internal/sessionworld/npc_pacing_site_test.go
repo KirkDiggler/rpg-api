@@ -52,6 +52,6 @@ func (s *NpcPacingSiteSuite) TestSiteHasTwoVisibleWalkersAndAResultIndependentSt
 	s.Equal(start.Success[0].Fact, start.Failure[0].Fact, "neither die result may prevent the verification sequence")
 	s.Contains(string(raw), "until: {fact: drill-started}")
 	for _, id := range []string{"pacing-knight", "pacing-prisoner"} {
-		s.Equal([]string{"dnd5e:weapons:unarmed-strike"}, dungeon.Spec.Templates[id].Actions)
+		s.Equal([]string{"dnd5e:weapons:unarmed-strike"}, dungeon.Spec.Templates[id].Weapons)
 	}
 }

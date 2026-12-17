@@ -123,9 +123,9 @@ place:
   - { ref: "dnd5e:props:torch-ornate", at: [10,1], blocks_movement: false, blocks_los: false }
   - { ref: "dnd5e:props:bone-pile", at: [14,6], blocks_movement: false, blocks_los: false }
   - { ref: "dnd5e:monsters:goblin", at: [4,5], targeting: closest,
-      actions: ["dnd5e:weapons:scimitar", "dnd5e:weapons:shortbow"] }
+      weapons: ["dnd5e:weapons:scimitar", "dnd5e:weapons:shortbow"] }
   - { ref: "dnd5e:monsters:goblin", at: [4,2], targeting: closest,
-      actions: ["dnd5e:weapons:shortbow"] }
+      weapons: ["dnd5e:weapons:shortbow"] }
   # The ONE creature in this file with a line, so the thug can be leaned on
   # (rpg-project#569). It was a priced threat at DC 12 with no answer table;
   # it is now one option at the SAME DC and still no rows, so a landed threat

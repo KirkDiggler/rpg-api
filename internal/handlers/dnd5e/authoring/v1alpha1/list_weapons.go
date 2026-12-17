@@ -8,7 +8,7 @@ import (
 )
 
 // ListWeapons reports every weapon the server's rulebook can arm a placed
-// monster with, for the builder's action palette (rpg-project#448).
+// monster with, for the builder's weapon palette (rpg-project#448).
 //
 // # Verbatim, and that is the whole contract
 //

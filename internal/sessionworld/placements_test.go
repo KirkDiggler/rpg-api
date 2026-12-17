@@ -16,7 +16,7 @@ type Monster struct {
 	Facing      string
 	Boss        bool
 	Targeting   string
-	Actions     []string
+	Weapons     []string
 	PlacementID string
 	Holds       []string
 	Faction     string
@@ -33,7 +33,7 @@ func monstersOf(d *Dungeon) []Monster {
 	for i, m := range d.Spec.Monsters {
 		out[i] = Monster{
 			Ref: m.Ref, MemberID: m.MemberID, At: cellOf(orientation, m.At), Facing: m.Facing,
-			Boss: m.Boss, Targeting: m.Targeting, Actions: m.Actions, PlacementID: m.ID,
+			Boss: m.Boss, Targeting: m.Targeting, Weapons: m.Weapons, PlacementID: m.ID,
 			Holds: m.Holds, Faction: m.Faction, Arrives: m.Arrives,
 			Options: m.Options, Table: m.Table, Temper: m.Temper,
 		}

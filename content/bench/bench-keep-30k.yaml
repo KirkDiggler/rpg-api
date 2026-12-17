@@ -11,7 +11,7 @@ templates:
     base: dnd5e:monsters:human
     name: Commoner
     hitDice: 1d8
-    actions:
+    weapons:
       - dnd5e:weapons:club
   guard:
     base: dnd5e:monsters:human
@@ -24,7 +24,7 @@ templates:
     armor: dnd5e:armor:chain-shirt
     skills:
       - perception
-    actions:
+    weapons:
       - dnd5e:weapons:spear
   knight:
     base: dnd5e:monsters:human
@@ -38,12 +38,12 @@ templates:
     hitDice: 8d8
     armor: dnd5e:armor:plate
     proficiency: 2
-    actions:
+    weapons:
       - dnd5e:weapons:greatsword
   prisoner:
     base: dnd5e:monsters:human
     name: Prisoner
-    actions:
+    weapons:
       - dnd5e:weapons:club
 exits:
   - { id: gate, cell: { q: 29, r: 119 } }

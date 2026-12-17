@@ -144,11 +144,11 @@ func (s *SessionStackSuite) TestStartEncounter_PlaysCompleteSingleRoom() {
 		"and carries no scene: the engine stopped holding one, so the deprecated field is empty end to end")
 }
 
-// TestStartEncounter_ActionAugmentsReachSpawn proves the authoring document
+// TestStartEncounter_WeaponAugmentsReachSpawn proves the authoring document
 // crosses the API's registry-to-Launch seam unchanged. The human base arms
 // itself with an unarmed strike; toolkit session resolution applies this
 // placement's add/drop layer, leaving only the authored light crossbow.
-func (s *SessionStackSuite) TestStartEncounter_ActionAugmentsReachSpawn() {
+func (s *SessionStackSuite) TestStartEncounter_WeaponAugmentsReachSpawn() {
 	const (
 		dungeonKey = "action-augment-walk"
 		monsterID  = "augmented-human"
