@@ -20,7 +20,7 @@ templates:
       wis: 11
     skills:
       - perception
-    actions:
+    weapons:
       - dnd5e:weapons:spear
   gambler:
     base: dnd5e:monsters:human
@@ -33,7 +33,7 @@ templates:
       wis: 11
     skills:
       - perception
-    actions:
+    weapons:
       - dnd5e:weapons:spear
   gate-lieutenant:
     base: dnd5e:monsters:human
@@ -44,7 +44,7 @@ templates:
       str: 14
       con: 13
       wis: 11
-    actions:
+    weapons:
       - dnd5e:weapons:longsword
   captain:
     base: dnd5e:monsters:human
@@ -57,7 +57,7 @@ templates:
       con: 13
       wis: 13
     proficiency: 2
-    actions:
+    weapons:
       - dnd5e:weapons:longbow
       - dnd5e:weapons:dagger
   guard-longbow:
@@ -68,7 +68,7 @@ templates:
     abilities:
       dex: 13
       con: 12
-    actions:
+    weapons:
       - dnd5e:weapons:longbow
       - dnd5e:weapons:shortsword
   guard-shortbow:
@@ -79,7 +79,7 @@ templates:
     abilities:
       dex: 13
       con: 12
-    actions:
+    weapons:
       - dnd5e:weapons:shortbow
       - dnd5e:weapons:shortsword
   guard-crossbow:
@@ -90,7 +90,7 @@ templates:
     abilities:
       dex: 13
       con: 12
-    actions:
+    weapons:
       - dnd5e:weapons:light-crossbow
       - dnd5e:weapons:shortsword
   barracks-lieutenant:
@@ -102,7 +102,7 @@ templates:
       str: 16
       con: 14
     proficiency: 2
-    actions:
+    weapons:
       - dnd5e:weapons:longsword
       - dnd5e:weapons:handaxe
   guard-sword:
@@ -113,7 +113,7 @@ templates:
     abilities:
       str: 13
       con: 12
-    actions:
+    weapons:
       - dnd5e:weapons:shortsword
   guard-axe:
     base: dnd5e:monsters:human
@@ -123,7 +123,7 @@ templates:
     abilities:
       str: 13
       con: 12
-    actions:
+    weapons:
       - dnd5e:weapons:handaxe
   guard-mace:
     base: dnd5e:monsters:human
@@ -133,7 +133,7 @@ templates:
     abilities:
       str: 13
       con: 12
-    actions:
+    weapons:
       - dnd5e:weapons:mace
   prince:
     base: dnd5e:monsters:human
@@ -146,7 +146,7 @@ templates:
       wis: 11
       cha: 15
     proficiency: 2
-    actions:
+    weapons:
       - dnd5e:weapons:longsword
   usurper:
     base: dnd5e:monsters:human
@@ -158,49 +158,49 @@ templates:
       con: 14
       wis: 16
     proficiency: 2
-    actions:
+    weapons:
       - dnd5e:weapons:mace
   servant:
     base: dnd5e:monsters:human
     name: Servant
     hitDice: 1d8
-    actions:
+    weapons:
       - dnd5e:weapons:club
   cook:
     base: dnd5e:monsters:human
     name: The cook
     hitDice: 1d8
-    actions:
+    weapons:
       - dnd5e:weapons:club
   noble:
     base: dnd5e:monsters:human
     name: Noble
     hitDice: 1d8
-    actions:
+    weapons:
       - dnd5e:weapons:dagger
   guest:
     base: dnd5e:monsters:human
     name: Guest
     hitDice: 1d8
-    actions:
+    weapons:
       - dnd5e:weapons:dagger
   priest:
     base: dnd5e:monsters:human
     name: Priest
     hitDice: 2d8
-    actions:
+    weapons:
       - dnd5e:weapons:mace
   librarian:
     base: dnd5e:monsters:human
     name: Librarian
     hitDice: 1d8
-    actions:
+    weapons:
       - dnd5e:weapons:dagger
   reader:
     base: dnd5e:monsters:human
     name: Reader
     hitDice: 1d8
-    actions:
+    weapons:
       - dnd5e:weapons:dagger
 factions:
   - id: gate-watch

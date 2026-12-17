@@ -134,7 +134,7 @@ func (s *TemplatesSuite) TestCompile_TemplateAssemblyRefusalCarriesTheRulebooksR
 func (s *TemplatesSuite) TestCompile_EveryDefectIsReported() {
 	raw := []byte(strings.ReplaceAll(
 		string(s.edited("armor: dnd5e:armor:chain-shirt", "armor: dnd5e:armor:tinfoil-hat")),
-		"actions: [dnd5e:weapons:dagger]", "actions: [dnd5e:weapons:frying-pan]"))
+		"weapons: [dnd5e:weapons:dagger]", "weapons: [dnd5e:weapons:frying-pan]"))
 
 	ferrs := s.fieldErrors(raw)
 	s.Equal([]string{"templates.cook", "templates.guard"}, s.pathsOf(ferrs))
@@ -196,7 +196,7 @@ func (s *TemplatesSuite) TestCompile_ReferenceDungeonsDeclareNoTemplates() {
 // keeps no second copy of the rule.
 func TestDeriveTemplates_ATemplateNamedForABaseIsShadowing(t *testing.T) {
 	ferrs := deriveTemplates(map[string]tkdungeonspec.TemplateSpec{
-		"human": {Base: "dnd5e:monsters:human", Actions: []string{"dnd5e:weapons:dagger"}},
+		"human": {Base: "dnd5e:monsters:human", Weapons: []string{"dnd5e:weapons:dagger"}},
 	})
 
 	require.Len(t, ferrs, 1)
@@ -208,7 +208,7 @@ func TestDeriveTemplates_ATemplateNamedForABaseIsShadowing(t *testing.T) {
 // refusal for a rulebook constructor, through the same mapping.
 func TestDeriveTemplates_ATemplateNamedForAMonsterIsShadowing(t *testing.T) {
 	ferrs := deriveTemplates(map[string]tkdungeonspec.TemplateSpec{
-		"goblin": {Base: "dnd5e:monsters:human", Actions: []string{"dnd5e:weapons:dagger"}},
+		"goblin": {Base: "dnd5e:monsters:human", Weapons: []string{"dnd5e:weapons:dagger"}},
 	})
 
 	require.Len(t, ferrs, 1)
@@ -223,7 +223,7 @@ func TestDeriveTemplates_ATemplateNamedForAMonsterIsShadowing(t *testing.T) {
 // from being reported as a bad base.
 func TestDeriveTemplates_ShadowingIsTheBlocksDefectEvenWithABadBase(t *testing.T) {
 	ferrs := deriveTemplates(map[string]tkdungeonspec.TemplateSpec{
-		"goblin": {Base: "dnd5e:monsters:elf", Actions: []string{"dnd5e:weapons:dagger"}},
+		"goblin": {Base: "dnd5e:monsters:elf", Weapons: []string{"dnd5e:weapons:dagger"}},
 	})
 
 	require.Len(t, ferrs, 1)

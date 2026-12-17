@@ -106,12 +106,12 @@ func (s *ValidateOnlyWireSuite) TestAGoodFileGradesOnAReadOnlyRegistry() {
 		"the preview names its dungeon the way a session's atlas does")
 }
 
-// TestActionAugmentsGradeThroughPutDungeon proves the new single-room keys
+// TestWeaponAugmentsGradeThroughPutDungeon proves the new single-room keys
 // need no new transport: PutDungeon carries the authored bytes verbatim to
 // the toolkit compiler and returns its existing validate-only answer.
-func (s *ValidateOnlyWireSuite) TestActionAugmentsGradeThroughPutDungeon() {
+func (s *ValidateOnlyWireSuite) TestWeaponAugmentsGradeThroughPutDungeon() {
 	const fixtureKey = "action-augment-walk"
-	const authorKey = "my-action-augment"
+	const authorKey = "my-weapon-augment"
 
 	raw, err := os.ReadFile(dungeonstest.SitePath(s.T(), fixtureKey)) //nolint:gosec // fixture path is under the repository's retired walk sites
 	s.Require().NoError(err)
@@ -120,7 +120,7 @@ func (s *ValidateOnlyWireSuite) TestActionAugmentsGradeThroughPutDungeon() {
 		Key: authorKey, Yaml: string(dungeonstest.AsKey(s.T(), raw, fixtureKey, authorKey)), ValidateOnly: true,
 	})
 	s.Require().NoError(err)
-	s.Require().Empty(resp.GetErrors(), "addActions and dropActions compile through PutDungeon validate-only")
+	s.Require().Empty(resp.GetErrors(), "addWeapons and removeWeapons compile through PutDungeon validate-only")
 	s.Require().NotNil(resp.GetAtlas())
 	s.Equal(authorKey, resp.GetAtlas().GetDungeonKey())
 }

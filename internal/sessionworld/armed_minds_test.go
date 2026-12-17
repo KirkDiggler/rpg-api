@@ -56,14 +56,14 @@ func (s *ArmedMindsSuite) TestTwoGoblinsOneStatBlockTwoLoadouts() {
 	s.NotEqual(goblins[0].MemberID, goblins[1].MemberID,
 		"and they are still two members")
 
-	s.Equal([]string{"dnd5e:weapons:scimitar", "dnd5e:weapons:shortbow"}, goblins[0].Actions,
+	s.Equal([]string{"dnd5e:weapons:scimitar", "dnd5e:weapons:shortbow"}, goblins[0].Weapons,
 		"the blade is listed FIRST, which is what makes this one swing when cornered")
-	s.Equal([]string{"dnd5e:weapons:shortbow"}, goblins[1].Actions,
+	s.Equal([]string{"dnd5e:weapons:shortbow"}, goblins[1].Weapons,
 		"and this one has nothing to swing")
 }
 
 // TestAnUnarmedPlacementForwardsNothing is the control: the same file's other
-// monsters name no actions, so the field above is about `actions:` rather
+// monsters name no weapons, so the field above is about `weapons:` rather
 // than about compiling a monster at all.
 func (s *ArmedMindsSuite) TestAnUnarmedPlacementForwardsNothing() {
 	var checked int
@@ -71,7 +71,7 @@ func (s *ArmedMindsSuite) TestAnUnarmedPlacementForwardsNothing() {
 		if m.Ref == "dnd5e:monsters:goblin" {
 			continue
 		}
-		s.Nil(m.Actions, "%s names no actions and keeps its stat block's own arms", m.Ref)
+		s.Nil(m.Weapons, "%s names no weapons and keeps its stat block's own arms", m.Ref)
 		checked++
 	}
 	require.Positive(s.T(), checked, "the file must still place monsters the author armed with nothing")

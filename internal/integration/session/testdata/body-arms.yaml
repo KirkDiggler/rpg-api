@@ -1,0 +1,52 @@
+version: 5
+key: body-arms
+play: { void: transparent, lighting: bright, standing: centre-covered }
+
+templates:
+  sparring-lieutenant:
+    base: dnd5e:monsters:human
+    name: Sparring lieutenant
+    hitDice: 2d8
+    armor: dnd5e:armor:chain-shirt
+    weapons: [dnd5e:weapons:longsword]
+
+factions:
+  - id: garrison
+dispositions:
+  - { between: [garrison, party], stance: hostile }
+
+room:
+  version: 3
+  id: sparring-room
+  name: Sparring room
+  coordinateFrame: { horizontalPlane: world-xz, verticalAxis: world-y-up,
+    distanceUnit: world-scene-unit, hexRadius: 1,
+    footprintFrame: owner-local-xz }
+  scene:
+    version: 1
+    id: sparring-scene
+    name: Sparring room
+    items: []
+    groups: []
+  room:
+    implicitRegionId: hall
+    walls: []
+    regions:
+      - id: hall
+        name: Hall
+        lighting: { intensity: 1 }
+        cells:
+          - { r: 3, q: [[-5, 2]] }
+          - { r: 4, q: [[-6, 2]] }
+          - { r: 5, q: [[-6, 1]] }
+          - { r: 6, q: [[-7, 1]] }
+    propDeclarations: {}
+    arrangementDeclarations: {}
+    partyStart: { q: -3, r: 4 }
+    monsterDeclarations:
+      - id: sparring-body
+        ref: dnd5e:monsters:sparring-lieutenant
+        startingCell: { location: { q: -2, r: 4 }, facing: w }
+    monsterBindings:
+      sparring-body:
+        faction: garrison

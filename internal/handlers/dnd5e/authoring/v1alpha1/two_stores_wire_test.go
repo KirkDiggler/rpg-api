@@ -51,6 +51,7 @@ type TwoStoresWireSuite struct {
 	lobby     *lobbyhandler.Handler
 	kitchen   []byte
 	world     worlddungeons.Repository
+	lobbies   lobbyrepo.Repository
 
 	alice, bob, carol context.Context
 }
@@ -99,8 +100,9 @@ func (s *TwoStoresWireSuite) SetupTest() {
 	s.Require().NoError(err)
 
 	broker := lobbyorch.NewBroker()
+	s.lobbies = lobbyrepo.NewInMemory()
 	lOrch, err := lobbyorch.New(&lobbyorch.Config{
-		LobbyRepo: lobbyrepo.NewInMemory(), LobbyBroker: broker, CharacterRepo: chars,
+		LobbyRepo: s.lobbies, LobbyBroker: broker, CharacterRepo: chars,
 		LobbyIDGenerator: idgen.NewSequential("lobby"), JoinRefGenerator: idgen.NewSequential("ref"),
 		EncounterIDGenerator: idgen.NewSequential("enc"), SessionManager: sessOrch.Manager, Dungeons: registry,
 	})

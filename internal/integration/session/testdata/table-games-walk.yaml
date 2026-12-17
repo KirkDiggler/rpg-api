@@ -16,7 +16,7 @@ templates:
     armor: dnd5e:armor:chain-shirt
     abilities: {str: 13, con: 12, wis: 11}
     skills: [perception]
-    actions: ['dnd5e:weapons:spear']
+    weapons: ['dnd5e:weapons:spear']
 
 factions:
   - id: off-duty

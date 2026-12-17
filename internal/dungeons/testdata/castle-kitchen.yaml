@@ -50,7 +50,7 @@ templates:
     hitDice: 2d8
     armor: dnd5e:armor:chain-shirt
     skills: [perception]
-    actions: [dnd5e:weapons:spear]
+    weapons: [dnd5e:weapons:spear]
   captain:
     base: dnd5e:monsters:human
     name: Captain of the Watch
@@ -58,11 +58,11 @@ templates:
     hitDice: 10d8
     armor: dnd5e:armor:breastplate
     proficiency: 3
-    actions: [dnd5e:weapons:longsword, dnd5e:weapons:javelin]
+    weapons: [dnd5e:weapons:longsword, dnd5e:weapons:javelin]
   cook:
     base: dnd5e:monsters:human
     name: Castle Cook
-    actions: [dnd5e:weapons:dagger]
+    weapons: [dnd5e:weapons:dagger]
 
 factions:
   - id: watch

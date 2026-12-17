@@ -69,7 +69,7 @@ func (s *HandlerSuite) TestListWeapons_IsTheRulebooksOwnCatalogVerbatim() {
 
 // TestListWeapons_EveryRefIsAWeaponRefTheAuthorCanWrite is the load-bearing
 // half a field-for-field copy cannot give: the string on the wire is the
-// string a placement's `actions:` list carries, so it has to PARSE as a
+// string a placement's `weapons:` list carries, so it has to PARSE as a
 // weapon ref and the id inside it has to name a weapon this build has.
 //
 // A palette that emitted a blank, a bare id or "dnd5e:weapon:shortbow" would

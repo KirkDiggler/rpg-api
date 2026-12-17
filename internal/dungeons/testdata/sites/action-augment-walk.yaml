@@ -36,5 +36,5 @@ room:
          startingCell: {location: {q: 1, r: 0}}}
     monsterBindings:
       augmented-human:
-        addActions: [dnd5e:weapons:light-crossbow]
-        dropActions: [dnd5e:weapons:unarmed-strike]
+        addWeapons: [dnd5e:weapons:light-crossbow]
+        removeWeapons: [dnd5e:weapons:unarmed-strike]

@@ -266,7 +266,7 @@ func (o *Orchestrator) ListScenarios(_ context.Context, in *ListScenariosInput) 
 // every verb at every layer of this repo takes one.
 type ListWeaponsInput struct{}
 
-// WeaponDescriptor is one weapon in the form the builder's action palette
+// WeaponDescriptor is one weapon in the form the builder's weapon palette
 // needs: what the author writes, what the chip shows, and enough to group by
 // without reading the rulebook.
 //
@@ -286,7 +286,7 @@ type ListWeaponsInput struct{}
 // weapon. Numbers here would be a second copy of the rulebook's.
 type WeaponDescriptor struct {
 	// Ref is the FULL ref, e.g. "dnd5e:weapons:shortbow" -- the exact string
-	// a placement's `actions:` list carries, so the palette emits it verbatim
+	// a placement's `weapons:` list carries, so the palette emits it verbatim
 	// and no client ever rebuilds an id from its parts.
 	Ref string
 
@@ -309,7 +309,7 @@ type ListWeaponsOutput struct {
 	Weapons []WeaponDescriptor
 }
 
-// ListWeapons reports the arming catalog for the builder's action palette
+// ListWeapons reports the arming catalog for the builder's weapon palette
 // (rpg-project#448).
 //
 // UNGATED, on GetDungeon's precedent and for ListScenarios' reason: it reads
@@ -334,8 +334,7 @@ type ListWeaponsOutput struct {
 //
 // Empty is legal and means this build offers none; the builder shows no
 // weapon palette rather than an error, because a monster with no authored
-// actions falls back to its definition's own -- which is every monster
-// shipped before this one.
+// weapons falls back to its definition's own.
 func (o *Orchestrator) ListWeapons(_ context.Context, in *ListWeaponsInput) (*ListWeaponsOutput, error) {
 	if in == nil {
 		return nil, errors.New("authoring orchestrator: ListWeaponsInput is required")
