@@ -12,7 +12,8 @@ import (
 
 // Loot forwards a downed member's id or a placed item's id to session. Loot
 // from a body can transfer holdings and intel; a placed item goes from the
-// floor to the looter's sheet. The toolkit owns the rules in both cases.
+// floor to the looter's sheet. The leave list is passed unchanged; the
+// toolkit owns what can be left behind.
 //
 // The response is ACK-ONLY -- the seam's standard saved and delivery reports
 // and NOTHING about what moved. Loot is offered on every downed member
@@ -31,6 +32,7 @@ func (h *Handler) Loot(ctx context.Context, req *sessionpb.LootRequest) (*sessio
 		Member:  req.GetMember(),
 		Target:  req.GetTarget(),
 		Range:   int(req.GetRange()),
+		Leave:   req.GetLeave(),
 	})
 	if err != nil {
 		return nil, sdkerr.StatusErrorFor(err, req.GetMember())

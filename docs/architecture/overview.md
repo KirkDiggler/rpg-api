@@ -198,6 +198,12 @@ repo~~ / ~~Encounter log repo~~ — all DELETED (rpg-api#642, 2026-07-13).
   `AUTH_DEV_MODE=true`, using configured local-world mapping until a verified production
   Discord guild-to-world edge exists.
 - `dnd5e.api.session.v1alpha1` — SessionService, the gameplay/session SDK wire surface.
+  `GetLoot` binds the caller to the looting member just as `Loot` does and
+  returns `Manager.LootPreview`'s item and held-prop rows to that caller only.
+  An unshown placement returns `NotFound`; the read saves nothing and sends
+  no stream event. `Loot` forwards `leave` unchanged and still returns only
+  save and delivery reports. `TestAcceptanceBodyArmsSuite` and
+  `TestAcceptanceLootablePlacementSuite` exercise these contracts.
 - `dnd5e.api.session.presentation.v1alpha1` — SessionPresentationService, live-only shared dice presentation; health service name matches this string exactly.
 - ~~`dnd5e.api.v1alpha2.encounter`~~ — deleted with the old encounter stack.
 - `dnd5e.api.lobby.v1alpha1` — LobbyService (new 2026-07-07, rpg-api#629). Own version

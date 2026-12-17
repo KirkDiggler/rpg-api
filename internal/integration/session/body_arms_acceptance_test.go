@@ -35,7 +35,7 @@ type bodyArmsSuite struct {
 
 func TestAcceptanceBodyArmsSuite(t *testing.T) { suite.Run(t, new(bodyArmsSuite)) }
 
-func (s *bodyArmsSuite) lootBody(plain bool) (before, after []tkcharacter.InventoryItemData) {
+func (s *bodyArmsSuite) launchBody(plain bool) (*acceptanceHarness, *atomic.Bool) {
 	s.T().Helper()
 	raw, err := os.ReadFile("testdata/body-arms.yaml")
 	s.Require().NoError(err)
@@ -61,7 +61,11 @@ func (s *bodyArmsSuite) lootBody(plain bool) (before, after []tkcharacter.Invent
 		Party: []string{bodyLooter, bodyWitness},
 	})
 	s.Require().NoError(err)
+	return h, high
+}
 
+func (s *bodyArmsSuite) downBody(h *acceptanceHarness, high *atomic.Bool) {
+	s.T().Helper()
 	ctx := auth.WithPlayerID(context.Background(), playerOf(bodyLooter))
 	turn, err := h.handler.Turn(ctx, &sessionpb.TurnRequest{Session: bodyArmsRun, Member: bodyLooter})
 	s.Require().NoError(err)
@@ -73,7 +77,13 @@ func (s *bodyArmsSuite) lootBody(plain bool) (before, after []tkcharacter.Invent
 	})
 	s.Require().NoError(err)
 	high.Store(false)
+}
 
+func (s *bodyArmsSuite) lootBody(plain bool) (before, after []tkcharacter.InventoryItemData) {
+	s.T().Helper()
+	h, high := s.launchBody(plain)
+	s.downBody(h, high)
+	ctx := auth.WithPlayerID(context.Background(), playerOf(bodyLooter))
 	before = storedSheetOf(s.T(), h.charRepo, bodyLooter).Inventory
 	witness := auth.WithPlayerID(context.Background(), playerOf(bodyWitness))
 	live := watchActs(witness, s.T(), h, bodyArmsRun, bodyWitness, func() {
