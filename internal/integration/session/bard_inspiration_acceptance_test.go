@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/KirkDiggler/rpg-toolkit/core"
 	coreResources "github.com/KirkDiggler/rpg-toolkit/core/resources"
@@ -235,8 +236,34 @@ type posedSwing struct {
 	bardCtx context.Context
 	fighter context.Context
 
-	attack *sessionpb.AttackResponse
-	row    *sessionpb.Declaration
+	attack   *sessionpb.AttackResponse
+	row      *sessionpb.Declaration
+	original *storypb.Roll
+}
+
+// The presentation token identifies the swing. The pre-choice terms are a
+// prefix, not a second throw, even for a witness catching up after the answer.
+func (s *posedSwing) requireFinalTerms(t *testing.T, added int) {
+	t.Helper()
+	for member, ctx := range map[string]context.Context{"alice": s.fighter, "bella": s.bardCtx} {
+		story := storyOf(ctx, t, s.h.story, bardSessionID, member)
+		windows := rollWindowsIn(story)
+		require.Len(t, windows, 1)
+		require.True(t, proto.Equal(s.original, windows[0].GetRoll()), "%s's opening roll changed", member)
+		outcomes := outcomesIn(story)
+		require.Len(t, outcomes, 1)
+		require.Equal(t, s.attack.GetPresentationId(), outcomes[0].GetPresentationId())
+		terms := outcomes[0].GetRoll().GetTerms()
+		n := len(s.original.GetTerms())
+		require.Len(t, terms, n+added)
+		for i, term := range s.original.GetTerms() {
+			require.True(t, proto.Equal(term, terms[i]), "%s's original term %d changed", member, i)
+		}
+		if added > 0 {
+			require.Equal(t, "bella", terms[n].GetSourceId())
+			require.Equal(t, []int32{6}, terms[n].GetRolled())
+		}
+	}
 }
 
 func grantAndSwing(t *testing.T) *posedSwing {
@@ -313,6 +340,13 @@ func grantAndSwing(t *testing.T) *posedSwing {
 	require.Len(t, peerWindows, 1)
 	require.Equal(t, attack.GetPresentationId(), peerWindows[0].GetPresentationId())
 	require.Equal(t, []int32{attack.GetRoll()}, peerWindows[0].GetRoll().GetDice())
+	original := windows[0].GetRoll()
+	require.True(t, proto.Equal(original, peerWindows[0].GetRoll()))
+	require.Nil(t, original.Against)
+	require.Nil(t, original.Beaten)
+	require.Len(t, original.GetTerms(), 1)
+	require.Equal(t, int32(20), original.GetTerms()[0].GetDieSize())
+	require.Equal(t, []int32{15}, original.GetTerms()[0].GetRolled())
 
 	// -- the dock is told, before any click, exactly what it may do. There is
 	// no step and nobody to aim at, so this row carries no candidates and
@@ -334,7 +368,7 @@ func grantAndSwing(t *testing.T) *posedSwing {
 
 	return &posedSwing{
 		h: h, bardCtx: bardCtx, fighter: fighterCtx,
-		attack: attack, row: reaction,
+		attack: attack, row: reaction, original: original,
 	}
 }
 
@@ -372,6 +406,7 @@ func TestAcceptance_BardicInspirationSpendCrossesTheWire(t *testing.T) {
 	require.Len(t, outcomesIn(after), 1,
 		"exactly one outcome act across the pause and the answer -- a resume that re-folded would record two")
 
+	scene.requireFinalTerms(t, 1)
 	total := totalOfOutcome(t, after)
 	require.Equal(t, scene.attack.GetTotal()+6, total,
 		"a d6 rolling its own face joined the total the window showed, and the d20 was not re-rolled")
@@ -405,6 +440,7 @@ func TestAcceptance_BardicInspirationHoldKeepsTheDie(t *testing.T) {
 		require.NoError(t, err)
 	})
 	require.Len(t, outcomesIn(after), 1, "holding still finishes the swing")
+	scene.requireFinalTerms(t, 0)
 	require.Equal(t, scene.attack.GetTotal(), totalOfOutcome(t, after), "no face joined it")
 	require.Empty(t, inspirationTermsIn(after), "the kept die is no term of the roll")
 	requireLiveIsStory(scene.fighter, t, scene.h, bardSessionID, "alice", after)
