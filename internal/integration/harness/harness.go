@@ -285,6 +285,17 @@ func (ts *TestServer) wireServices(cfg *Config) error {
 	}
 	ts.LobbyRepo = lobbyrepo.NewInMemory()
 
+	// A sheet read outside a verb is read in the game of the world its
+	// character's run plays in, found through the session's own stores.
+	statusGames, err := character.NewStatusGames(&character.StatusGamesConfig{
+		Seats:         sessOrch.Stores.Seats,
+		Sessions:      sessOrch.Stores.Sessions,
+		WorldStatuses: sessOrch.Stores.WorldStatuses,
+	})
+	if err != nil {
+		return fmt.Errorf("character status games: %w", err)
+	}
+
 	characterService, err := character.New(&character.Config{
 		DraftRepo:        draftRepo,
 		CharacterRepo:    charRepo,
@@ -292,6 +303,7 @@ func (ts *TestServer) wireServices(cfg *Config) error {
 		IDGenerator:      idgen.NewUUID("char"),
 		DraftIDGenerator: idgen.NewUUID("draft"),
 		Equipment:        sessOrch.Manager,
+		StatusGames:      statusGames,
 	})
 	if err != nil {
 		return fmt.Errorf("character service: %w", err)

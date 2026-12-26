@@ -299,7 +299,7 @@ func runServer(_ *cobra.Command, _ []string) error {
 	lobbyRepo := lobbyrepo.NewRedis(redisClient, lobbyTTL)
 
 	// Initialize services
-	characterService, err := character.New(&character.Config{
+	characterService, err := newCharacterService(&character.Config{
 		DraftRepo:        draftRepo,
 		CharacterRepo:    charRepo,
 		DiceService:      diceService,
@@ -308,7 +308,7 @@ func runServer(_ *cobra.Command, _ []string) error {
 		// Equipping is the SDK's verb: the character's seat decides whether
 		// it touches a run, and the verb tells watchers itself.
 		Equipment: sessionOrch.Manager,
-	})
+	}, sessionOrch.Stores)
 	if err != nil {
 		return fmt.Errorf("failed to create character service: %w", err)
 	}
@@ -773,4 +773,20 @@ func (p registryProjector) AtlasOf(
 	ctx context.Context, key string, dungeon *tkdungeonspec.Compiled,
 ) (*sdk.Atlas, error) {
 	return p.m.AtlasOf(ctx, &sdk.AtlasOfInput{Dungeon: dungeon, DungeonKey: key})
+}
+
+// newCharacterService is the character service, reading every sheet outside a
+// verb in the game of the world its character's run plays in, found through
+// the session orchestrator's own stores (character.NewStatusGames).
+func newCharacterService(cfg *character.Config, stores sessionorch.Stores) (*character.Orchestrator, error) {
+	games, err := character.NewStatusGames(&character.StatusGamesConfig{
+		Seats:         stores.Seats,
+		Sessions:      stores.Sessions,
+		WorldStatuses: stores.WorldStatuses,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("character status games: %w", err)
+	}
+	cfg.StatusGames = games
+	return character.New(cfg)
 }

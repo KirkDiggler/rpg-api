@@ -197,14 +197,24 @@ func mapStatus(cd *encounterv2pb.CharacterData, view *orchcharacter.View) {
 		})
 	}
 
-	cd.Conditions = make([]*encounterv2pb.ConditionView, 0, len(view.Status.Conditions))
-	for _, condition := range view.Status.Conditions {
-		cd.Conditions = append(cd.Conditions, &encounterv2pb.ConditionView{
-			Ref:          refToProto(condition.Ref),
-			Name:         condition.Name,
-			Detail:       condition.Detail,
-			SourceMember: cloneString(condition.SourceMember),
-		})
+	// The held statuses, as the toolkit's rows read in the character's game,
+	// onto today's (to-be-deprecated) condition views. The ref is the status's
+	// own ("dnd5e:statuses:<id>"), its honest name; the giver is the member
+	// who gave it, absent when none did (a class grant).
+	cd.Conditions = make([]*encounterv2pb.ConditionView, 0, len(view.Statuses))
+	for _, row := range view.Statuses {
+		condition := &encounterv2pb.ConditionView{
+			Name:   row.Title,
+			Detail: row.Detail,
+		}
+		if row.Ref != nil {
+			condition.Ref = refToProto(*row.Ref)
+		}
+		if row.Giver != "" {
+			giver := row.Giver
+			condition.SourceMember = &giver
+		}
+		cd.Conditions = append(cd.Conditions, condition)
 	}
 
 	cd.Resources = make([]*encounterv2pb.ResourceView, 0, len(view.Status.Resources))
@@ -268,13 +278,5 @@ func optionalResourceKey(value *coreResources.ResourceKey) *string {
 		return nil
 	}
 	result := string(*value)
-	return &result
-}
-
-func cloneString(value *string) *string {
-	if value == nil {
-		return nil
-	}
-	result := *value
 	return &result
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/currency"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/races"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resolution"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 )
 
 const (
@@ -25,6 +26,7 @@ const (
 	errViewClassIDMissing  = "project character identity: class ID is required"
 	errViewRaceIDMissing   = "project character identity: race ID is required"
 	errViewFoldMissing     = "project character equipment: toolkit returned no armour class or equipment view"
+	errViewGameMissing     = "status game is required"
 )
 
 // IdentityView is the detached owner and typed class/race identity needed by
@@ -49,6 +51,12 @@ type View struct {
 	// npcs.StockEntryView not carrying a vendor price), so this is the raw
 	// persisted field, not a toolkit computation.
 	Wallet currency.Money
+
+	// Statuses is one row per status the sheet holds, read in the game the
+	// character is in (status.View over the game's LoadHeld): the toolkit's
+	// rows, passed through. A world's status the game cannot play is a row
+	// marked inert by the toolkit, never left out here.
+	Statuses []status.StatusRow
 }
 
 // ProjectViewInput contains persisted character data to project strictly.
@@ -66,6 +74,9 @@ type ProjectViewOutput struct {
 // complete post-state is projected before persistence.
 type ProjectLoadedCharacterInput struct {
 	Character *tkcharacter.Character
+	// Game is the game of statuses the sheet is read in (StatusGames).
+	// REQUIRED: the toolkit loads a sheet's statuses from it.
+	Game *status.Game
 }
 
 // ProjectLoadedCharacterOutput contains the detached projection and the folded
@@ -83,10 +94,15 @@ type ProjectLoadedCharacterOutput struct {
 
 type projectArmorClassInput struct {
 	Data *tkcharacter.Data
+	// Game is the game of statuses the sheet is read in (StatusGames).
+	// REQUIRED.
+	Game *status.Game
 }
 
 type projectArmorClassOutput struct {
 	ArmorClass *combat.ACBreakdown
+	// Statuses is the sheet's held status rows, read in the same game.
+	Statuses []status.StatusRow
 }
 
 // projectArmorClass is every stored sheet's armour class on its way into a
@@ -110,20 +126,65 @@ func projectArmorClass(
 	if input.Data == nil {
 		return nil, apierr.InvalidArgument("character data is required")
 	}
+	if input.Game == nil {
+		return nil, apierr.InvalidArgument(errViewGameMissing)
+	}
 
-	projected, err := resolution.ProjectCharacter(ctx, &resolution.ProjectCharacterInput{Character: input.Data})
+	projected, err := resolution.ProjectCharacter(ctx, &resolution.ProjectCharacterInput{
+		Character: input.Data,
+		Game:      input.Game,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("project armour class: %w", err)
 	}
 	if projected == nil || projected.ArmorClass == nil {
 		return nil, errors.New(errViewFoldMissing)
 	}
+	rows, err := heldStatusRows(&heldStatusRowsInput{Data: input.Data, Game: input.Game})
+	if err != nil {
+		return nil, err
+	}
 
-	return &projectArmorClassOutput{ArmorClass: projected.ArmorClass}, nil
+	return &projectArmorClassOutput{ArmorClass: projected.ArmorClass, Statuses: rows.Statuses}, nil
+}
+
+type heldStatusRowsInput struct {
+	Data *tkcharacter.Data
+	Game *status.Game
+}
+
+type heldStatusRowsOutput struct {
+	Statuses []status.StatusRow
+}
+
+// heldStatusRows is the sheet's held statuses as the toolkit shows them, read
+// in the character's game: the game loads what the sheet holds
+// (status.Game.LoadHeld) and the toolkit makes the rows (status.View).
+//
+// INTERIM: (*character.Character).HeldStatusView reads over the rulebook
+// alone and fails on a world's status (warmed-up, feasted), so this calls the
+// two public toolkit steps it would call in the character's game. Once the
+// toolkit's HeldStatusView reads over the game the host set
+// (Character.ReadStatusesIn), this becomes that one call.
+func heldStatusRows(input *heldStatusRowsInput) (*heldStatusRowsOutput, error) {
+	if input == nil || input.Data == nil {
+		return nil, apierr.InvalidArgument("character data is required")
+	}
+	if input.Game == nil {
+		return nil, apierr.InvalidArgument(errViewGameMissing)
+	}
+	held, err := input.Game.LoadHeld(input.Data.Statuses)
+	if err != nil {
+		return nil, fmt.Errorf("load held statuses of character %s: %w", input.Data.ID, err)
+	}
+	return &heldStatusRowsOutput{Statuses: status.View(held)}, nil
 }
 
 type loadCharacterInput struct {
 	Data *tkcharacter.Data
+	// Game is the game of statuses the sheet is read in (StatusGames).
+	// REQUIRED: the loaded sheet reads its statuses' limits in it.
+	Game *status.Game
 }
 
 type loadCharacterOutput struct {
@@ -142,19 +203,27 @@ type projectLoadedCharacterFunc func(
 ) (*ProjectLoadedCharacterOutput, error)
 
 // ProjectView is the one persisted-data projection path. Strict Load refuses
-// malformed condition, feature, item, and resource data instead of silently
+// malformed status, feature, item, and resource data instead of silently
 // dropping it; the folded halves of the view come from the toolkit's
-// resolution door, never from a sheet this package attached itself.
-func ProjectView(ctx context.Context, input *ProjectViewInput) (*ProjectViewOutput, error) {
+// resolution door, never from a sheet this package attached itself. The sheet
+// is read in the game of the world its character is in (StatusGames).
+func (o *Orchestrator) ProjectView(ctx context.Context, input *ProjectViewInput) (*ProjectViewOutput, error) {
 	if input == nil {
 		return nil, apierr.InvalidArgument("input is required")
 	}
+	if input.Data == nil {
+		return nil, apierr.InvalidArgument("character data is required")
+	}
 
-	loaded, err := loadCharacter(ctx, &loadCharacterInput{Data: input.Data})
+	game, err := o.statusGames.GameOf(ctx, &GameOfInput{CharacterID: input.Data.ID})
 	if err != nil {
 		return nil, characterDataUnavailable(err)
 	}
-	projected, err := projectLoadedCharacter(ctx, &ProjectLoadedCharacterInput{Character: loaded.Character})
+	loaded, err := loadCharacter(ctx, &loadCharacterInput{Data: input.Data, Game: game.Game})
+	if err != nil {
+		return nil, characterDataUnavailable(err)
+	}
+	projected, err := o.projectLoaded(ctx, &ProjectLoadedCharacterInput{Character: loaded.Character, Game: game.Game})
 	if err != nil {
 		return nil, characterDataUnavailable(err)
 	}
@@ -179,6 +248,9 @@ func loadCharacter(
 	if input == nil {
 		return nil, apierr.InvalidArgument("input is required")
 	}
+	if input.Game == nil {
+		return nil, apierr.InvalidArgument(errViewGameMissing)
+	}
 
 	// The toolkit retains Data.EquipmentSlots on the loaded sheet and its
 	// Equip/Unequip verbs mutate that map in place. Load from a working struct
@@ -198,6 +270,10 @@ func loadCharacter(
 	if err != nil {
 		return nil, fmt.Errorf("strictly load character: %w", err)
 	}
+	// The sheet reads its statuses' limits (maximum hit points, what it
+	// cannot do) in the character's game, where a world's status plays;
+	// with none it would read over the rulebook alone and refuse one.
+	char.ReadStatusesIn(input.Game)
 
 	return &loadCharacterOutput{Character: char, Data: workingData}, nil
 }
@@ -216,6 +292,9 @@ func projectLoadedCharacter(
 	}
 	if input.Character == nil {
 		return nil, apierr.InvalidArgument("character is required")
+	}
+	if input.Game == nil {
+		return nil, apierr.InvalidArgument(errViewGameMissing)
 	}
 
 	data, err := input.Character.ToData()
@@ -238,9 +317,13 @@ func projectLoadedCharacter(
 	// the alternative is a projection reporting 10+DEX as though it were the
 	// whole answer, which is the bug this path exists to close
 	// (rpg-toolkit#1276, #1965).
-	projected, err := resolution.ProjectCharacter(ctx, &resolution.ProjectCharacterInput{Character: data})
+	projected, err := resolution.ProjectCharacter(ctx, &resolution.ProjectCharacterInput{Character: data, Game: input.Game})
 	if err != nil {
 		return nil, fmt.Errorf("project character equipment: %w", err)
+	}
+	rows, err := heldStatusRows(&heldStatusRowsInput{Data: data, Game: input.Game})
+	if err != nil {
+		return nil, err
 	}
 	if projected.ArmorClass == nil || projected.Equipment == nil {
 		return nil, errors.New(errViewFoldMissing)
@@ -263,5 +346,6 @@ func projectLoadedCharacter(
 		Equipment: projected.Equipment,
 		Status:    status.View,
 		Wallet:    data.Wallet,
+		Statuses:  rows.Statuses,
 	}, ArmorClass: projected.ArmorClass}, nil
 }

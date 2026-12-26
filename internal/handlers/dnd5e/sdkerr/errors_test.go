@@ -60,6 +60,7 @@ func sentinelCases() []sentinelCase {
 		// NOT_FOUND -- the caller named something that does not exist.
 		{"ErrNoSession", sdk.ErrNoSession, codes.NotFound},
 		{"ErrNoEncounter", sdk.ErrNoEncounter, codes.NotFound},
+		{"ErrUnlandedAct", sdk.ErrUnlandedAct, codes.FailedPrecondition},
 		// Hold's probe-law collapse sentinel (rpg-project#368): the SAME
 		// sentinel answers "this dungeon has no prop by that id" and every
 		// refusal about a prop the member cannot see, so this is one row

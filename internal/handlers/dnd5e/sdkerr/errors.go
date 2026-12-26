@@ -401,6 +401,13 @@ func StatusErrorFor(err error, viewer string) error {
 		// written, or is not this speaker's to say yet, and telling them to
 		// move would be the wrong instruction twice over.
 		errors.Is(err, sdk.ErrNoOption),
+		// ErrUnlandedAct (the statuses flip): a held status asked for an act
+		// this game cannot carry out (a move a status directs, what a status
+		// does when given from a verb that does not carry those acts out).
+		// The call is well formed and names real members; the verb is refused
+		// whole and nothing is saved, so a retry as is cannot help. Not
+		// INTERNAL: it is the game's present state refusing, said plainly.
+		errors.Is(err, sdk.ErrUnlandedAct),
 		// The holdings verbs (rpg-project#368, #1828) have the same shape as
 		// the rows above: the request names a real thing, and the world's
 		// present state refuses it.
