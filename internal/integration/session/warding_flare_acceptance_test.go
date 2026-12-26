@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resources"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
@@ -114,6 +115,22 @@ func (s *WardingFlareSuite) TestNativeLightReactionOwnerSheetAndReplay() {
 				if spend {
 					s.Require().Len(imposed, 1)
 					s.Equal(statusRef(wardingFlareStatusID), imposed[0].GetSourceRef())
+					// Where the status came from: the Light domain's feature, read
+					// through the session's types until the wire carries origins.
+					var origin *sdk.RollInfluence
+					for _, attack := range sdkAttackActs(ctx, t, h, castSessionID, id) {
+						if attack.Roll == nil {
+							continue
+						}
+						for i := range attack.Roll.Influences {
+							if attack.Roll.Influences[i].SourceRef == statusRef(wardingFlareStatusID) {
+								origin = &attack.Roll.Influences[i]
+							}
+						}
+					}
+					s.Require().NotNil(origin, "the imposed disadvantage reaches the session's act")
+					s.Equal(originRef, origin.OriginKind)
+					s.Equal(refs.Features.WardingFlare().String(), origin.OriginID)
 				} else {
 					s.Empty(imposed)
 				}
