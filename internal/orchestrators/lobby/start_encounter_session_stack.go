@@ -139,6 +139,16 @@ func (o *Orchestrator) StartEncounter(ctx context.Context, in *StartEncounterInp
 	}
 	encID := o.encounterIDGen.Generate()
 
+	// The run plays in the host's world, and the world owns every status the
+	// site lists: one the world's list lacks is added before the launch (a
+	// shipped site's included, which is loaded with no world), and one the
+	// list writes otherwise is the launch's to refuse.
+	if _, err := dungeons.AddSiteStatuses(ctx, &dungeons.AddSiteStatusesInput{
+		List: o.worldStatuses, WorldID: in.WorldID, Site: dungeon.Spec,
+	}); err != nil {
+		return nil, err
+	}
+
 	// ONE CALL PLACES THE WHOLE BOARD (rpg-project#542, R7). Launch is one
 	// load-act-save under the session's guard and each party character's
 	// guard: it refuses before anything is written when the party outnumbers
@@ -157,6 +167,7 @@ func (o *Orchestrator) StartEncounter(ctx context.Context, in *StartEncounterInp
 		DungeonKey: key,
 		Dungeon:    dungeon.Spec,
 		Party:      party,
+		World:      in.WorldID,
 	}); err != nil {
 		if errors.Is(err, sdk.ErrSeatedElsewhere) {
 			// A precondition, not a fault: surface it as its own sentinel

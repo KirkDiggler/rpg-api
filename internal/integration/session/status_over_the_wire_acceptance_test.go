@@ -121,7 +121,7 @@ func newStatusScene(t *testing.T, site string, members []string, changes ...stri
 		_, err = h.charRepo.Create(context.Background(), characterrepo.CreateInput{Character: &entities.Character{Data: sheet}})
 		require.NoError(t, err)
 	}
-	_, err = h.manager.Manager.Launch(context.Background(), &sdk.LaunchInput{
+	_, err = h.launchInWorld(&sdk.LaunchInput{
 		Session: statusRun, Dungeon: dungeon.Spec, DungeonKey: site, Party: members,
 	})
 	require.NoError(t, err)

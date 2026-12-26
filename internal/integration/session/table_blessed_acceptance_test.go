@@ -39,7 +39,7 @@ func TestAcceptance_ABlessedPlayerDoesNotBlockTheTableAndCanWatch(t *testing.T) 
 	require.NoError(t, err)
 	caster, err := castH.charRepo.Get(castCtx, characterrepo.GetInput{ID: cleric})
 	require.NoError(t, err)
-	require.Contains(t, heldIDs(blessedAlice.Character.Data.Statuses), refs.Conditions.Blessed().ID,
+	require.Contains(t, heldIDs(blessedAlice.Character.Data.Statuses), refs.Statuses.Blessed().ID,
 		"precondition, positive first: alice holds the cast's blessing")
 
 	// The table: alice, bob and carol sit; the cleric is in the run and never sits.

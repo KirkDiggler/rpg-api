@@ -239,7 +239,7 @@ var stateKindToProto = map[sdk.StateKind]sessionpb.StateKind{
 	sdk.StateDowned:             sessionpb.StateKind_STATE_KIND_DOWNED,
 	sdk.StateStance:             sessionpb.StateKind_STATE_KIND_STANCE,
 	sdk.StateConcentrationEnded: sessionpb.StateKind_STATE_KIND_CONCENTRATION_ENDED,
-	sdk.StateConditionRemoved:   sessionpb.StateKind_STATE_KIND_CONDITION_REMOVED,
+	sdk.StateStatusEnded:        sessionpb.StateKind_STATE_KIND_CONDITION_REMOVED,
 	sdk.StateExperience:         sessionpb.StateKind_STATE_KIND_EXPERIENCE,
 	sdk.StateMachine:            sessionpb.StateKind_STATE_KIND_MACHINE,
 }
@@ -1114,7 +1114,7 @@ func stateToProto(b sdk.StateChange) (*sessionpb.StateChange, error) {
 	if c := b.Concentration; c != nil {
 		out.Concentration = &sessionpb.ConcentrationEnded{Spell: spellRefToProto(c.Spell), Reason: c.Reason}
 	}
-	if c := b.Condition; c != nil {
+	if c := b.Status; c != nil {
 		out.Condition = &sessionpb.ConditionLifted{Ref: c.Ref, Name: c.Name, SourceId: c.Giver, Reason: c.Reason}
 	}
 	for _, g := range b.Experience {

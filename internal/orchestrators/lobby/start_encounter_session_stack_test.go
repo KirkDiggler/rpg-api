@@ -14,7 +14,6 @@ import (
 	goredis "github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/KirkDiggler/rpg-api/internal/testsupport/levelfixture"
 	coreResources "github.com/KirkDiggler/rpg-toolkit/core/resources"
 	"github.com/KirkDiggler/rpg-toolkit/npc"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/abilities"
@@ -39,6 +38,8 @@ import (
 	tkstatus "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/weapons"
 	"github.com/KirkDiggler/rpg-toolkit/tools/spatial"
+
+	"github.com/KirkDiggler/rpg-api/internal/testsupport/levelfixture"
 
 	"github.com/KirkDiggler/rpg-api/internal/dungeons"
 	"github.com/KirkDiggler/rpg-api/internal/entities"
@@ -80,7 +81,7 @@ func (s *SessionStackSuite) SetupTest() {
 	s.charRepo = charRepo
 
 	sessOrch, err := sessionorch.New(sessionorch.Config{
-		Redis: client, Characters: charRepo, TTL: 24 * time.Hour,
+		Redis: client, WorldStatuses: worldStatusesOn(client), Characters: charRepo, TTL: 24 * time.Hour,
 		PresentationIDs: idgen.NewSequential("presentation"),
 	})
 	s.Require().NoError(err)
@@ -90,6 +91,7 @@ func (s *SessionStackSuite) SetupTest() {
 	s.broker = lobbyorch.NewBroker()
 
 	orch, err := lobbyorch.New(&lobbyorch.Config{
+		WorldStatuses:        worldStatusesOn(s.redisClient),
 		LobbyRepo:            s.lobbyRepo,
 		LobbyBroker:          s.broker,
 		CharacterRepo:        s.charRepo,
@@ -645,6 +647,7 @@ func (s *SessionStackSuite) lobbyOver(registry dungeons.Registry) *lobbyorch.Orc
 	s.T().Helper()
 
 	orch, err := lobbyorch.New(&lobbyorch.Config{
+		WorldStatuses:        worldStatusesOn(s.redisClient),
 		LobbyRepo:            s.lobbyRepo,
 		LobbyBroker:          s.broker,
 		CharacterRepo:        s.charRepo,
@@ -1013,12 +1016,13 @@ func (s *SessionStackSuite) lootTheAuthoredCaptain(authored string) *sdk.Atlas {
 	s.Require().Empty(res.Errors, "the heirloom fixture must compile: %v", res.Errors)
 
 	sessOrch, err := sessionorch.New(sessionorch.Config{
-		Redis: s.redisClient, Characters: s.charRepo, TTL: 24 * time.Hour,
+		Redis: s.redisClient, WorldStatuses: worldStatusesOn(s.redisClient), Characters: s.charRepo, TTL: 24 * time.Hour,
 		PresentationIDs: idgen.NewSequential("presentation"), Dice: alwaysTheLowestFace{},
 	})
 	s.Require().NoError(err)
 
 	orch, err := lobbyorch.New(&lobbyorch.Config{
+		WorldStatuses:        worldStatusesOn(s.redisClient),
 		LobbyRepo:            s.lobbyRepo,
 		LobbyBroker:          s.broker,
 		CharacterRepo:        s.charRepo,

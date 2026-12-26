@@ -127,6 +127,7 @@ func launchTheCampWith(t *testing.T, roller sdk.Roller) *campRun {
 		MemberOrder: []string{"player-alice"},
 	}))
 	lobby, err := lobbyorch.New(&lobbyorch.Config{
+		WorldStatuses:        worldStatusesOn(h.redis),
 		LobbyRepo:            lobbies,
 		LobbyBroker:          lobbyorch.NewBroker(),
 		CharacterRepo:        h.charRepo,

@@ -13,6 +13,7 @@ import (
 	"github.com/KirkDiggler/rpg-api/internal/pkg/idgen"
 	charactermock "github.com/KirkDiggler/rpg-api/internal/repositories/character/mock"
 	lobbyrepo "github.com/KirkDiggler/rpg-api/internal/repositories/lobby"
+	worldstatusesmock "github.com/KirkDiggler/rpg-api/internal/repositories/worldstatuses/mock"
 )
 
 // TestNew_AcceptsSessionManagerMock proves Config.SessionManager accepts the
@@ -59,6 +60,7 @@ func baseTestConfig(t *testing.T) *lobbyorch.Config {
 	ctrl := gomock.NewController(t)
 	charRepo := charactermock.NewMockRepository(ctrl)
 	return &lobbyorch.Config{
+		WorldStatuses:        worldstatusesmock.NewMockRepository(ctrl),
 		LobbyRepo:            lobbyrepo.NewInMemory(),
 		LobbyBroker:          lobbyorch.NewBroker(),
 		CharacterRepo:        charRepo,

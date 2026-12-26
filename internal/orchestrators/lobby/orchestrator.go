@@ -24,6 +24,7 @@ import (
 	"github.com/KirkDiggler/rpg-api/internal/pkg/idgen"
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 	lobbyrepo "github.com/KirkDiggler/rpg-api/internal/repositories/lobby"
+	"github.com/KirkDiggler/rpg-api/internal/repositories/worldstatuses"
 )
 
 // DefaultPartyCap is the normal product roster capacity (lobby-surface.md
@@ -72,6 +73,11 @@ type Config struct {
 	// Dungeons is the content registry StartEncounter resolves dungeon_key
 	// against and ListDungeons reads. Required.
 	Dungeons dungeons.Registry
+
+	// WorldStatuses is each world's list of statuses. Required: at
+	// StartEncounter each status the site lists that the host's world lacks
+	// is added to that world's list before the launch (dungeons.AddSiteStatuses).
+	WorldStatuses worldstatuses.Repository
 }
 
 // Orchestrator is the lobby load -> mutate -> persist -> publish core. One
@@ -94,6 +100,9 @@ type Orchestrator struct {
 
 	// dungeons is Config.Dungeons.
 	dungeons dungeons.Registry
+
+	// worldStatuses is Config.WorldStatuses.
+	worldStatuses worldstatuses.Repository
 }
 
 // New constructs an Orchestrator from cfg. Returns an error (never a nil
@@ -126,6 +135,9 @@ func New(cfg *Config) (*Orchestrator, error) {
 	if cfg.Dungeons == nil {
 		return nil, errors.New("lobby orchestrator: Config.Dungeons is required")
 	}
+	if cfg.WorldStatuses == nil {
+		return nil, errors.New("lobby orchestrator: Config.WorldStatuses is required")
+	}
 	if cfg.PartyCap < 0 {
 		return nil, errors.New("lobby orchestrator: Config.PartyCap must not be negative")
 	}
@@ -150,6 +162,7 @@ func New(cfg *Config) (*Orchestrator, error) {
 		locks:          newKeyedMutex(),
 		sessionManager: cfg.SessionManager,
 		dungeons:       cfg.Dungeons,
+		worldStatuses:  cfg.WorldStatuses,
 	}, nil
 }
 

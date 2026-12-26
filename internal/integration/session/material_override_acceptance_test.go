@@ -47,7 +47,7 @@ func (s *GroundAcceptanceSuite) TestNativeMaterialChoicesSurviveSourceEditsAndFr
 	s.Equal(changed, later.Spec.Field.PropPresentations[0].MaterialOverrides[0].MaterialRef)
 	compiled.Spec.Field.StructuralWalls[0].MaterialOverrides[0].MaterialRef = changed
 	compiled.Spec.Field.PropPresentations[0].MaterialOverrides[0].MaterialRef = changed
-	orch, err := sessionorch.New(sessionorch.Config{Redis: h.redis, Characters: h.charRepo, TTL: 24 * time.Hour, Dice: testDice{}, PresentationIDs: idgen.NewSequential("material-reload")})
+	orch, err := sessionorch.New(sessionorch.Config{Redis: h.redis, WorldStatuses: worldStatusesOn(h.redis), Characters: h.charRepo, TTL: 24 * time.Hour, Dice: testDice{}, PresentationIDs: idgen.NewSequential("material-reload")})
 	s.Require().NoError(err)
 	fresh, err := sessionhandler.New(&sessionhandler.HandlerConfig{Manager: orch.Manager, Characters: h.charRepo, Preferences: orch.Preferences})
 	s.Require().NoError(err)

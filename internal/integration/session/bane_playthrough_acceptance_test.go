@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 
@@ -247,7 +249,7 @@ func TestAcceptance_BaneCreationCastPaymentAndAffectedRoll(t *testing.T) {
 			castAct = cast
 		}
 		for _, result := range act.GetActivate().GetResults() {
-			if result.GetKind() == "condition-applied" && result.GetRef() == statusRef(refs.Conditions.Baned().ID) {
+			if result.GetKind() == statusGivenKind && result.GetRef() == statusRef(refs.Statuses.Baned().ID) {
 				baned = result
 				banedBy = act.GetActivate()
 			}
@@ -307,16 +309,35 @@ func TestAcceptance_BaneCreationCastPaymentAndAffectedRoll(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.NotNil(t, attack.GetCalculation())
+	// The die Bane takes off names the status it stands on (`baned`); the
+	// spell is the status's origin, which today's wire has no field for.
+	banedRef := statusRef(refs.Statuses.Baned().ID)
 	var bane *sessionpb.RollComponent
 	for _, component := range attack.GetCalculation().GetComponents() {
-		if component.GetSource().GetRef() == baneSpellRef {
+		if component.GetSource().GetRef() == banedRef {
 			bane = component
 			break
 		}
 	}
-	require.NotNil(t, bane, "the affected attack carries the Bane calculation component")
+	require.NotNil(t, bane, "the affected attack carries the Baned calculation component")
 	require.True(t, bane.GetSubtractDice())
 	require.Equal(t, bardID, bane.GetSource().GetSourceId(), "responsible source identity crosses the API")
+
+	// The origin, read through the session's types until the wire carries it.
+	var origin *sdk.RollDiceTerm
+	for _, a := range sdkAttackActs(fighterCtx, t, h, "bane-playthrough", "fighter") {
+		if a.Roll == nil {
+			continue
+		}
+		for i := range a.Roll.Terms {
+			if a.Roll.Terms[i].SourceRef == banedRef {
+				origin = &a.Roll.Terms[i]
+			}
+		}
+	}
+	require.NotNil(t, origin, "the attack roll's Baned die reaches the session's act")
+	require.Equal(t, originRef, origin.OriginKind)
+	require.Equal(t, baneSpellRef, origin.OriginID, "Baned came from the Bane spell")
 }
 
 func castRowForSession(

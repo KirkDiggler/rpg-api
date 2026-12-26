@@ -19,17 +19,24 @@ toolkit modules are pinned at pre-release pseudo-versions where
 for the game: the session's door `Manager.WorldOf` answers the character's
 world list (empty with no run), and `status.RulebookGame().WithWorld` makes
 the game, in which a world status with no list is inert. The sheet is read
-with `ReadStatusesIn(game)` then `HeldStatusView`. The world list is kept in
-the interim store `internal/orchestrators/session/world_statuses.go` (sliding
-expiry). The wire's condition fields are filled from the toolkit's status
-rows, field for field; protos are unchanged. Open against the toolkit:
-- Damage and reaction sources name the status ref, not the spell or feature
-  (Bane, Divine Favor, Two-Weapon Fighting, Warding Flare).
-- The warding flare reaction carries no options.
-- Sanctuary on a recipient holding `sanctuary_immune` is offered and paid
-  for; the ward is stopped on giving instead of the cast being refused.
-The session acceptance pins for these fail by design until the toolkit
-answers.
+with `ReadStatusesIn(game)` then `HeldStatusView`. The world list is the
+world's, kept by world id with no expiry in
+`internal/repositories/worldstatuses` (one Redis hash per world); the session
+reads it through `Config.WorldStatuses` and every launch names its world
+(`LaunchInput.World`). Where a site is saved or launched in a world, each
+status it lists that the list lacks is added in ONE place,
+`dungeons.AddSiteStatuses`; an entry already there is never overwritten, and
+the toolkit refuses a site that writes it otherwise. Shipped sites load at boot
+with no world, so their statuses reach a world's list at launch in that world.
+The wire's condition fields are filled from the toolkit's status rows, field
+for field; protos are unchanged. Open against the protos:
+- A roll part from a held status names the status (`dnd5e:statuses:<id>`,
+  kind `status`); where it came from (`OriginKind`/`OriginID`) has no wire
+  field. Tests read the origin through the session's own types until then.
+- A status's counts (`Have`, e.g. Warding Flare's `uses`) have no wire field;
+  the owner sheet no longer shows Warding Flare's count.
+- The act result kind crosses as `status-given`; the web matches
+  `condition-applied` today.
 
 **The act stream, session v1alpha2 (rpg-project#630)** — `StoryService`
 (`StreamEvents`, `GetStory`) in `internal/handlers/dnd5e/session/v1alpha2/`

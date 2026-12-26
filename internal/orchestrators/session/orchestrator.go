@@ -53,6 +53,13 @@ type Config struct {
 	// keys. Pass 0 to disable expiration.
 	TTL time.Duration
 
+	// WorldStatuses is each world's list of statuses, keyed by world id
+	// (repositories/worldstatuses). Required: the session asks it once per
+	// verb by the world id saved at Launch, and refuses a launch whose site
+	// lists a status the world's list lacks. The list is the world's, never a
+	// run's.
+	WorldStatuses sdk.WorldStatusRepository
+
 	// CharacterConfig is the character configuration store the SDK reads and
 	// Preferences writes (rpg-project#753 R2). Optional: nil selects the
 	// Redis store on Redis.
@@ -194,6 +201,9 @@ func New(cfg Config) (*Orchestrator, error) {
 	if cfg.Characters == nil {
 		return nil, errors.New("session orchestrator: Config.Characters is required")
 	}
+	if cfg.WorldStatuses == nil {
+		return nil, errors.New("session orchestrator: Config.WorldStatuses is required")
+	}
 
 	roller := cfg.Dice
 	if roller == nil {
@@ -265,9 +275,6 @@ func New(cfg Config) (*Orchestrator, error) {
 		recordStream = &recordPublisher{broker: recordBroker, capture: cfg.RecordCapture}
 	}
 	actBroker := NewActBroker(ActBufferFromEnv())
-	// The interim world list (world_statuses.go): the toolkit's own
-	// RunWorldStatuses, kept in a store that slides its expiry on every read.
-	worldStatuses := sdk.RunWorldStatuses(newWorldListRepository(cfg.Redis, cfg.TTL))
 	mgr, err := sdk.NewManager(&sdk.Config{
 		Locker:            locker,
 		Continuations:     continuations,
@@ -279,7 +286,7 @@ func New(cfg Config) (*Orchestrator, error) {
 		Encounters:        NewEncounterRepository(cfg.Redis, cfg.TTL),
 		Characters:        NewCharacterRepository(cfg.Characters),
 		Seats:             NewSeatRepository(cfg.Redis),
-		WorldStatuses:     worldStatuses,
+		WorldStatuses:     cfg.WorldStatuses,
 		Record:            recordStream,
 		Acts:              actBroker,
 		Dice:              roller,

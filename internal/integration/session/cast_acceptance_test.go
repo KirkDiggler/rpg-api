@@ -227,7 +227,7 @@ func castResultsWithSave(acts []*storypb.Act) []*storypb.CastResult {
 }
 
 // castActivationResults returns every activation result of one kind in a
-// captured slice ("damage-applied", "condition-applied", ...).
+// captured slice ("damage-applied", statusGivenKind, ...).
 func castActivationResults(acts []*storypb.Act, kind string) []*storypb.ActivationResult {
 	var out []*storypb.ActivationResult
 	for _, act := range acts {
@@ -341,12 +341,12 @@ func TestAcceptance_TrueStrikeDeliversAConditionWithNoRoll(t *testing.T) {
 	// The condition lands on the CASTER, not the target: True Strike gives
 	// the bard advantage on her next attack against the skeleton, so the
 	// skeleton holds nothing.
-	applied := castActivationResults(acts, "condition-applied")
+	applied := castActivationResults(acts, statusGivenKind)
 	require.Len(t, applied, 1, "one condition delivered")
 	require.Equal(t, "bella", applied[0].GetTarget().GetId(), "the act says the caster received it")
-	require.Equal(t, statusRef(refs.Conditions.TrueStrike().ID), applied[0].GetRef())
+	require.Equal(t, statusRef(refs.Statuses.TrueStrike().ID), applied[0].GetRef())
 	require.Contains(t, conditionRefsOf(t, h.charRepo, "bella"),
-		statusRef(refs.Conditions.TrueStrike().ID),
+		statusRef(refs.Statuses.TrueStrike().ID),
 		"the caster holds the condition her own cantrip granted")
 
 	requireLiveIsStory(bardCtx, t, h, castSessionID, "bella", acts)
@@ -411,11 +411,11 @@ func TestAcceptance_ViciousMockeryRollsASaveAndDeliversDamage(t *testing.T) {
 		"the roll's total IS the requested damage, never a second number beside it")
 
 	conditionsApplied := map[string]bool{}
-	for _, applied := range castActivationResults(acts, "condition-applied") {
+	for _, applied := range castActivationResults(acts, statusGivenKind) {
 		require.Equal(t, "skel-1", applied.GetTarget().GetId())
 		conditionsApplied[applied.GetRef()] = true
 	}
-	require.True(t, conditionsApplied[statusRef(refs.Conditions.ViciousMockery().ID)],
+	require.True(t, conditionsApplied[statusRef(refs.Statuses.ViciousMockery().ID)],
 		"the rider lands on the target beside the damage")
 
 	requireLiveIsStory(bardCtx, t, h, castSessionID, "bella", acts)

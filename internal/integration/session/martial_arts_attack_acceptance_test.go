@@ -39,7 +39,7 @@ func quarterstaffMonkAcceptance(t *testing.T, id, playerID string) *tkcharacter.
 		EquipmentSlots: tkcharacter.EquipmentSlots{
 			tkcharacter.SlotMainHand: weapons.Quarterstaff,
 		},
-		Statuses: []tkstatus.Data{givenStatus(t, refs.Conditions.MartialArts().ID, nil)},
+		Statuses: []tkstatus.Data{givenStatus(t, refs.Statuses.MartialArts().ID, nil)},
 	}
 }
 

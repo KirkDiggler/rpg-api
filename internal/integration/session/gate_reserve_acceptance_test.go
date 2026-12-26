@@ -6,10 +6,11 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
-	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	tkstatus "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
+
+	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
+	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 )
 
 // The front gate's lines this test speaks (the-mad-king.yaml): `guest` is a
@@ -35,7 +36,7 @@ func giveGuidance(t *testing.T, h *acceptanceHarness, member string) {
 	stored, err := h.charRepo.Get(ctx, characterrepo.GetInput{ID: member})
 	require.NoError(t, err)
 	stored.Character.Data.Statuses = append(stored.Character.Data.Statuses,
-		givenStatus(t, refs.Conditions.Guided().ID, map[string]any{tkstatus.GiverHole: "cleric-1"}))
+		givenStatus(t, refs.Statuses.Guided().ID, map[string]any{tkstatus.GiverHole: "cleric-1"}))
 	_, err = h.charRepo.Update(ctx, characterrepo.UpdateInput{Character: stored.Character})
 	require.NoError(t, err)
 }
@@ -50,7 +51,7 @@ func giveInspiration(t *testing.T, h *acceptanceHarness, member string) {
 	stored, err := h.charRepo.Get(ctx, characterrepo.GetInput{ID: member})
 	require.NoError(t, err)
 	stored.Character.Data.Statuses = append(stored.Character.Data.Statuses,
-		givenStatus(t, refs.Conditions.Inspired().ID, map[string]any{tkstatus.GiverHole: "bard-1", "die": "1d6"}))
+		givenStatus(t, refs.Statuses.Inspired().ID, map[string]any{tkstatus.GiverHole: "bard-1", "die": "1d6"}))
 	_, err = h.charRepo.Update(ctx, characterrepo.UpdateInput{Character: stored.Character})
 	require.NoError(t, err)
 }

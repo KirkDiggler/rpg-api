@@ -159,7 +159,7 @@ func poolLeft(t *testing.T, repo characterrepo.Repository, id string) int {
 func holdsTheDie(t *testing.T, repo characterrepo.Repository, id string) bool {
 	t.Helper()
 	for _, held := range storedSheetOf(t, repo, id).Statuses {
-		if held.ID == refs.Conditions.Inspired().ID {
+		if held.ID == refs.Statuses.Inspired().ID {
 			return true
 		}
 	}

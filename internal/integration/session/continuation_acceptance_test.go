@@ -62,7 +62,7 @@ func TestAcceptance_AMoveAnswersBeforeTheWorldRuns(t *testing.T) {
 
 	// A fresh orchestrator reads only what was stored.
 	fresh, err := sessionorch.New(sessionorch.Config{
-		Redis: h.redis, Characters: h.charRepo, Dice: testDice{}, AnswerWhole: true,
+		Redis: h.redis, WorldStatuses: worldStatusesOn(h.redis), Characters: h.charRepo, Dice: testDice{}, AnswerWhole: true,
 	})
 	require.NoError(t, err)
 	end := route[len(route)-1]
@@ -100,7 +100,7 @@ func TestAcceptance_APanicInTheContinuationLeavesTheSessionUsable(t *testing.T) 
 	sheets := &panickingSheets{Repository: h.charRepo}
 	gate := &heldContinuations{inner: sessionorch.NewInProcessContinuationRunner()}
 	orch, err := sessionorch.New(sessionorch.Config{
-		Redis: h.redis, Characters: sheets, Dice: testDice{}, Continuations: gate,
+		Redis: h.redis, WorldStatuses: worldStatusesOn(h.redis), Characters: sheets, Dice: testDice{}, Continuations: gate,
 	})
 	require.NoError(t, err)
 	const run = "panic-run"

@@ -221,6 +221,11 @@ func StatusErrorFor(err error, viewer string) error {
 		// field error; launch refuses it again for a compiled dungeon that
 		// reached it another way, and the remedy is the author's.
 		errors.Is(err, sdk.ErrShadowedRef),
+		// ErrNotOnWorldList is the same family: a site listing a status the
+		// world's list lacks. The server writes every status a site lists
+		// into the world's list before it launches (dungeons.AddSiteStatuses),
+		// so it reaches here only for a site the launch path did not list.
+		errors.Is(err, sdk.ErrNotOnWorldList),
 		errors.Is(err, sdk.ErrNoCause),
 		errors.Is(err, sdk.ErrNoDeclarationID),
 		// ErrBadActivation joins at session/v0.34.0 (rpg-project#300), and it

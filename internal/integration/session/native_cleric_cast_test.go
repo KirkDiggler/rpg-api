@@ -106,7 +106,7 @@ func TestAcceptance_NativeClericWorldToCombatCasts(t *testing.T) {
 			for _, act := range live {
 				for _, result := range act.GetActivate().GetResults() {
 					switch result.GetKind() {
-					case "condition-applied":
+					case statusGivenKind:
 						require.Equal(t, id, result.GetSourceId())
 						affected = append(affected, result.GetTarget().GetId())
 					case "healing-applied":

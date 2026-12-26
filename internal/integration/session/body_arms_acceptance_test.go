@@ -10,15 +10,16 @@ import (
 	"github.com/stretchr/testify/suite"
 	"google.golang.org/protobuf/proto"
 
+	tkcharacter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
+	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/shared"
+
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
 	"github.com/KirkDiggler/rpg-api/internal/auth"
 	"github.com/KirkDiggler/rpg-api/internal/entities"
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 	"github.com/KirkDiggler/rpg-api/internal/sessionworld"
-	tkcharacter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
-	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/shared"
 )
 
 const (
@@ -56,7 +57,7 @@ func (s *bodyArmsSuite) launchBody(plain bool) (*acceptanceHarness, *atomic.Bool
 		})
 		s.Require().NoError(err)
 	}
-	_, err = h.manager.Manager.Launch(context.Background(), &sdk.LaunchInput{
+	_, err = h.launchInWorld(&sdk.LaunchInput{
 		Session: bodyArmsRun, Dungeon: dungeon.Spec, DungeonKey: bodyArmsSite,
 		Party: []string{bodyLooter, bodyWitness},
 	})

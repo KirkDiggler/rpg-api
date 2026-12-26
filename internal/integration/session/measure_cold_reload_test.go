@@ -48,15 +48,16 @@ import (
 	goredis "github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/require"
 
+	"github.com/KirkDiggler/rpg-toolkit/play/record"
+	tkencounter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter"
+	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 	"github.com/KirkDiggler/rpg-api/internal/auth"
 	sessionhandler "github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/session/v1alpha1"
 	sessionorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/session"
 	"github.com/KirkDiggler/rpg-api/internal/pkg/idgen"
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
-	"github.com/KirkDiggler/rpg-toolkit/play/record"
-	tkencounter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter"
-	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 )
 
 // The store keys the orchestrator's repositories use
@@ -388,7 +389,7 @@ func measureColdMove(
 		sites, err := sessionorch.NewSites(nil)
 		require.NoError(t, err)
 		fresh, err := sessionorch.New(sessionorch.Config{
-			Redis: client, Characters: chars, TTL: 24 * time.Hour, Dice: testDice{},
+			Redis: client, WorldStatuses: worldStatusesOn(client), Characters: chars, TTL: 24 * time.Hour, Dice: testDice{},
 			PresentationIDs: idgen.NewSequential("presentation"), AnswerWhole: true, Sites: sites,
 		})
 		require.NoError(t, err)

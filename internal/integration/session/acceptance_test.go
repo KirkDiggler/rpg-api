@@ -21,7 +21,6 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/KirkDiggler/rpg-api/internal/testsupport/levelfixture"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/abilities"
 	tkcharacter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/classes"
@@ -36,6 +35,8 @@ import (
 	tkstatus "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/weapons"
 	"github.com/KirkDiggler/rpg-toolkit/tools/spatial"
+
+	"github.com/KirkDiggler/rpg-api/internal/testsupport/levelfixture"
 
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
@@ -417,7 +418,7 @@ func newAcceptanceHarnessRecording(t *testing.T, roller sdk.Roller, driver sdk.T
 	// answers. The answer that continues is
 	// continuation_acceptance_test.go's subject.
 	orch, err := sessionorch.New(sessionorch.Config{
-		Redis: client, Characters: charRepo, TTL: 24 * time.Hour, Dice: roller,
+		Redis: client, WorldStatuses: worldStatusesOn(client), Characters: charRepo, TTL: 24 * time.Hour, Dice: roller,
 		PresentationIDs: idgen.NewSequential("presentation"), TurnDriver: driver,
 		AnswerWhole: answerWhole, RecordCapture: capture,
 	})

@@ -101,6 +101,7 @@ func sentinelCases() []sentinelCase {
 		{"ErrNoSessionID", sdk.ErrNoSessionID, codes.InvalidArgument},
 		{"ErrNoEncounterID", sdk.ErrNoEncounterID, codes.InvalidArgument},
 		{"ErrInvalidWorld", sdk.ErrInvalidWorld, codes.InvalidArgument},
+		{"ErrNotOnWorldList", sdk.ErrNotOnWorldList, codes.InvalidArgument},
 		{"ErrNoCause", sdk.ErrNoCause, codes.InvalidArgument},
 		{"ErrNoDeclarationID", sdk.ErrNoDeclarationID, codes.InvalidArgument},
 		// ErrInvalidUnpackRequest (Unpack, rpg-toolkit#1544) is
@@ -382,6 +383,12 @@ func TestStatusError_OnlyAMovedOnOfferIsAborted(t *testing.T) {
 // does not fail on them -- each entry's reason is documented either in
 // errors.go or beside the relevant allowlist entry here.
 var errorsGoDefaultCaseSentinels = map[string]bool{
+	// A SERVER DEFECT: every launch names the host's world, which the auth
+	// boundary resolves and refuses when empty before any launch
+	// (lobby trustedWorld). A launch reaching the SDK with no world is this
+	// server's bug, never a caller's, so Internal is the honest code.
+	"ErrNoWorld": true,
+
 	// The SDK's repository-facing contract sentinel: the Manager translates
 	// it into a caller-facing one (ErrNoSession, ErrNoEncounter, ...) before
 	// any verb returns, so it should never reach a handler. See errors.go's

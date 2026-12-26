@@ -56,7 +56,7 @@ func (s *lootablePlacementSuite) SetupTest() {
 		"    doorBindings: {}\n",
 	))
 	s.Require().NoError(err)
-	_, err = s.h.manager.Manager.Launch(context.Background(), &sdk.LaunchInput{
+	_, err = s.h.launchInWorld(&sdk.LaunchInput{
 		Session: lootableRun, Dungeon: dungeon.Spec, DungeonKey: placedLootSite, Party: []string{lootObserver},
 	})
 	s.Require().NoError(err)

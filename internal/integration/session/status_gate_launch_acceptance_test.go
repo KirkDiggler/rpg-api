@@ -38,7 +38,7 @@ func TestStatusGate_AHeldBackWordInASiteIsRefusedAtLaunchWithTheGatesReason(t *t
 	// and refused at launch, with the gate's sentence and the status it was written on.
 	h := newAcceptanceHarness(t)
 	gamblerWithCoins(auth.WithPlayerID(context.Background(), "player-alice"), t, h)
-	_, err = h.manager.Manager.Launch(context.Background(), &sdk.LaunchInput{
+	_, err = h.launchInWorld(&sdk.LaunchInput{
 		Session: "gate-held-run", Dungeon: dungeon.Spec, Party: []string{"alice"},
 	})
 	require.Error(t, err)

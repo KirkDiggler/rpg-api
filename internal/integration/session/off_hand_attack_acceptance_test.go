@@ -17,6 +17,7 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/proficiencies"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/races"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
+	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/shared"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/weapons"
 
@@ -191,16 +192,30 @@ func TestAcceptance_OffHandAttackIsASecondServerDeclaration(t *testing.T) {
 			require.Len(t, struck.GetDamageComponents(), tc.wantComponents)
 			if tc.fightingStyle {
 				feature := struck.GetDamageComponents()[1]
-				require.Equal(t, "feature", feature.GetSource())
+				require.Equal(t, statusSourceKind, feature.GetSource())
 				require.NotNil(t, feature.GetRoll())
 				require.Len(t, feature.GetRoll().GetModifiers(), 1)
 				require.Equal(t, "Two-Weapon Fighting", feature.GetRoll().GetModifiers()[0].GetSource())
 				require.Equal(t, int32(3), feature.GetRoll().GetModifiers()[0].GetValue())
 				require.Empty(t, feature.GetRoll().GetDice(), "the restored modifier is flat")
-				twf := statusRef(refs.Conditions.FightingStyleTwoWeaponFighting().ID)
+				twf := statusRef(refs.Statuses.FightingStyleTwoWeaponFighting().ID)
 				require.Equal(t, twf, feature.GetRoll().GetModifiers()[0].GetSourceRef(),
 					"the modifier names its provider (rpg-project#643 D)")
 				require.Equal(t, twf, feature.GetSourceRef(), "the component names its provider (rpg-project#643 C)")
+				// The fighting style's status came from the fighter class, as
+				// creation records it; read through the session's types until
+				// the wire carries the origin.
+				var origin *sdk.RollSource
+				for _, act := range sdkAttackActs(ctx, t, h, "off-hand-run", "alice") {
+					for i := range act.DamageComponents {
+						if act.DamageComponents[i].Roll.Source.Ref == twf {
+							origin = &act.DamageComponents[i].Roll.Source
+						}
+					}
+				}
+				require.NotNil(t, origin, "the fighting style's part reaches the session's act")
+				require.Equal(t, originRef, origin.OriginKind)
+				require.Equal(t, refs.Classes.Fighter().String(), origin.OriginID)
 			}
 
 			stored := storedSheetOf(t, h.charRepo, "alice")

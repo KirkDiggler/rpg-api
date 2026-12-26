@@ -73,7 +73,8 @@ func (s *SessionStackSuite) TestStartEncounter_AWeaponTheCatalogDoesNotHaveRefus
 	registry := dungeonstest.Join(s.T(), shipped, false)
 
 	orch, err := lobbyorch.New(&lobbyorch.Config{
-		LobbyRepo: s.lobbyRepo, LobbyBroker: s.broker,
+		WorldStatuses: worldStatusesOn(s.redisClient),
+		LobbyRepo:     s.lobbyRepo, LobbyBroker: s.broker,
 		CharacterRepo:    s.charRepo,
 		LobbyIDGenerator: idgen.NewSequential("lobby"), JoinRefGenerator: idgen.NewSequential("ref"),
 		EncounterIDGenerator: idgen.NewSequential("enc"),

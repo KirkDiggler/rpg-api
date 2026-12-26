@@ -52,7 +52,8 @@ func newBadSumScene(t *testing.T, registryFor func(dungeons.Registry) dungeons.R
 	shipped, err := dungeons.NewFileRegistry(dir, projector)
 	require.NoError(t, err)
 	registry, err := dungeons.NewRegistry(&dungeons.RegistryConfig{
-		Shipped: shipped, World: dungeonstest.WorldStore(t), Authoring: true, Projector: projector,
+		WorldStatuses: worldStatusesOn(h.redis),
+		Shipped:       shipped, World: dungeonstest.WorldStore(t), Authoring: true, Projector: projector,
 	})
 	require.NoError(t, err)
 
@@ -64,7 +65,8 @@ func newBadSumScene(t *testing.T, registryFor func(dungeons.Registry) dungeons.R
 	broker := lobbyorch.NewBroker()
 	lobbies := lobbyrepo.NewInMemory()
 	orch, err := lobbyorch.New(&lobbyorch.Config{
-		LobbyRepo: lobbies, LobbyBroker: broker, CharacterRepo: h.charRepo,
+		WorldStatuses: worldStatusesOn(h.redis),
+		LobbyRepo:     lobbies, LobbyBroker: broker, CharacterRepo: h.charRepo,
 		LobbyIDGenerator: idgen.NewSequential("lobby"), JoinRefGenerator: idgen.NewSequential("ref"),
 		EncounterIDGenerator: idgen.NewSequential("enc"), SessionManager: h.manager.Manager,
 		Dungeons: registryFor(registry),

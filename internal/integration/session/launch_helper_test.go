@@ -11,6 +11,8 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/mind/machine"
 	tkencounter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter"
 
+	"github.com/KirkDiggler/rpg-api/internal/dungeons"
+
 	tkdungeonspec "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter/dungeonspec"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 	"github.com/KirkDiggler/rpg-toolkit/tools/spatial"
@@ -78,7 +80,7 @@ func launchInput(run string, dungeon *tkdungeonspec.Compiled, party []partySeat)
 		ids = append(ids, p.ID)
 	}
 
-	return &sdk.LaunchInput{Session: run, Dungeon: &out, Party: ids}
+	return &sdk.LaunchInput{Session: run, Dungeon: &out, Party: ids, World: acceptanceWorld}
 }
 
 // launch starts the run the way the lobby does: one Launch of the compiled
@@ -95,7 +97,7 @@ func (h *acceptanceHarness) launch(
 ) *sdk.LaunchOutput {
 	t.Helper()
 
-	out, err := h.manager.Manager.Launch(context.Background(), launchInput(run, dungeon, party))
+	out, err := h.launchInWorld(launchInput(run, dungeon, party))
 	require.NoError(t, err, "launching %s", run)
 
 	return out
@@ -118,7 +120,7 @@ func (h *acceptanceHarness) launchAtStart(
 ) *sdk.LaunchOutput {
 	t.Helper()
 
-	out, err := h.manager.Manager.Launch(context.Background(), &sdk.LaunchInput{
+	out, err := h.launchInWorld(&sdk.LaunchInput{
 		Session: run, Dungeon: dungeon, Party: party,
 	})
 	require.NoError(t, err, "launching %s", run)
@@ -133,5 +135,27 @@ func (h *acceptanceHarness) launchErr(
 ) (*sdk.LaunchOutput, error) {
 	t.Helper()
 
-	return h.manager.Manager.Launch(context.Background(), launchInput(run, dungeon, party))
+	return h.launchInWorld(launchInput(run, dungeon, party))
+}
+
+// acceptanceWorld is the world every launched run in these suites plays in:
+// the key of its list of statuses.
+const acceptanceWorld = "acceptance-world"
+
+// launchInWorld launches in the way the lobby does: each status the site
+// lists that the world's list lacks is written there first
+// (dungeons.AddSiteStatuses, the server's one write), then the run is
+// launched in that world. A world already named on in is kept.
+func (h *acceptanceHarness) launchInWorld(in *sdk.LaunchInput) (*sdk.LaunchOutput, error) {
+	if in.World == "" {
+		in.World = acceptanceWorld
+	}
+	if in.Dungeon != nil {
+		if _, err := dungeons.AddSiteStatuses(context.Background(), &dungeons.AddSiteStatusesInput{
+			List: worldStatusesOn(h.redis), WorldID: in.World, Site: in.Dungeon,
+		}); err != nil {
+			return nil, err
+		}
+	}
+	return h.manager.Manager.Launch(context.Background(), in)
 }

@@ -8,7 +8,10 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
+	toolkitchar "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
+
 	"github.com/KirkDiggler/rpg-api/internal/apierr"
+	"github.com/KirkDiggler/rpg-api/internal/dungeons/dungeonstest"
 	dungeonsmock "github.com/KirkDiggler/rpg-api/internal/dungeons/mock"
 	"github.com/KirkDiggler/rpg-api/internal/entities"
 	lobbyorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/lobby"
@@ -17,7 +20,6 @@ import (
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 	charactermock "github.com/KirkDiggler/rpg-api/internal/repositories/character/mock"
 	lobbyrepo "github.com/KirkDiggler/rpg-api/internal/repositories/lobby"
-	toolkitchar "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
 )
 
 // lobbyFixture is the shared setup and helper set every lobby-orchestrator
@@ -63,6 +65,7 @@ func (f *lobbyFixture) SetupTest() {
 	f.broker = lobbyorch.NewBroker()
 
 	orch, err := lobbyorch.New(&lobbyorch.Config{
+		WorldStatuses:        dungeonstest.WorldStatuses(f.T()),
 		LobbyRepo:            f.lobbyRepo,
 		LobbyBroker:          f.broker,
 		CharacterRepo:        f.charRepo,
@@ -109,6 +112,7 @@ func (f *lobbyFixture) expectCharacterNotFound(characterID string) {
 // (e.g. a wrapped repo that forces one method to fail).
 func (f *lobbyFixture) newOrchestratorWithLobbyRepo(repo lobbyrepo.Repository) *lobbyorch.Orchestrator {
 	orch, err := lobbyorch.New(&lobbyorch.Config{
+		WorldStatuses:        dungeonstest.WorldStatuses(f.T()),
 		LobbyRepo:            repo,
 		LobbyBroker:          f.broker,
 		CharacterRepo:        f.charRepo,

@@ -25,30 +25,38 @@ type WardingFlareSuite struct{ suite.Suite }
 // for it.
 const wardingFlareStatusID = "warding_flare"
 
+// wardingFlareUses is the count Warding Flare's status keeps (its `uses`
+// pool, status/rulebook_cleric.go).
+const wardingFlareUses = "uses"
+
 func TestWardingFlareSuite(t *testing.T) { suite.Run(t, new(WardingFlareSuite)) }
 func (s *WardingFlareSuite) TestNativeLightReactionOwnerSheetAndReplay() {
 	for _, spend := range []bool{true, false} {
 		s.Run(map[bool]string{true: "use", false: "decline"}[spend], func() {
 			t := s.T()
 			h, ctx, id := nativeClericCombatSceneAt(t, 8, 2, spells.FaerieFire)
-			stored, err := h.charRepo.Get(ctx, characterrepo.GetInput{ID: id})
-			s.Require().NoError(err)
-			initial := stored.Character.Data.Resources[resources.WardingFlare].Current
+			// Warding Flare's one count is its held status's `uses`; no wire
+			// field carries a status's counts yet, so the count is read from
+			// the saved sheet in the toolkit's own shape.
+			usesOf := func() int {
+				saved, e := h.charRepo.Get(ctx, characterrepo.GetInput{ID: id})
+				s.Require().NoError(e)
+				for _, held := range saved.Character.Data.Statuses {
+					if held.ID == wardingFlareStatusID {
+						return held.Have[wardingFlareUses]
+					}
+				}
+				s.Fail("the Light cleric holds Warding Flare")
+				return 0
+			}
+			initial := usesOf()
 			s.Positive(initial)
 			sheetHandler, err := characterhandler.New(&characterhandler.HandlerConfig{CharacterService: newAcceptanceCharacterService(t, h)})
 			s.Require().NoError(err)
 			assertSheet := func(want int) {
-				view, e := sheetHandler.GetCharacterData(ctx, &characterpb.GetCharacterDataRequest{CharacterId: id})
-				s.Require().NoError(e)
-				found := false
-				for _, r := range view.GetCharacter().GetResources() {
-					if r.GetKey() == string(resources.WardingFlare) {
-						found = true
-						s.Equal("Warding Flare", r.GetName())
-						s.Equal(int32(want), r.GetCurrent())
-					}
-				}
-				s.True(found)
+				_, e := sheetHandler.GetCharacterData(ctx, &characterpb.GetCharacterDataRequest{CharacterId: id})
+				s.Require().NoError(e, "the owner reads the sheet")
+				s.Equal(want, usesOf())
 			}
 			assertSheet(initial)
 			otherCtx := auth.WithPlayerID(context.Background(), "player-alice")
@@ -84,7 +92,7 @@ func (s *WardingFlareSuite) TestNativeLightReactionOwnerSheetAndReplay() {
 				want--
 			}
 			assertSheet(want)
-			stored, err = h.charRepo.Get(ctx, characterrepo.GetInput{ID: id})
+			stored, err := h.charRepo.Get(ctx, characterrepo.GetInput{ID: id})
 			s.Require().NoError(err)
 			s.Equal(2, stored.Character.Data.Resources[resources.SpellSlotLevel1].Current)
 			swings := 0

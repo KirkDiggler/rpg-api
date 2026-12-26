@@ -7,9 +7,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter"
+
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter"
 
 	"github.com/KirkDiggler/rpg-api/internal/auth"
 	recordhandler "github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/session/v1alpha2"
@@ -31,7 +32,9 @@ import (
 const (
 	givenWalkSite = "a-status-that-is-given-walk"
 	drunkName     = "Drunk"
-	conditionKind = "condition-applied"
+	// statusGivenKind is the activation result kind of a status given: the
+	// encounter's word, crossing the wire verbatim as result.kind.
+	statusGivenKind = string(encounter.ResultStatusGiven)
 )
 
 func pbAxial(q, r int) *sessionpb.Position { return pbAt(q+(r-(r&1))/2, r) }
@@ -44,7 +47,7 @@ func (s *statusScene) toldTo(member, holder string) []givenOnWire {
 	var out []givenOnWire
 	for _, a := range storyOf(s.ctx(member), s.t, s.h.story, statusRun, member) {
 		for _, r := range a.GetActivate().GetResults() {
-			if r.GetKind() == conditionKind && r.GetTarget().GetId() == holder {
+			if r.GetKind() == statusGivenKind && r.GetTarget().GetId() == holder {
 				out = append(out, givenOnWire{act: a, result: r})
 			}
 		}
@@ -59,7 +62,7 @@ func (s *statusScene) toldAll(member string) []givenOnWire {
 	var out []givenOnWire
 	for _, a := range storyOf(s.ctx(member), s.t, s.h.story, statusRun, member) {
 		for _, r := range a.GetActivate().GetResults() {
-			if r.GetKind() == conditionKind {
+			if r.GetKind() == statusGivenKind {
 				out = append(out, givenOnWire{act: a, result: r})
 			}
 		}
@@ -102,7 +105,7 @@ func (s *statusScene) recordGiven() []recordedGiven {
 				} `json:"result"`
 			}
 			require.NoError(s.t, json.Unmarshal(e.GetFieldsJson(), &body))
-			if body.Result.Kind == conditionKind {
+			if body.Result.Kind == statusGivenKind {
 				out = append(out, recordedGiven{Actor: body.Actor, Name: body.Result.Name, Audience: e.GetAudience()})
 			}
 		}
@@ -153,7 +156,7 @@ func TestAcceptance_AStatusGivenByALineIsToldOnceByItsNameOverTheWire(t *testing
 	require.Len(t, mine, 1, "exactly one entry for the giving in alice's story")
 	r := mine[0].result
 	require.Equal(t, drunkName, r.GetName(), "by the status's own name")
-	require.Equal(t, conditionKind, r.GetKind())
+	require.Equal(t, statusGivenKind, r.GetKind())
 	require.Equal(t, "alice", r.GetTarget().GetId())
 	// The source is the giver, the entity the status came from
 	// (sdk.ActivationResult.Giver), never the opaque link it is held under.

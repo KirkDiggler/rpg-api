@@ -70,7 +70,8 @@ func (s *ContentHashSuite) SetupSuite() {
 	s.Require().NoError(err)
 	s.world = dungeonstest.WorldStore(s.T())
 	registry, err := dungeons.NewRegistry(&dungeons.RegistryConfig{
-		Shipped: shipped, World: s.world, Authoring: true, Projector: projector,
+		WorldStatuses: worldStatusesOn(s.h.redis),
+		Shipped:       shipped, World: s.world, Authoring: true, Projector: projector,
 	})
 	s.Require().NoError(err)
 
@@ -81,7 +82,8 @@ func (s *ContentHashSuite) SetupSuite() {
 
 	s.lobbies = lobbyrepo.NewInMemory()
 	s.lobby, err = lobbyorch.New(&lobbyorch.Config{
-		LobbyRepo: s.lobbies, LobbyBroker: lobbyorch.NewBroker(), CharacterRepo: s.h.charRepo,
+		WorldStatuses: worldStatusesOn(s.h.redis),
+		LobbyRepo:     s.lobbies, LobbyBroker: lobbyorch.NewBroker(), CharacterRepo: s.h.charRepo,
 		LobbyIDGenerator: idgen.NewSequential("lobby"), JoinRefGenerator: idgen.NewSequential("ref"),
 		EncounterIDGenerator: idgen.NewSequential("enc"), SessionManager: s.h.manager.Manager, Dungeons: registry,
 	})

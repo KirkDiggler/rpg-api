@@ -11,14 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/KirkDiggler/rpg-api/internal/entities"
-	dicemock "github.com/KirkDiggler/rpg-api/internal/orchestrators/dice/mock"
-	sessionorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/session"
-	"github.com/KirkDiggler/rpg-api/internal/pkg/idgen"
-	idgenmock "github.com/KirkDiggler/rpg-api/internal/pkg/idgen/mock"
-	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
-	draftmock "github.com/KirkDiggler/rpg-api/internal/repositories/character_draft/mock"
-	"github.com/KirkDiggler/rpg-api/internal/testsupport/levelfixture"
 	"github.com/KirkDiggler/rpg-toolkit/core"
 	coreResources "github.com/KirkDiggler/rpg-toolkit/core/resources"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/abilities"
@@ -29,6 +21,15 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/shared"
+
+	"github.com/KirkDiggler/rpg-api/internal/entities"
+	dicemock "github.com/KirkDiggler/rpg-api/internal/orchestrators/dice/mock"
+	sessionorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/session"
+	"github.com/KirkDiggler/rpg-api/internal/pkg/idgen"
+	idgenmock "github.com/KirkDiggler/rpg-api/internal/pkg/idgen/mock"
+	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
+	draftmock "github.com/KirkDiggler/rpg-api/internal/repositories/character_draft/mock"
+	"github.com/KirkDiggler/rpg-api/internal/testsupport/levelfixture"
 )
 
 // TestEquipItem_ACustomItemRidesTheRealVerb pins rpg-project#850 with the REAL
@@ -50,7 +51,7 @@ func TestEquipItem_ACustomItemRidesTheRealVerb(t *testing.T) {
 	repo, err := characterrepo.NewRedis(&characterrepo.RedisConfig{Client: client})
 	require.NoError(t, err)
 	sess, err := sessionorch.New(sessionorch.Config{
-		Redis: client, Characters: repo, TTL: 24 * time.Hour,
+		Redis: client, WorldStatuses: worldStatusesOn(client), Characters: repo, TTL: 24 * time.Hour,
 		PresentationIDs: idgen.NewSequential("presentation"),
 	})
 	require.NoError(t, err)

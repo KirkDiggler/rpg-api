@@ -102,7 +102,7 @@ func newUsedUpScene(t *testing.T) *usedUpScene {
 	}
 	// Launched under its site key, as the lobby launches a served site: a given
 	// item is stamped with the key and the site's version.
-	_, err = h.manager.Manager.Launch(context.Background(), &sdk.LaunchInput{
+	_, err = h.launchInWorld(&sdk.LaunchInput{
 		Session: usedUpRun, Dungeon: dungeon.Spec, DungeonKey: usedUpSite, Party: []string{"alice", "bob"},
 	})
 	require.NoError(t, err)

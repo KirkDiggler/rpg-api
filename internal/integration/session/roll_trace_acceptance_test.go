@@ -79,7 +79,7 @@ func greatWeaponFighter(t *testing.T, id, playerID string) *tkcharacter.Data {
 			Type: shared.EquipmentTypeWeapon, ID: weapons.Greatsword, Quantity: 1,
 		}},
 		EquipmentSlots: tkcharacter.EquipmentSlots{tkcharacter.SlotMainHand: weapons.Greatsword},
-		Statuses:       []tkstatus.Data{givenStatus(t, refs.Conditions.FightingStyleGreatWeaponFighting().ID, nil)},
+		Statuses:       []tkstatus.Data{givenStatus(t, refs.Statuses.FightingStyleGreatWeaponFighting().ID, nil)},
 	}
 }
 
@@ -124,7 +124,7 @@ func requireGreatWeaponFightingAct(t *testing.T, act *storypb.Act) {
 	require.Equal(t, int32(0), reroll.GetDieIndex())
 	require.Equal(t, int32(1), reroll.GetBefore())
 	require.Equal(t, int32(4), reroll.GetAfter())
-	require.Equal(t, statusRef(refs.Conditions.FightingStyleGreatWeaponFighting().ID), reroll.GetSourceRef())
+	require.Equal(t, statusRef(refs.Statuses.FightingStyleGreatWeaponFighting().ID), reroll.GetSourceRef())
 	require.Equal(t, "Great Weapon Fighting", reroll.GetSourceName())
 
 	ability := attack.GetDamageComponents()[1]
@@ -188,7 +188,7 @@ func TestAcceptance_GreatWeaponFightingRollTraceCrossesLiveAndStory(t *testing.T
 	require.Zero(t, stored.ActionEconomy.ActionsRemaining, "the attack's action spend is persisted")
 	var gwf int
 	for _, held := range stored.Statuses {
-		if held.ID == refs.Conditions.FightingStyleGreatWeaponFighting().ID {
+		if held.ID == refs.Statuses.FightingStyleGreatWeaponFighting().ID {
 			gwf++
 		}
 	}

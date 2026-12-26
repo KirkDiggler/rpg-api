@@ -64,6 +64,7 @@ import (
 	sessionpresentationrepo "github.com/KirkDiggler/rpg-api/internal/repositories/sessionpresentation"
 	worldrepo "github.com/KirkDiggler/rpg-api/internal/repositories/world"
 	"github.com/KirkDiggler/rpg-api/internal/repositories/worlddungeons"
+	"github.com/KirkDiggler/rpg-api/internal/repositories/worldstatuses"
 )
 
 // lobbyTTL is long enough for any single playtest session, short enough
@@ -285,16 +286,11 @@ func runServer(_ *cobra.Command, _ []string) error {
 	if err != nil {
 		return err
 	}
-	sessionOrch, err := sessionorch.New(sessionorch.Config{
-		Sites:             sites,
-		RecordCapture:     recordCapture,
-		StaleTargetPolicy: sdk.StaleTargetPolicy(os.Getenv(envStaleTargetPolicy)),
-		Redis:             redisClient,
-		Characters:        charRepo,
-		TTL:               24 * time.Hour,
+	worldStatuses, sessionOrch, err := newSessionStack(&sessionStackInput{
+		redis: redisClient, sites: sites, recordCapture: recordCapture, characters: charRepo,
 	})
 	if err != nil {
-		return fmt.Errorf("session orchestrator: %w", err)
+		return err
 	}
 	lobbyRepo := lobbyrepo.NewRedis(redisClient, lobbyTTL)
 
@@ -461,10 +457,11 @@ func runServer(_ *cobra.Command, _ []string) error {
 		return fmt.Errorf("world dungeon store: %w", err)
 	}
 	registry, err := dungeons.NewRegistry(&dungeons.RegistryConfig{
-		Shipped:   shippedStore,
-		World:     worldDungeons,
-		Authoring: authoringEnabled,
-		Projector: projector,
+		Shipped:       shippedStore,
+		World:         worldDungeons,
+		Authoring:     authoringEnabled,
+		Projector:     projector,
+		WorldStatuses: worldStatuses,
 	})
 	if err != nil {
 		return fmt.Errorf("content registry: %w", err)
@@ -486,6 +483,7 @@ func runServer(_ *cobra.Command, _ []string) error {
 		EncounterIDGenerator: idgen.NewUUID(""),
 		SessionManager:       sessionOrch.Manager,
 		Dungeons:             registry,
+		WorldStatuses:        worldStatuses,
 	}
 	lobbyOrch, err := lobbyorch.New(lobbyCfg)
 	if err != nil {
@@ -785,4 +783,36 @@ func newCharacterService(cfg *character.Config, worlds character.Worlds) (*chara
 	}
 	cfg.StatusGames = games
 	return character.New(cfg)
+}
+
+// sessionStackInput is what the session stack is built over.
+type sessionStackInput struct {
+	redis         redis.Client
+	sites         *sessionorch.Sites
+	recordCapture sdk.RecordStream
+	characters    characterrepo.Repository
+}
+
+// newSessionStack builds each world's list of statuses, kept by world id
+// with no expiry (the session reads it on every verb; a site's save and
+// launch add to it), and the session orchestrator over it. Either one
+// refusing its config is an error naming which.
+func newSessionStack(in *sessionStackInput) (worldstatuses.Repository, *sessionorch.Orchestrator, error) {
+	worldStatuses, err := worldstatuses.NewRedis(&worldstatuses.RedisConfig{Client: in.redis})
+	if err != nil {
+		return nil, nil, fmt.Errorf("world status list: %w", err)
+	}
+	sessionOrch, err := sessionorch.New(sessionorch.Config{
+		Sites:             in.sites,
+		WorldStatuses:     worldStatuses,
+		RecordCapture:     in.recordCapture,
+		StaleTargetPolicy: sdk.StaleTargetPolicy(os.Getenv(envStaleTargetPolicy)),
+		Redis:             in.redis,
+		Characters:        in.characters,
+		TTL:               24 * time.Hour,
+	})
+	if err != nil {
+		return nil, nil, fmt.Errorf("session orchestrator: %w", err)
+	}
+	return worldStatuses, sessionOrch, nil
 }

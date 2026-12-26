@@ -10,13 +10,14 @@ import (
 	"github.com/stretchr/testify/suite"
 	"google.golang.org/protobuf/proto"
 
-	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
-	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
-	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resources"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
+
+	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
+	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
+	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 )
 
 type FaerieFireSuite struct{ suite.Suite }
@@ -67,7 +68,7 @@ func (s *FaerieFireSuite) TestNativeLightGrantPaidAreaSaveAndReplay() {
 				}
 				for _, result := range act.GetActivate().GetResults() {
 					s.NotEqual("damage-applied", result.GetKind(), "Faerie Fire deals no damage")
-					if result.GetKind() == "condition-applied" && result.GetRef() == statusRef(refs.Conditions.FaerieFire().ID) {
+					if result.GetKind() == statusGivenKind && result.GetRef() == statusRef(refs.Statuses.FaerieFire().ID) {
 						applied++
 						s.Equal("skel-1", result.GetTarget().GetId())
 						s.Equal(id, result.GetSourceId())
@@ -98,7 +99,7 @@ func (s *FaerieFireSuite) TestReloadedConditionBenefitsRepeatedAttacksAndExpires
 				continue
 			}
 			for _, held := range npc.Statuses {
-				if held.ID == refs.Conditions.FaerieFire().ID {
+				if held.ID == refs.Statuses.FaerieFire().ID {
 					return true
 				}
 			}
@@ -127,7 +128,7 @@ func (s *FaerieFireSuite) TestReloadedConditionBenefitsRepeatedAttacksAndExpires
 			s.Require().NotEmpty(attacked.GetCalculation().GetComponents())
 			granted := attacked.GetCalculation().GetComponents()[0].GetDice().GetKeep().GetGranted()
 			s.Require().NotEmpty(granted)
-			s.Equal(statusRef(refs.Conditions.FaerieFire().ID), granted[0].GetRef())
+			s.Equal(statusRef(refs.Statuses.FaerieFire().ID), granted[0].GetRef())
 			s.True(held(), "attacks never consume the condition")
 		}
 		end(allyCtx, "alice")

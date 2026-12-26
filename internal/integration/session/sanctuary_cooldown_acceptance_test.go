@@ -6,15 +6,16 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resources"
+	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
+
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 	characterpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/v1alpha2/character"
 	"github.com/KirkDiggler/rpg-api/internal/auth"
 	characterhandler "github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/v2/character"
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resources"
-	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
 )
 
 func TestAcceptance_SanctuaryRecipientCooldown(t *testing.T) {
@@ -27,7 +28,7 @@ func TestAcceptance_SanctuaryRecipientCooldown(t *testing.T) {
 	applied := map[string]bool{}
 	for _, act := range live {
 		for _, condition := range act.GetActivate().GetResults() {
-			if condition.GetKind() != "condition-applied" {
+			if condition.GetKind() != statusGivenKind {
 				continue
 			}
 			require.Equal(t, id, condition.GetTarget().GetId())
@@ -35,8 +36,8 @@ func TestAcceptance_SanctuaryRecipientCooldown(t *testing.T) {
 			applied[condition.GetRef()] = true
 		}
 	}
-	require.True(t, applied[statusRef(refs.Conditions.Sanctuary().ID)])
-	require.True(t, applied[statusRef(refs.Conditions.SanctuaryImmune().ID)])
+	require.True(t, applied[statusRef(refs.Statuses.Sanctuary().ID)])
+	require.True(t, applied[statusRef(refs.Statuses.SanctuaryImmune().ID)])
 	reopenClericHost(t, h, sdk.StaleTargetRefuse)
 	requireLiveIsStory(ctx, t, h, castSessionID, id, live)
 	owner, err := characterhandler.New(&characterhandler.HandlerConfig{CharacterService: newAcceptanceCharacterService(t, h)})
@@ -45,7 +46,7 @@ func TestAcceptance_SanctuaryRecipientCooldown(t *testing.T) {
 	require.NoError(t, err)
 	found := false
 	for _, condition := range private.GetCharacter().GetConditions() {
-		if condition.GetRef().GetId() == refs.Conditions.SanctuaryImmune().ID {
+		if condition.GetRef().GetId() == refs.Statuses.SanctuaryImmune().ID {
 			found = true
 		}
 	}
@@ -68,7 +69,7 @@ func TestAcceptance_SanctuaryRecipientCooldown(t *testing.T) {
 	}
 	require.NotNil(t, recipient)
 	require.False(t, recipient.GetAvailable())
-	require.Contains(t, recipient.GetWhy().GetText(), "cooldown")
+	require.Contains(t, recipient.GetWhy().GetText(), "cannot receive another Sanctuary", "the cooldown refuses in its own words")
 	before, err := h.charRepo.Get(ctx, characterrepo.GetInput{ID: id})
 	require.NoError(t, err)
 	require.Equal(t, 1, before.Character.Data.Resources[resources.SpellSlotLevel1].Current)
@@ -79,7 +80,7 @@ func TestAcceptance_SanctuaryRecipientCooldown(t *testing.T) {
 	require.Equal(t, before.Character.Data, after.Character.Data, "refusal must preserve payment and existing ward")
 	found = false
 	for _, held := range after.Character.Data.Statuses {
-		if held.ID == refs.Conditions.SanctuaryImmune().ID {
+		if held.ID == refs.Statuses.SanctuaryImmune().ID {
 			found = true
 			// The rulebook's cooldown counts twenty of its holder's turn ends;
 			// one has passed.

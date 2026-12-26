@@ -11,11 +11,13 @@ import (
 	goredis "github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/suite"
 
+	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+
 	"github.com/KirkDiggler/rpg-api/internal/apierr"
 	sessionorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/session"
 	"github.com/KirkDiggler/rpg-api/internal/pkg/idgen"
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
-	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+	"github.com/KirkDiggler/rpg-api/internal/repositories/worldstatuses"
 )
 
 // mustStatusGames is the production StatusGames over a session's door.
@@ -37,6 +39,7 @@ type StatusGamesSuite struct {
 	ctx      context.Context
 	mini     *miniredis.Miniredis
 	seats    sdk.SeatRepository
+	worlds   worldstatuses.Repository
 	sessions sdk.SessionRepository
 	games    StatusGames
 }
@@ -59,8 +62,10 @@ func (s *StatusGamesSuite) SetupTest() {
 	s.T().Cleanup(func() { _ = client.Close() })
 	repo, err := characterrepo.NewRedis(&characterrepo.RedisConfig{Client: client})
 	s.Require().NoError(err)
+	s.worlds, err = worldstatuses.NewRedis(&worldstatuses.RedisConfig{Client: client})
+	s.Require().NoError(err)
 	sess, err := sessionorch.New(sessionorch.Config{
-		Redis: client, Characters: repo, TTL: statusGamesTTL,
+		Redis: client, Characters: repo, TTL: statusGamesTTL, WorldStatuses: s.worlds,
 		PresentationIDs: idgen.NewSequential("presentation"),
 	})
 	s.Require().NoError(err)
@@ -76,12 +81,13 @@ func (s *StatusGamesSuite) seatInWorld(world string) {
 	s.Require().NoError(s.seats.SaveSeat(s.ctx, &sdk.SeatData{Character: statusGamesCharacter, Session: statusGamesRun}))
 }
 
-// gatherFeasted puts feasted on world's interim list the way Launch does: a
-// SessionData under the list's own key in the session store.
+// gatherFeasted puts feasted on world's list, the world-keyed store the
+// session is configured with.
 func (s *StatusGamesSuite) gatherFeasted(world string) {
-	s.Require().NoError(s.sessions.SaveSession(s.ctx, &sdk.SessionData{
-		ID: "world-statuses/" + world, Statuses: map[string]json.RawMessage{feastedID: json.RawMessage(feastedWords)},
-	}))
+	_, err := s.worlds.AddMissing(s.ctx, &worldstatuses.AddMissingInput{
+		WorldID: world, Statuses: map[string]json.RawMessage{feastedID: json.RawMessage(feastedWords)},
+	})
+	s.Require().NoError(err)
 }
 
 func (s *StatusGamesSuite) gameOf() *GameOfOutput {
@@ -132,18 +138,15 @@ func (s *StatusGamesSuite) TestARunWithNoWorldIDPlaysNoList() {
 	s.False(s.gameOf().Game.Has(feastedID))
 }
 
-// TestReadingTheListSlidesItsExpiry: the interim list is read with a sliding
-// expiry (world_statuses.go), so a character read in a long run keeps the
-// list alive as the run's verbs do.
-func (s *StatusGamesSuite) TestReadingTheListSlidesItsExpiry() {
+// TestAWorldsListOutlivesItsRuns: the list is the world's, kept with no
+// expiry, so a character seated in a later run of the same world reads it.
+func (s *StatusGamesSuite) TestAWorldsListOutlivesItsRuns() {
 	s.gatherFeasted(statusGamesWorld)
 	s.seatInWorld(statusGamesWorld)
-	key := "session:v1alpha1:world-statuses/" + statusGamesWorld
-	s.mini.FastForward(statusGamesTTL - time.Hour)
-	s.Require().Equal(time.Hour, s.mini.TTL(key))
+	s.mini.FastForward(statusGamesTTL + time.Hour)
+	s.seatInWorld(statusGamesWorld)
 
 	s.True(s.gameOf().Game.Has(feastedID))
-	s.Equal(statusGamesTTL, s.mini.TTL(key), "the read set the expiry afresh")
 }
 
 func (s *StatusGamesSuite) TestRefusesAMissingCharacter() {

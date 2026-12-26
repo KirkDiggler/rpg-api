@@ -3503,34 +3503,32 @@ func toTitleCase(s string) string {
 // Uses toolkit refs for type-safe comparison - no magic strings
 func conditionIDToEnum(id string) dnd5ev1alpha1.ConditionId {
 	switch id {
-	case refs.Conditions.Raging().ID:
+	case refs.Statuses.Raging().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_RAGING
-	case refs.Conditions.BrutalCritical().ID:
+	case refs.Statuses.BrutalCritical().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_BRUTAL_CRITICAL
-	case refs.Conditions.SneakAttack().ID:
+	case refs.Statuses.SneakAttack().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_SNEAK_ATTACK
 	case refs.Features.DivineSmite().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_DIVINE_SMITE
-	case refs.Conditions.FightingStyleDueling().ID:
+	case refs.Statuses.FightingStyleDueling().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_FIGHTING_STYLE_DUELING
-	case refs.Conditions.FightingStyleTwoWeaponFighting().ID:
+	case refs.Statuses.FightingStyleTwoWeaponFighting().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_FIGHTING_STYLE_TWO_WEAPON_FIGHTING
-	case refs.Conditions.FightingStyleGreatWeaponFighting().ID:
+	case refs.Statuses.FightingStyleGreatWeaponFighting().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_FIGHTING_STYLE_GREAT_WEAPON_FIGHTING
-	case refs.Conditions.FightingStyleArchery().ID:
+	case refs.Statuses.FightingStyleArchery().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_FIGHTING_STYLE_ARCHERY
-	case refs.Conditions.FightingStyleDefense().ID:
+	case refs.Statuses.FightingStyleDefense().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_FIGHTING_STYLE_DEFENSE
-	case refs.Conditions.FightingStyleProtection().ID:
+	case refs.Statuses.FightingStyleProtection().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_FIGHTING_STYLE_PROTECTION
-	case refs.Conditions.UnarmoredDefense().ID:
+	case refs.Statuses.UnarmoredDefense().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_UNARMORED_DEFENSE
-	case refs.Conditions.ImprovedCritical().ID:
+	case refs.Statuses.ImprovedCritical().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_IMPROVED_CRITICAL
-	case refs.Conditions.MartialArts().ID:
+	case refs.Statuses.MartialArts().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_MARTIAL_ARTS
-	case refs.Conditions.UnarmoredMovement().ID:
-		return dnd5ev1alpha1.ConditionId_CONDITION_ID_UNARMORED_MOVEMENT
 	default:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_UNSPECIFIED
 	}
@@ -3540,17 +3538,17 @@ func conditionIDToEnum(id string) dnd5ev1alpha1.ConditionId {
 // existing Character.fighting_styles wire field.
 func conditionIDToFightingStyle(id string) dnd5ev1alpha1.FightingStyle {
 	switch id {
-	case refs.Conditions.FightingStyleArchery().ID:
+	case refs.Statuses.FightingStyleArchery().ID:
 		return dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_ARCHERY
-	case refs.Conditions.FightingStyleDefense().ID:
+	case refs.Statuses.FightingStyleDefense().ID:
 		return dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_DEFENSE
-	case refs.Conditions.FightingStyleDueling().ID:
+	case refs.Statuses.FightingStyleDueling().ID:
 		return dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_DUELING
-	case refs.Conditions.FightingStyleGreatWeaponFighting().ID:
+	case refs.Statuses.FightingStyleGreatWeaponFighting().ID:
 		return dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_GREAT_WEAPON_FIGHTING
-	case refs.Conditions.FightingStyleProtection().ID:
+	case refs.Statuses.FightingStyleProtection().ID:
 		return dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_PROTECTION
-	case refs.Conditions.FightingStyleTwoWeaponFighting().ID:
+	case refs.Statuses.FightingStyleTwoWeaponFighting().ID:
 		return dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_TWO_WEAPON_FIGHTING
 	default:
 		return dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_UNSPECIFIED

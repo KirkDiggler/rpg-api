@@ -79,7 +79,7 @@ func TestAcceptance_ALieutenantRagesOnceAndHitsHarderAndTheWireCarriesIt(t *test
 	require.Nil(t, activate.GetTarget(), "Rage names no target")
 	require.Len(t, activate.GetResults(), 1, "the status landing is the one result")
 	landed := activate.GetResults()[0]
-	require.Equal(t, "condition-applied", landed.GetKind())
+	require.Equal(t, statusGivenKind, landed.GetKind())
 	require.Equal(t, "lieutenant", landed.GetTarget().GetId())
 	require.Equal(t, ragingRef, landed.GetRef())
 	require.Equal(t, "Raging", landed.GetName())
@@ -123,7 +123,7 @@ func requireRagingStrike(t *testing.T, strike *storypb.Act) {
 	require.Equal(t, storypb.AttackOutcome_ATTACK_OUTCOME_HIT, strike.GetAttack().GetOutcome())
 	part := ragingComponent(t, strike)
 	require.NotNil(t, part, "the strike carries a part from the raging status")
-	require.Equal(t, "condition", part.GetSource())
+	require.Equal(t, statusSourceKind, part.GetSource())
 	require.Len(t, part.GetRoll().GetModifiers(), 1)
 	require.Equal(t, int32(2), part.GetRoll().GetModifiers()[0].GetValue())
 	require.Equal(t, int32(2), part.GetRoll().GetTotal())

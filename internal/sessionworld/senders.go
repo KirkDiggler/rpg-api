@@ -22,7 +22,7 @@ import (
 func Load(raw []byte) (tkdungeonspec.Compiled, error) {
 	return tkdungeonspec.LoadWith(&tkdungeonspec.LoadInput{
 		Raw: raw, SendersFor: sdk.SendersFor,
-		Conditions: sdk.ConditionNames(), Tools: sdk.ToolNames(), ItemNames: sdk.ItemNames(),
+		RulebookStatuses: sdk.RulebookStatusNames(), Tools: sdk.ToolNames(), ItemNames: sdk.ItemNames(),
 	})
 }
 
@@ -30,7 +30,7 @@ func Load(raw []byte) (tkdungeonspec.Compiled, error) {
 func ReadBack(raw []byte) (*readback.ReadBack, error) {
 	return readback.OfWith(&readback.OfInput{
 		Raw: raw, SendersFor: sdk.SendersFor,
-		Conditions: sdk.ConditionNames(), Tools: sdk.ToolNames(), ItemNames: sdk.ItemNames(),
+		RulebookStatuses: sdk.RulebookStatusNames(), Tools: sdk.ToolNames(), ItemNames: sdk.ItemNames(),
 	})
 }
 

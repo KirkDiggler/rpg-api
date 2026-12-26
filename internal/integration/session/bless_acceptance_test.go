@@ -11,11 +11,12 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/classes"
 
-	"github.com/KirkDiggler/rpg-api/internal/testsupport/levelfixture"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resources"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
+
+	"github.com/KirkDiggler/rpg-api/internal/testsupport/levelfixture"
 
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
@@ -45,7 +46,7 @@ func clericCastScene(t *testing.T) (*acceptanceHarness, context.Context) {
 func reopenClericHost(t *testing.T, h *acceptanceHarness, policy sdk.StaleTargetPolicy) {
 	t.Helper()
 	orch, err := sessionorch.New(sessionorch.Config{
-		Redis: h.redis, Characters: h.charRepo, Dice: failedSaveDice{}, TurnDriver: sdk.Pass{}, StaleTargetPolicy: policy,
+		Redis: h.redis, WorldStatuses: worldStatusesOn(h.redis), Characters: h.charRepo, Dice: failedSaveDice{}, TurnDriver: sdk.Pass{}, StaleTargetPolicy: policy,
 	})
 	require.NoError(t, err)
 	h.manager = orch
@@ -115,7 +116,7 @@ func TestAcceptance_BlessHostPolicyAndPersistedMixedOutcomes(t *testing.T) {
 					}
 				}
 				for _, result := range act.GetActivate().GetResults() {
-					if result.GetKind() == "condition-applied" {
+					if result.GetKind() == statusGivenKind {
 						require.Equal(t, id, result.GetSourceId())
 						targets = append(targets, result.GetTarget().GetId())
 					}

@@ -51,6 +51,7 @@ import (
 	lobbyrepo "github.com/KirkDiggler/rpg-api/internal/repositories/lobby"
 	sessionpresentationrepo "github.com/KirkDiggler/rpg-api/internal/repositories/sessionpresentation"
 	"github.com/KirkDiggler/rpg-api/internal/repositories/worlddungeons"
+	"github.com/KirkDiggler/rpg-api/internal/repositories/worldstatuses"
 )
 
 const bufSize = 1024 * 1024
@@ -276,8 +277,14 @@ func (ts *TestServer) wireServices(cfg *Config) error {
 	// character service equips through the session Manager's verbs, wired
 	// for real here so an integration test that equips something
 	// mid-encounter exercises the whole verb.
+	// Each world's list of statuses, kept by world id, read by the session on
+	// every verb and written where a site is saved or launched.
+	worldStatuses, err := worldstatuses.NewRedis(&worldstatuses.RedisConfig{Client: ts.redisClient})
+	if err != nil {
+		return fmt.Errorf("world status list: %w", err)
+	}
 	sessOrch, err := sessionorch.New(sessionorch.Config{
-		Redis: ts.redisClient, Characters: charRepo, TTL: 24 * time.Hour,
+		Redis: ts.redisClient, Characters: charRepo, TTL: 24 * time.Hour, WorldStatuses: worldStatuses,
 		PresentationIDs: idgen.NewSequential("presentation"),
 	})
 	if err != nil {
@@ -467,7 +474,7 @@ func (ts *TestServer) wireServices(cfg *Config) error {
 		return fmt.Errorf("world dungeon store: %w", err)
 	}
 	registry, err := dungeons.NewRegistry(&dungeons.RegistryConfig{
-		Shipped: shippedStore, World: worldDungeons, Projector: projector,
+		Shipped: shippedStore, World: worldDungeons, Projector: projector, WorldStatuses: worldStatuses,
 	})
 	if err != nil {
 		return fmt.Errorf("content registry: %w", err)
@@ -483,6 +490,7 @@ func (ts *TestServer) wireServices(cfg *Config) error {
 		EncounterIDGenerator: idgen.NewUUID(""),
 		SessionManager:       sessOrch.Manager,
 		Dungeons:             registry,
+		WorldStatuses:        worldStatuses,
 	})
 	if err != nil {
 		return fmt.Errorf("lobby orchestrator: %w", err)

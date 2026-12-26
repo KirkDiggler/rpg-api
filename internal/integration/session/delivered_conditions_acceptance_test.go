@@ -10,12 +10,13 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/encoding/protojson"
 
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
+
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
 	"github.com/KirkDiggler/rpg-api/internal/auth"
 	"github.com/KirkDiggler/rpg-api/internal/entities"
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
 )
 
 // conditionsKey is the key a stored sight testimony carries its conditions
@@ -44,7 +45,7 @@ func TestAcceptance_DeliveredSightPayloadsCarryNoConditions(t *testing.T) {
 	applied, sighted := false, false
 	for _, act := range live {
 		for _, result := range act.GetActivate().GetResults() {
-			if result.GetKind() == "condition-applied" && result.GetTarget().GetId() == "skel-1" {
+			if result.GetKind() == statusGivenKind && result.GetTarget().GetId() == "skel-1" {
 				applied = true
 			}
 		}

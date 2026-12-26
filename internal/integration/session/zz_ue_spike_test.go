@@ -47,12 +47,13 @@ import (
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 	lobbyrepo "github.com/KirkDiggler/rpg-api/internal/repositories/lobby"
 
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character/choices"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
+
 	lobbypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/lobby/v1alpha1"
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 	recordpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
 	characterpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/v1alpha1"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character/choices"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 )
 
 const ueSpikeCastleKey = "the-mad-king"
@@ -84,7 +85,8 @@ func TestUESpikeServe(t *testing.T) {
 	}
 	lobbies := lobbyrepo.NewInMemory()
 	lobby, lobbyErr := lobbyorch.New(&lobbyorch.Config{
-		LobbyRepo: lobbies, LobbyBroker: lobbyorch.NewBroker(), CharacterRepo: h.charRepo,
+		WorldStatuses: worldStatusesOn(h.redis),
+		LobbyRepo:     lobbies, LobbyBroker: lobbyorch.NewBroker(), CharacterRepo: h.charRepo,
 		LobbyIDGenerator: idgen.NewSequential("lobby"), JoinRefGenerator: idgen.NewSequential("ref"),
 		EncounterIDGenerator: idgen.NewSequential("enc"), SessionManager: h.manager.Manager,
 		Dungeons: dungeonstest.Join(t, shipped, false),
@@ -277,7 +279,8 @@ func newUESpikeCastleLobby(t *testing.T, h *acceptanceHarness) *ueSpikeLobby {
 	require.NoError(t, err)
 	repo, broker := lobbyrepo.NewInMemory(), lobbyorch.NewBroker()
 	orch, err := lobbyorch.New(&lobbyorch.Config{
-		LobbyRepo: repo, LobbyBroker: broker, CharacterRepo: h.charRepo,
+		WorldStatuses: worldStatusesOn(h.redis),
+		LobbyRepo:     repo, LobbyBroker: broker, CharacterRepo: h.charRepo,
 		LobbyIDGenerator: idgen.NewSequential("castle-lobby"), JoinRefGenerator: idgen.NewSequential("castle-ref"),
 		EncounterIDGenerator: idgen.NewSequential("castle"), SessionManager: h.manager.Manager,
 		Dungeons: dungeonstest.Join(t, shipped, false),

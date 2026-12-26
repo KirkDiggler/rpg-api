@@ -19,6 +19,7 @@ import (
 	"github.com/KirkDiggler/rpg-api/internal/dungeons"
 	"github.com/KirkDiggler/rpg-api/internal/dungeons/dungeonstest"
 	"github.com/KirkDiggler/rpg-api/internal/repositories/worlddungeons"
+	"github.com/KirkDiggler/rpg-api/internal/repositories/worldstatuses"
 )
 
 // shippedTomb is the retired tomb under testdata/sites (rpg-api#1205): the
@@ -27,16 +28,26 @@ import (
 // these mechanics do not compile the whole castle on every test.
 var shippedTomb = filepath.Join("testdata", "sites", "reference-tomb.yaml")
 
+// madKingKey/madKingFile are the shipped castle, a site that lists its own
+// statuses; madKingListed is one of them.
+const (
+	madKingKey    = "the-mad-king"
+	madKingFile   = madKingKey + ".yaml"
+	madKingListed = "marched-to-the-cells"
+	ownCastleKey  = "my-castle"
+)
+
 // defaultFile is the default dungeon's filename in the suite's directory.
 const defaultFile = dungeons.DefaultKey + ".yaml"
 
 type RegistrySuite struct {
 	suite.Suite
 
-	ctx   context.Context
-	dir   string
-	tomb  []byte
-	world worlddungeons.Repository
+	ctx      context.Context
+	dir      string
+	tomb     []byte
+	world    worlddungeons.Repository
+	statuses worldstatuses.Repository
 }
 
 func TestRegistrySuite(t *testing.T) {
@@ -52,6 +63,7 @@ func (s *RegistrySuite) SetupTest() {
 	s.tomb = dungeonstest.AsKey(s.T(), raw, "reference-tomb", dungeons.DefaultKey)
 	s.write(defaultFile, s.tomb)
 	s.world = dungeonstest.WorldStore(s.T())
+	s.statuses = dungeonstest.WorldStatuses(s.T())
 }
 
 func (s *RegistrySuite) write(name string, raw []byte) {
@@ -81,7 +93,8 @@ func (s *RegistrySuite) libraryWith(authoring bool, projector dungeons.AtlasProj
 	shipped, err := dungeons.NewFileRegistry(s.dir, projector)
 	s.Require().NoError(err)
 	r, err := dungeons.NewRegistry(&dungeons.RegistryConfig{
-		Shipped: shipped, World: s.world, Authoring: authoring, Projector: projector,
+		WorldStatuses: s.statuses,
+		Shipped:       shipped, World: s.world, Authoring: authoring, Projector: projector,
 	})
 	s.Require().NoError(err)
 	return r
@@ -210,7 +223,8 @@ func (s *RegistrySuite) TestProjector_AWorldThatWillNotLoadIsNotTheAuthorsProble
 
 	_, err = dungeons.NewFileRegistry(s.dir, nil)
 	s.Require().Error(err, "a registry without a projector cannot answer PutDungeon and is refused")
-	_, err = dungeons.NewRegistry(&dungeons.RegistryConfig{Shipped: s.open(), World: s.world})
+	_, err = dungeons.NewRegistry(&dungeons.RegistryConfig{
+		WorldStatuses: dungeonstest.WorldStatuses(s.T()), Shipped: s.open(), World: s.world})
 	s.Require().Error(err, "nor can the joined registry")
 }
 
@@ -473,4 +487,27 @@ func (s *RegistrySuite) TestPut_ConcurrentPutsOnOneKeySerialise() {
 		}
 	}
 	s.True(whole, "the stored file is exactly one writer's file, not a splice")
+}
+
+// A save in a world adds each status the site lists that the world's list
+// lacks; validate-only checks the list and writes nothing.
+func (s *RegistrySuite) TestPut_ListsTheSitesStatusesInTheWorld() {
+	r := s.library(true)
+	shipped, err := os.ReadFile(filepath.Join(dungeonstest.ContentDir(s.T()), madKingFile))
+	s.Require().NoError(err)
+	raw := dungeonstest.AsKey(s.T(), shipped, madKingKey, ownCastleKey)
+
+	res, err := r.Put(s.ctx, &dungeons.PutInput{Caller: dungeonstest.Caller, Key: ownCastleKey, YAML: raw, ValidateOnly: true})
+	s.Require().NoError(err)
+	s.Require().Empty(res.Errors)
+	got, err := s.statuses.GetWorldStatuses(s.ctx, dungeonstest.Caller.WorldID)
+	s.Require().NoError(err)
+	s.Empty(got, "a validate-only save writes nothing")
+
+	res, err = r.Put(s.ctx, &dungeons.PutInput{Caller: dungeonstest.Caller, Key: ownCastleKey, YAML: raw})
+	s.Require().NoError(err)
+	s.Require().Empty(res.Errors)
+	got, err = s.statuses.GetWorldStatuses(s.ctx, dungeonstest.Caller.WorldID)
+	s.Require().NoError(err)
+	s.Contains(got, madKingListed, "the site's status is now the world's")
 }

@@ -26,6 +26,7 @@ import (
 	"github.com/KirkDiggler/rpg-api/internal/pkg/idgen"
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 	"github.com/KirkDiggler/rpg-api/internal/repositories/worlddungeons"
+	"github.com/KirkDiggler/rpg-api/internal/repositories/worldstatuses"
 )
 
 // Caller is the one caller test registries are asked as: one player in one
@@ -57,8 +58,12 @@ func projectorOver(client *goredis.Client) (dungeons.AtlasProjector, error) {
 	if err != nil {
 		return nil, fmt.Errorf("dungeonstest: character repo: %w", err)
 	}
+	worlds, err := worldstatuses.NewRedis(&worldstatuses.RedisConfig{Client: client})
+	if err != nil {
+		return nil, fmt.Errorf("dungeonstest: world status list: %w", err)
+	}
 	orch, err := sessionorch.New(sessionorch.Config{
-		Redis: client, Characters: chars, TTL: time.Hour,
+		Redis: client, Characters: chars, TTL: time.Hour, WorldStatuses: worlds,
 		PresentationIDs: idgen.NewSequential("presentation"),
 	})
 	if err != nil {
@@ -264,6 +269,21 @@ func WorldStore(t testing.TB) worlddungeons.Repository {
 	return repo
 }
 
+// WorldStatuses returns a world status list over its own miniredis.
+func WorldStatuses(t testing.TB) worldstatuses.Repository {
+	t.Helper()
+
+	server := miniredis.RunT(t)
+	client := goredis.NewClient(&goredis.Options{Addr: server.Addr()})
+	t.Cleanup(func() { _ = client.Close() })
+	list, err := worldstatuses.NewRedis(&worldstatuses.RedisConfig{Client: client})
+	if err != nil {
+		t.Fatalf("dungeonstest: %v", err)
+	}
+
+	return list
+}
+
 // scratch copies the shipped content into a temp directory and joins a
 // registry over it.
 func scratch(t testing.TB, authoring bool) (dungeons.Registry, string) {
@@ -278,15 +298,17 @@ func scratch(t testing.TB, authoring bool) (dungeons.Registry, string) {
 	return Join(t, shipped, authoring), dst
 }
 
-// Join builds the two-store Registry over shipped and a fresh world store.
+// Join builds the two-store Registry over shipped, a fresh world store and a
+// fresh world status list.
 func Join(t testing.TB, shipped *dungeons.FileRegistry, authoring bool) dungeons.Registry {
 	t.Helper()
 
 	r, err := dungeons.NewRegistry(&dungeons.RegistryConfig{
-		Shipped:   shipped,
-		World:     WorldStore(t),
-		Authoring: authoring,
-		Projector: Projector(t),
+		Shipped:       shipped,
+		World:         WorldStore(t),
+		Authoring:     authoring,
+		Projector:     Projector(t),
+		WorldStatuses: WorldStatuses(t),
 	})
 	if err != nil {
 		t.Fatalf("dungeonstest: %v", err)

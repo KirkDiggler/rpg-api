@@ -5,10 +5,11 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resources"
 	tkstatus "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
+
+	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 )
 
 type ComposedRagingAcceptanceSuite struct{ suite.Suite }
@@ -19,7 +20,7 @@ func TestComposedRagingAcceptanceSuite(t *testing.T) {
 
 func (s *ComposedRagingAcceptanceSuite) TestNativeActivationFirstBoundaryAndInformationReload() {
 	h, ctx := inAFightWith(s.T(), ragingBarbarian("alice", "player-alice"))
-	rageRef := statusRef(refs.Conditions.Raging().ID)
+	rageRef := statusRef(refs.Statuses.Raging().ID)
 	offer := activationsFor(ctx, s.T(), h, "alice")[refs.Features.Rage().String()]
 	s.Require().NotNil(offer)
 	_, err := h.handler.Activate(ctx, &sessionpb.ActivateRequest{
@@ -30,7 +31,7 @@ func (s *ComposedRagingAcceptanceSuite) TestNativeActivationFirstBoundaryAndInfo
 		sheet := storedSheetOf(s.T(), h.charRepo, "alice")
 		s.Equal(1, sheet.Resources[resources.RageCharges].Current, "reload does not refill or spend again")
 		for _, held := range sheet.Statuses {
-			if held.ID != refs.Conditions.Raging().ID {
+			if held.ID != refs.Statuses.Raging().ID {
 				continue
 			}
 			s.Contains(held.With, "damage_bonus", "the giving's damage bonus is saved with the status")
