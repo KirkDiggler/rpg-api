@@ -11,7 +11,6 @@ import (
 	toolkitchar "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
 
 	"github.com/KirkDiggler/rpg-api/internal/apierr"
-	"github.com/KirkDiggler/rpg-api/internal/dungeons/dungeonstest"
 	dungeonsmock "github.com/KirkDiggler/rpg-api/internal/dungeons/mock"
 	"github.com/KirkDiggler/rpg-api/internal/entities"
 	lobbyorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/lobby"
@@ -65,7 +64,6 @@ func (f *lobbyFixture) SetupTest() {
 	f.broker = lobbyorch.NewBroker()
 
 	orch, err := lobbyorch.New(&lobbyorch.Config{
-		WorldStatuses:        dungeonstest.WorldStatuses(f.T()),
 		LobbyRepo:            f.lobbyRepo,
 		LobbyBroker:          f.broker,
 		CharacterRepo:        f.charRepo,
@@ -112,7 +110,6 @@ func (f *lobbyFixture) expectCharacterNotFound(characterID string) {
 // (e.g. a wrapped repo that forces one method to fail).
 func (f *lobbyFixture) newOrchestratorWithLobbyRepo(repo lobbyrepo.Repository) *lobbyorch.Orchestrator {
 	orch, err := lobbyorch.New(&lobbyorch.Config{
-		WorldStatuses:        dungeonstest.WorldStatuses(f.T()),
 		LobbyRepo:            repo,
 		LobbyBroker:          f.broker,
 		CharacterRepo:        f.charRepo,

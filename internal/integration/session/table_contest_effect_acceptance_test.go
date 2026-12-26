@@ -19,15 +19,17 @@ import (
 // name and changes are placeholders of ours; the changes are the operator's words
 // ("getting drunk would mean your saving throws ... are at disadvantage").
 
-// tipsyWithChanges is contestSite's status with changes and an again.
+// tipsyWithChanges is contestSite with its game giving tipsy-with-changes, the
+// acceptance world's tipsy with changes and an again
+// (testdata/acceptance-world.yaml).
 func tipsyWithChanges(site string) string {
 	site = contestSite(site)
-	old := "    maintenance: [ { ends_on: rest } ]\n"
+	old := "give: { status: tipsy }"
 	if !strings.Contains(site, old) {
-		panic("the contest site no longer declares its status that way")
+		panic("the contest site no longer gives its status that way")
 	}
 
-	return strings.Replace(site, old, "    changes:\n      - disadvantage: saves\n    again: refused\n"+old, 1)
+	return strings.Replace(site, old, "give: { status: tipsy-with-changes }", 1)
 }
 
 // heldRowOf is the row the player's own character read carries for a held

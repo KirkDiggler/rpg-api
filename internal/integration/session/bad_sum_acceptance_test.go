@@ -65,8 +65,7 @@ func newBadSumScene(t *testing.T, registryFor func(dungeons.Registry) dungeons.R
 	broker := lobbyorch.NewBroker()
 	lobbies := lobbyrepo.NewInMemory()
 	orch, err := lobbyorch.New(&lobbyorch.Config{
-		WorldStatuses: worldStatusesOn(h.redis),
-		LobbyRepo:     lobbies, LobbyBroker: broker, CharacterRepo: h.charRepo,
+		LobbyRepo: lobbies, LobbyBroker: broker, CharacterRepo: h.charRepo,
 		LobbyIDGenerator: idgen.NewSequential("lobby"), JoinRefGenerator: idgen.NewSequential("ref"),
 		EncounterIDGenerator: idgen.NewSequential("enc"), SessionManager: h.manager.Manager,
 		Dungeons: registryFor(registry),

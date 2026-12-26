@@ -139,15 +139,8 @@ func (o *Orchestrator) StartEncounter(ctx context.Context, in *StartEncounterInp
 	}
 	encID := o.encounterIDGen.Generate()
 
-	// The run plays in the host's world, and the world owns every status the
-	// site lists: one the world's list lacks is added before the launch (a
-	// shipped site's included, which is loaded with no world), and one the
-	// list writes otherwise is the launch's to refuse.
-	if _, err := dungeons.AddSiteStatuses(ctx, &dungeons.AddSiteStatusesInput{
-		List: o.worldStatuses, WorldID: in.WorldID, Site: dungeon.Spec,
-	}); err != nil {
-		return nil, err
-	}
+	// The run plays in the host's world: each status the site names is
+	// judged by the launch against that world's list and the rulebook.
 
 	// ONE CALL PLACES THE WHOLE BOARD (rpg-project#542, R7). Launch is one
 	// load-act-save under the session's guard and each party character's

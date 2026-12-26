@@ -46,6 +46,7 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter/dungeonspec/readback"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 
+	"github.com/KirkDiggler/rpg-api/internal/repositories/worldstatuses"
 	"github.com/KirkDiggler/rpg-api/internal/sessionworld"
 )
 
@@ -361,6 +362,10 @@ func NewFileRegistry(dir string, projector AtlasProjector) (*FileRegistry, error
 	if err != nil {
 		return nil, fmt.Errorf("dungeons: read content directory %s: %w", dir, err)
 	}
+	starter, err := worldstatuses.LoadStarter(&worldstatuses.LoadStarterInput{})
+	if err != nil {
+		return nil, fmt.Errorf("dungeons: %w", err)
+	}
 
 	r := &FileRegistry{
 		dir:       dir,
@@ -378,10 +383,9 @@ func NewFileRegistry(dir string, projector AtlasProjector) (*FileRegistry, error
 		if err != nil {
 			return nil, fmt.Errorf("dungeons: read %s: %w", path, err)
 		}
-		// A shipped file is loaded with no world: it is checked against the
-		// rulebook alone, and its statuses reach a world's list at a launch in
-		// that world (AddSiteStatuses).
-		entry, ferrs, err := compileEntry(context.Background(), projector, raw, nil)
+		// A shipped file plays in any world, so it is checked against what
+		// every world's list has: the starter list.
+		entry, ferrs, err := compileEntry(context.Background(), projector, raw, starter.Statuses)
 		if err != nil {
 			return nil, fmt.Errorf("dungeons: %s: %w", path, err)
 		}

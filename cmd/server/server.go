@@ -483,7 +483,6 @@ func runServer(_ *cobra.Command, _ []string) error {
 		EncounterIDGenerator: idgen.NewUUID(""),
 		SessionManager:       sessionOrch.Manager,
 		Dungeons:             registry,
-		WorldStatuses:        worldStatuses,
 	}
 	lobbyOrch, err := lobbyorch.New(lobbyCfg)
 	if err != nil {
@@ -793,12 +792,17 @@ type sessionStackInput struct {
 	characters    characterrepo.Repository
 }
 
-// newSessionStack builds each world's list of statuses, kept by world id
-// with no expiry (the session reads it on every verb; a site's save and
-// launch add to it), and the session orchestrator over it. Either one
-// refusing its config is an error naming which.
+// newSessionStack builds each world's list of statuses as a session reads
+// it: the game's starter list, read live, plus the world's own entries kept
+// by world id with no expiry. The starter list is checked here, so a bad
+// shipped entry fails startup. Then the session orchestrator over it.
+// Either one refusing is an error naming which.
 func newSessionStack(in *sessionStackInput) (worldstatuses.Repository, *sessionorch.Orchestrator, error) {
-	worldStatuses, err := worldstatuses.NewRedis(&worldstatuses.RedisConfig{Client: in.redis})
+	stored, err := worldstatuses.NewRedis(&worldstatuses.RedisConfig{Client: in.redis})
+	if err != nil {
+		return nil, nil, fmt.Errorf("world status list: %w", err)
+	}
+	worldStatuses, err := worldstatuses.NewStarter(&worldstatuses.StarterConfig{Store: stored})
 	if err != nil {
 		return nil, nil, fmt.Errorf("world status list: %w", err)
 	}

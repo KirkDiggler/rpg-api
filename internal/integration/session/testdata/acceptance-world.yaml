@@ -1,0 +1,84 @@
+# The acceptance world's list: the words of every status the testdata sites
+# name that the game's starter list does not have (rpg-project#1932: a site
+# names a status and writes none of its words). launchInWorld writes it into
+# the world a run launches in, through the server's write path, so each entry
+# is checked as an author's would be. `held` and `marched-to-the-cells` are the
+# starter list's, read live.
+statuses:
+  # From a-guard-marches-you.yaml.
+  marched-and-held:
+    name: Marched and held
+    changes:
+      - initiative: 1
+    maintenance:
+      - ends_on: rest
+    again: refused
+    when_given:
+      - fade_out
+      - words: The guards march you to the cells.
+      - rounds: 5
+      - relocate
+      - fade_in
+  # From a-guard-marches-you.yaml.
+  marched-to-the-full-room:
+    name: Marched to the full room
+    when_given:
+      - heal: 2
+      - fade_out
+      - relocate
+      - fade_in
+  # From a-guard-marches-you.yaml.
+  marched-back:
+    name: Marched back
+    when_given:
+      - relocate
+      - rounds: 1
+  # From a-guard-marches-you.yaml.
+  a-dose:
+    name: A dose
+    when_given:
+      - heal: 2
+  # From held-then-marched.yaml.
+  marched-late:
+    name: Marched late
+    when_given:
+      - fade_out
+      - relocate
+      - rounds: 2
+      - words: Hours later, you wake.
+      - fade_in
+  # From held-then-marched.yaml.
+  marched-to-the-closet:
+    name: Marched to the closet
+    when_given:
+      - heal: 2
+      - fade_out
+      - relocate
+      - fade_in
+  # From held-then-marched.yaml.
+  held-fast:
+    name: Held fast
+    changes:
+      - cannot: [move]
+    maintenance:
+      - ends_on: fight starts
+      - ends_on: run
+    again: refused
+  # From table-guard-machine-site.yaml.
+  drunk:
+    name: Drunk
+    changes:
+      - disadvantage: attacks
+    maintenance: [ { ends_on: rest } ]
+    again: refused
+  # From table_contest_acceptance_test.go: the contest gives it.
+  tipsy:
+    name: Tipsy (placeholder)
+    maintenance: [ { ends_on: rest } ]
+  # From table_contest_effect_acceptance_test.go: tipsy with changes.
+  tipsy-with-changes:
+    name: Tipsy (placeholder)
+    changes:
+      - disadvantage: saves
+    again: refused
+    maintenance: [ { ends_on: rest } ]

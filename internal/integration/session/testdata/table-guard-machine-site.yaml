@@ -25,14 +25,6 @@ factions:
 dispositions:
   - {between: [off-duty, party], stance: neutral}
 
-statuses:
-  drunk:
-    name: Drunk
-    changes:
-      - disadvantage: attacks
-    maintenance: [ { ends_on: rest } ]
-    again: refused
-
 conversations:
   the-rounds:
     lines:

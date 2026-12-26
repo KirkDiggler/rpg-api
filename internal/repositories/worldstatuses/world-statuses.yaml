@@ -1,0 +1,64 @@
+# THE STARTER LIST: the world statuses that ship with the game.
+#
+# A site names a status and writes none of its words (rpg-project#1932); the
+# words live in the world's list. Every world's list, as a session reads it,
+# is this file's entries plus the world's own stored ones, read live like the
+# rulebook: a fix here reaches every world, and nothing is copied into a
+# world's store. A world may not write its own entry under an id this file
+# owns. Each entry is checked with status.CheckWorld at boot; a bad entry
+# fails startup.
+#
+# This rests on an open question (where the castle's statuses live); it is
+# one file and one wrapper (internal/repositories/worldstatuses/starter.go)
+# so the answer changes one place.
+statuses:
+  # The walk to the cells (rpg-project#989): a fade, the words, five rounds,
+  # and the cells. Where it sets its holder down is the giving's `place`.
+  marched-to-the-cells:
+    name: Marched to the cells
+    when_given:
+      - fade_out
+      - words: The guards march you to the cells.
+      - rounds: 5
+      - relocate
+      - fade_in
+  # The kitchen's two rewards (rpg-project#1024): warmed up (+1 initiative)
+  # and feasted (+2 maximum hit points, 2 healed when first given), each until
+  # the run ends. Neither stacks with itself; the two can be held together.
+  warmed-up:
+    name: Warmed up
+    changes:
+      - initiative: 1
+    maintenance:
+      - ends_on: run
+    again: refused
+  feasted:
+    name: Feasted
+    changes:
+      - max_hit_points: 2
+    when_given:
+      - heal: 2
+    maintenance:
+      - ends_on: run
+    again: refused
+  # The chapel benefit (rpg-project#1036): advantage on ability checks, not on
+  # attacks or saving throws, until the run ends. It does not stack.
+  prayed:
+    name: Prayed
+    changes:
+      - advantage: checks
+    maintenance:
+      - ends_on: run
+    again: refused
+  # The hold (rpg-project#990): the held cannot move by their own will; they
+  # can still speak and fight. It ends when they are moved (marched to the
+  # cells), when a fight they are in starts, or with their run.
+  held:
+    name: Held
+    changes:
+      - cannot: [move]
+    maintenance:
+      - ends_on: relocated
+      - ends_on: fight starts
+      - ends_on: run
+    again: refused

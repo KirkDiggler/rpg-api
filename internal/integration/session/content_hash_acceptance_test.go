@@ -82,8 +82,7 @@ func (s *ContentHashSuite) SetupSuite() {
 
 	s.lobbies = lobbyrepo.NewInMemory()
 	s.lobby, err = lobbyorch.New(&lobbyorch.Config{
-		WorldStatuses: worldStatusesOn(s.h.redis),
-		LobbyRepo:     s.lobbies, LobbyBroker: lobbyorch.NewBroker(), CharacterRepo: s.h.charRepo,
+		LobbyRepo: s.lobbies, LobbyBroker: lobbyorch.NewBroker(), CharacterRepo: s.h.charRepo,
 		LobbyIDGenerator: idgen.NewSequential("lobby"), JoinRefGenerator: idgen.NewSequential("ref"),
 		EncounterIDGenerator: idgen.NewSequential("enc"), SessionManager: s.h.manager.Manager, Dungeons: registry,
 	})

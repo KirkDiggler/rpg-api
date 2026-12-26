@@ -30,9 +30,9 @@ type RegistryConfig struct {
 	// Projector produces each world entry's Atlas. Required.
 	Projector AtlasProjector
 	// WorldStatuses is each world's list of statuses. Required: a save, a
-	// read and a rename are checked against the world's list, and a saved
-	// site's listed statuses the list lacks are added to it first
-	// (AddSiteStatuses).
+	// read and a rename are checked against the world's list. A site names
+	// a status and writes none of its words (rpg-project#1932), so a save
+	// writes nothing to the list.
 	WorldStatuses worldstatuses.Repository
 }
 
@@ -263,14 +263,6 @@ func (r *storeRegistry) Put(ctx context.Context, in *PutInput) (*PutResult, erro
 		return nil, ErrAuthoringDisabled
 	}
 
-	// The world's list first, then the site: a status listed that no stored
-	// site uses is harmless, where a site stored by a save that reports a
-	// failure would tell its author something false.
-	if _, err = AddSiteStatuses(ctx, &AddSiteStatusesInput{
-		List: r.statuses, WorldID: in.Caller.WorldID, Site: entry.Dungeon.Spec,
-	}); err != nil {
-		return nil, fmt.Errorf("dungeon %q in world %q: %w", in.Key, in.Caller.WorldID, err)
-	}
 	_, err = r.world.Put(ctx, &worlddungeons.PutInput{
 		WorldID: in.Caller.WorldID,
 		Owner:   in.Caller.PlayerID,

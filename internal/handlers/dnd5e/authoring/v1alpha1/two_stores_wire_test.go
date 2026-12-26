@@ -103,8 +103,7 @@ func (s *TwoStoresWireSuite) SetupTest() {
 	broker := lobbyorch.NewBroker()
 	s.lobbies = lobbyrepo.NewInMemory()
 	lOrch, err := lobbyorch.New(&lobbyorch.Config{
-		WorldStatuses: worldStatusesOn(client),
-		LobbyRepo:     s.lobbies, LobbyBroker: broker, CharacterRepo: chars,
+		LobbyRepo: s.lobbies, LobbyBroker: broker, CharacterRepo: chars,
 		LobbyIDGenerator: idgen.NewSequential("lobby"), JoinRefGenerator: idgen.NewSequential("ref"),
 		EncounterIDGenerator: idgen.NewSequential("enc"), SessionManager: sessOrch.Manager, Dungeons: registry,
 	})

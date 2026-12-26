@@ -16,6 +16,7 @@ import (
 
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+	tkstatus "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 
 	sessionorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/session"
 )
@@ -521,6 +522,19 @@ func TestStatusError_UnmappedSentinelFallsBackToInternal(t *testing.T) {
 	st, ok := status.FromError(got)
 	require.True(t, ok)
 	require.Equal(t, codes.Internal, st.Code())
+}
+
+// A broken world entry (on the list, does not compile) is FAILED_PRECONDITION
+// in the compiler's words, told apart from a status not on the list
+// (INVALID_ARGUMENT), even wrapped as a verb wraps it.
+func TestStatusError_ABrokenWorldEntryIsFailedPrecondition(t *testing.T) {
+	broken := fmt.Errorf("give %q: %w: changes[0].luckier", "luckier-by-far", tkstatus.ErrBroken)
+	got := status.Convert(StatusError(broken))
+	require.Equal(t, codes.FailedPrecondition, got.Code())
+	require.Contains(t, got.Message(), "luckier-by-far")
+
+	notListed := fmt.Errorf("launch: %w", sdk.ErrNotOnWorldList)
+	require.Equal(t, codes.InvalidArgument, status.Code(StatusError(notListed)))
 }
 
 func TestStatusError_Nil_ReturnsNil(t *testing.T) {

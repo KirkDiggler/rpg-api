@@ -2,11 +2,12 @@
 // author made for things, keyed by world id, each in the author's words
 // (rpg-project#1932). A world owns its list; no game or run stores one.
 //
-// It is storage and nothing else. It compiles, compares and judges no status:
-// what a status's words may be is the toolkit's (status.CheckAuthored), and an
-// entry already on the list is never overwritten here, so a site writing a
-// status otherwise than the list does is the toolkit's check to refuse, never
-// this store's to settle.
+// The Redis store is storage and nothing else: it compiles and judges no
+// status, and never overwrites an entry. A site names a status and writes
+// none of its words, so no save or launch writes here. The list a session
+// reads is the starter wrapper's (starter.go): the game's starter list plus
+// the world's own entries, each new entry checked with status.CheckWorld
+// when it is written.
 package worldstatuses
 
 import (
@@ -17,8 +18,8 @@ import (
 //go:generate mockgen -destination=mock/mock_repository.go -package=worldstatusesmock github.com/KirkDiggler/rpg-api/internal/repositories/worldstatuses Repository
 
 // Repository is the world-keyed list of statuses. It is the session's
-// sdk.WorldStatusRepository (GetWorldStatuses), plus the one write the host
-// makes to it (AddMissing).
+// sdk.WorldStatusRepository (GetWorldStatuses), plus the one write of a
+// world's own entry (AddMissing).
 type Repository interface {
 	// GetWorldStatuses returns the world's statuses by id, each in the
 	// author's words. A world with no list returns an empty map and no error.

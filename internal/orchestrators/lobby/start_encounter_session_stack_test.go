@@ -91,7 +91,6 @@ func (s *SessionStackSuite) SetupTest() {
 	s.broker = lobbyorch.NewBroker()
 
 	orch, err := lobbyorch.New(&lobbyorch.Config{
-		WorldStatuses:        worldStatusesOn(s.redisClient),
 		LobbyRepo:            s.lobbyRepo,
 		LobbyBroker:          s.broker,
 		CharacterRepo:        s.charRepo,
@@ -647,7 +646,6 @@ func (s *SessionStackSuite) lobbyOver(registry dungeons.Registry) *lobbyorch.Orc
 	s.T().Helper()
 
 	orch, err := lobbyorch.New(&lobbyorch.Config{
-		WorldStatuses:        worldStatusesOn(s.redisClient),
 		LobbyRepo:            s.lobbyRepo,
 		LobbyBroker:          s.broker,
 		CharacterRepo:        s.charRepo,
@@ -1022,7 +1020,6 @@ func (s *SessionStackSuite) lootTheAuthoredCaptain(authored string) *sdk.Atlas {
 	s.Require().NoError(err)
 
 	orch, err := lobbyorch.New(&lobbyorch.Config{
-		WorldStatuses:        worldStatusesOn(s.redisClient),
 		LobbyRepo:            s.lobbyRepo,
 		LobbyBroker:          s.broker,
 		CharacterRepo:        s.charRepo,

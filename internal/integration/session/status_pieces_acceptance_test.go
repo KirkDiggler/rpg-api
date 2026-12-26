@@ -132,31 +132,43 @@ func TestAcceptance_AMisspelledRegionIsRefusedAtTheSave(t *testing.T) {
 	projector := dungeonstest.ProjectorFor(h.manager.Manager)
 	dir := t.TempDir()
 	raw := marchSite(t)
-	require.NoError(t, os.WriteFile(filepath.Join(dir, dungeons.DefaultKey+".yaml"),
-		dungeonstest.AsKey(t, raw, marchSiteKey, dungeons.DefaultKey), 0o600))
+	// The shelf's default is the shipped castle, which plays in any world;
+	// the march site is saved in the acceptance world, whose list has its
+	// statuses.
+	require.NoError(t, os.WriteFile(filepath.Join(dir, dungeons.DefaultKey+".yaml"), madKingRaw(t), 0o600))
 	shipped, err := dungeons.NewFileRegistry(dir, projector)
 	require.NoError(t, err)
-	r := dungeonstest.Join(t, shipped, true)
+	world, err := os.ReadFile(acceptanceWorldFile)
+	require.NoError(t, err)
+	require.NoError(t, h.listInWorld(acceptanceWorld, world))
+	r, err := dungeons.NewRegistry(&dungeons.RegistryConfig{
+		Shipped: shipped, World: dungeonstest.WorldStore(t), Authoring: true, Projector: projector,
+		WorldStatuses: worldStatusesOn(h.redis),
+	})
+	require.NoError(t, err)
+	caller := dungeons.Caller{WorldID: acceptanceWorld, PlayerID: dungeonstest.Caller.PlayerID}
 
 	good, err := r.Put(context.Background(), &dungeons.PutInput{
-		Caller: dungeonstest.Caller, Key: marchSiteKey, YAML: raw, ValidateOnly: true,
+		Caller: caller, Key: marchSiteKey, YAML: raw, ValidateOnly: true,
 	})
 	require.NoError(t, err)
 	require.Empty(t, good.Errors, "control: the site as the toolkit wrote it is taken")
 
-	const right = "      - relocate: region-cells\n      - fade_in\n  marched-late:"
-	const wrong = "      - relocate: region-celss\n      - fade_in\n  marched-late:"
+	// The place a relocating status sets its holder down in is the giving's
+	// (rpg-project#1932): the compiler checks it is a region of the site.
+	const right = "apply_status: { status: marched-to-the-cells, to: speaker, place: region-cells }"
+	const wrong = "apply_status: { status: marched-to-the-cells, to: speaker, place: region-celss }"
 	bad := []byte(string(raw))
 	require.Contains(t, string(bad), right, "precondition: the line is written once")
 	bad = []byte(replaceOnce(string(bad), right, wrong))
 	for _, validateOnly := range []bool{true, false} {
 		res, putErr := r.Put(context.Background(), &dungeons.PutInput{
-			Caller: dungeonstest.Caller, Key: marchSiteKey, YAML: bad, ValidateOnly: validateOnly,
+			Caller: caller, Key: marchSiteKey, YAML: bad, ValidateOnly: validateOnly,
 		})
 		require.NoErrorf(t, putErr, "validate-only %v: a refusal is an answer, not an error", validateOnly)
 		require.Lenf(t, res.Errors, 1, "validate-only %v", validateOnly)
-		require.Equal(t, "statuses.marched-to-the-cells", res.Errors[0].Path)
-		require.Contains(t, res.Errors[0].Message, `when_given[3].relocate: "region-celss" is not a region of this site`)
+		require.Contains(t, res.Errors[0].Path, "apply_status", "at the giving")
+		require.Contains(t, res.Errors[0].Message, "region-celss")
 		require.Nil(t, res.Entry)
 	}
 }

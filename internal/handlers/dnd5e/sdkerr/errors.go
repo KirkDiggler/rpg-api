@@ -16,6 +16,7 @@ import (
 
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+	tkstatus "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 
 	sessionorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/session"
 )
@@ -153,6 +154,14 @@ func StatusErrorFor(err error, viewer string) error {
 	case errors.Is(err, sessionorch.ErrCheckpointMismatch):
 		return status.Error(codes.FailedPrecondition, err.Error())
 
+	// A world status whose entry is on the world's list and does not compile
+	// (tkstatus.ErrBroken): the verb that gives it fails in the compiler's
+	// own words. It is not the caller's input (that is ErrNotOnWorldList,
+	// INVALID_ARGUMENT, below): the world's list is not in a state to give
+	// it, and a retry as is cannot help.
+	case errors.Is(err, tkstatus.ErrBroken):
+		return status.Error(codes.FailedPrecondition, err.Error())
+
 	// NOT_FOUND -- the caller named something that does not exist.
 	case errors.Is(err, sdk.ErrNoSession),
 		errors.Is(err, sdk.ErrNoEncounter),
@@ -221,10 +230,10 @@ func StatusErrorFor(err error, viewer string) error {
 		// field error; launch refuses it again for a compiled dungeon that
 		// reached it another way, and the remedy is the author's.
 		errors.Is(err, sdk.ErrShadowedRef),
-		// ErrNotOnWorldList is the same family: a site listing a status the
-		// world's list lacks. The server writes every status a site lists
-		// into the world's list before it launches (dungeons.AddSiteStatuses),
-		// so it reaches here only for a site the launch path did not list.
+		// ErrNotOnWorldList is the same family: a site naming a status on
+		// neither the rulebook nor the world's list. A site writes no status
+		// words (rpg-project#1932), so the remedy is the author's: name a
+		// status the world has.
 		errors.Is(err, sdk.ErrNotOnWorldList),
 		errors.Is(err, sdk.ErrNoCause),
 		errors.Is(err, sdk.ErrNoDeclarationID),

@@ -23,12 +23,26 @@ with `ReadStatusesIn(game)` then `HeldStatusView`. The world list is the
 world's, kept by world id with no expiry in
 `internal/repositories/worldstatuses` (one Redis hash per world); the session
 reads it through `Config.WorldStatuses` and every launch names its world
-(`LaunchInput.World`). Where a site is saved or launched in a world, each
-status it lists that the list lacks is added in ONE place,
-`dungeons.AddSiteStatuses`, before the site is stored; an entry already there
-is never overwritten, and the toolkit refuses a site that writes it otherwise.
-A world's site is read and renamed against the same list. Shipped sites load at boot
-with no world, so their statuses reach a world's list at launch in that world.
+(`LaunchInput.World`). A site names a status and writes none of its words
+(rpg-project#1932): the compiler refuses a root `statuses:` section, a
+relocating status's region is the giving's `place:`, and session judges each
+id the site names against the rulebook and the world's list at save, read,
+rename and launch (`sdk.ErrNotOnWorldList`, INVALID_ARGUMENT). Nothing writes
+the list on a save or a launch. **The castle's five statuses live in a starter
+list that ships with the game — an assumption resting on an unanswered
+question** (where they live is the operator's call):
+`internal/repositories/worldstatuses/world-statuses.yaml`, embedded, checked
+entry by entry with `status.CheckWorld` at boot (a bad entry fails startup),
+and read LIVE as part of every world's list by one wrapper,
+`internal/repositories/worldstatuses/starter.go`: a session sees the starter
+list plus the world's own stored entries, nothing is copied into a world's
+store, and a world's own entry under a starter id is refused. Shipped sites
+load at boot against the starter list. The wrapper's `AddMissing` is the one
+write of a world's own entry and checks each new entry with
+`status.CheckWorld`; it has NO production caller today (no studio verb writes
+a world entry yet), so the starter list is the only source and the store
+waits for authoring. A broken entry given in play (`status.ErrBroken`) fails
+the verb as FAILED_PRECONDITION, told apart from not-on-the-list.
 The wire's condition fields are filled from the toolkit's status rows, field
 for field, and since rpg-api-protos v0.1.322 (#489) also in the statuses' own
 shape: roll parts and reactions carry `origin_kind`/`origin_id`, condition

@@ -78,7 +78,6 @@ func (s *HandlerSuite) SetupTest() {
 	s.Require().NoError(err)
 
 	orch, err := lobbyorch.New(&lobbyorch.Config{
-		WorldStatuses:        worldStatusesOn(redisClient),
 		LobbyRepo:            s.lobbyRepo,
 		LobbyBroker:          s.broker,
 		CharacterRepo:        s.charRepo,

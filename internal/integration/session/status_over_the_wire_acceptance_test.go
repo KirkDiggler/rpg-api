@@ -2,6 +2,8 @@ package session_test
 
 import (
 	"context"
+	"errors"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -92,6 +94,21 @@ type statusScene struct {
 	dice *statusDice
 }
 
+// statusWorldText is the world's list the session's testdata site plays in,
+// `<site>.world.yaml` beside it (rpg-project#1932); an empty list when the
+// site has none.
+func statusWorldText(t *testing.T, site string) []byte {
+	t.Helper()
+	out, err := exec.CommandContext(context.Background(), "go", "list", "-m", "-f", "{{.Dir}}", sessionModule).Output()
+	require.NoError(t, err, "the session module is pinned")
+	raw, err := os.ReadFile(filepath.Join(strings.TrimSpace(string(out)), "testdata", site+".world.yaml"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return []byte("statuses:\n")
+	}
+	require.NoError(t, err)
+	return raw
+}
+
 func statusSiteText(t *testing.T, site string) string {
 	t.Helper()
 	out, err := exec.CommandContext(context.Background(), "go", "list", "-m", "-f", "{{.Dir}}", sessionModule).Output()
@@ -121,6 +138,8 @@ func newStatusScene(t *testing.T, site string, members []string, changes ...stri
 		_, err = h.charRepo.Create(context.Background(), characterrepo.CreateInput{Character: &entities.Character{Data: sheet}})
 		require.NoError(t, err)
 	}
+	// The session's site plays in the world its author wrote beside it.
+	require.NoError(t, h.listInWorld(acceptanceWorld, statusWorldText(t, site)))
 	_, err = h.launchInWorld(&sdk.LaunchInput{
 		Session: statusRun, Dungeon: dungeon.Spec, DungeonKey: site, Party: members,
 	})

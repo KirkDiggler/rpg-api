@@ -50,31 +50,13 @@ func rowsNamed(view *characterpb.GetCharacterDataResponse, name string) int {
 	return rows
 }
 
-// kitchenWithCookLines is the castle kitchen with the castle's own
-// `statuses:` section (less the one naming a castle region), read from
-// the-mad-king.yaml, and lines (the YAML of an
-// `options:` list, at its indent) on its first cook.
+// kitchenWithCookLines is the castle kitchen with lines (the YAML of an
+// `options:` list, at its indent) on its first cook. The statuses they give
+// are the castle's, on the game's starter list: a site names a status and
+// writes none of its words (rpg-project#1932).
 func kitchenWithCookLines(t *testing.T, lines string) []byte {
 	t.Helper()
-	castle := madKingRaw(t)
-	start := bytes.Index(castle, []byte("\nstatuses:\n"))
-	require.Positive(t, start, "the castle writes a statuses section")
-	end := bytes.Index(castle[start:], []byte("\nexits:\n"))
-	require.Positive(t, end, "the statuses section ends at exits")
-	statuses := bytes.Clone(castle[start+1 : start+end+1])
-	// Less marched-to-the-cells: it relocates to the castle's region-cells,
-	// which the kitchen does not have, and the site check refuses a status
-	// naming a region the site lacks.
-	from := bytes.Index(statuses, []byte("\n  marched-to-the-cells:\n"))
-	require.Positive(t, from, "the castle writes marched-to-the-cells")
-	to := bytes.Index(statuses[from+1:], []byte("\n  warmed-up:\n"))
-	require.Positive(t, to, "marched-to-the-cells is followed by warmed-up")
-	statuses = append(statuses[:from], statuses[from+1+to:]...)
-
 	raw := dungeonstest.CastleKitchenYAML(t)
-	room := []byte("\nroom:\n")
-	require.Equal(t, 1, bytes.Count(raw, room))
-	raw = bytes.Replace(raw, room, append(append([]byte("\n"), statuses...), room[1:]...), 1)
 	cook := []byte("      cook-1: {faction: kitchen}\n")
 	require.Equal(t, 1, bytes.Count(raw, cook))
 	return bytes.Replace(raw, cook, []byte("      cook-1:\n        faction: kitchen\n        options:\n"+lines), 1)

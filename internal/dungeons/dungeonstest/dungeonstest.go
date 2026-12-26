@@ -269,14 +269,19 @@ func WorldStore(t testing.TB) worlddungeons.Repository {
 	return repo
 }
 
-// WorldStatuses returns a world status list over its own miniredis.
+// WorldStatuses returns a world status list as the server reads it, the
+// starter list over the stored entries, on its own miniredis.
 func WorldStatuses(t testing.TB) worldstatuses.Repository {
 	t.Helper()
 
 	server := miniredis.RunT(t)
 	client := goredis.NewClient(&goredis.Options{Addr: server.Addr()})
 	t.Cleanup(func() { _ = client.Close() })
-	list, err := worldstatuses.NewRedis(&worldstatuses.RedisConfig{Client: client})
+	stored, err := worldstatuses.NewRedis(&worldstatuses.RedisConfig{Client: client})
+	if err != nil {
+		t.Fatalf("dungeonstest: %v", err)
+	}
+	list, err := worldstatuses.NewStarter(&worldstatuses.StarterConfig{Store: stored})
 	if err != nil {
 		t.Fatalf("dungeonstest: %v", err)
 	}

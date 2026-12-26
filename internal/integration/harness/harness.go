@@ -277,9 +277,13 @@ func (ts *TestServer) wireServices(cfg *Config) error {
 	// character service equips through the session Manager's verbs, wired
 	// for real here so an integration test that equips something
 	// mid-encounter exercises the whole verb.
-	// Each world's list of statuses, kept by world id, read by the session on
-	// every verb and written where a site is saved or launched.
-	worldStatuses, err := worldstatuses.NewRedis(&worldstatuses.RedisConfig{Client: ts.redisClient})
+	// Each world's list of statuses as the server reads it: the starter
+	// list plus the world's own entries, kept by world id.
+	stored, err := worldstatuses.NewRedis(&worldstatuses.RedisConfig{Client: ts.redisClient})
+	if err != nil {
+		return fmt.Errorf("world status list: %w", err)
+	}
+	worldStatuses, err := worldstatuses.NewStarter(&worldstatuses.StarterConfig{Store: stored})
 	if err != nil {
 		return fmt.Errorf("world status list: %w", err)
 	}
@@ -490,7 +494,6 @@ func (ts *TestServer) wireServices(cfg *Config) error {
 		EncounterIDGenerator: idgen.NewUUID(""),
 		SessionManager:       sessOrch.Manager,
 		Dungeons:             registry,
-		WorldStatuses:        worldStatuses,
 	})
 	if err != nil {
 		return fmt.Errorf("lobby orchestrator: %w", err)
