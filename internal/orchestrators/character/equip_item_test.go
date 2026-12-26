@@ -2,7 +2,6 @@ package character
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"testing"
 
@@ -17,10 +16,9 @@ import (
 	draftmock "github.com/KirkDiggler/rpg-api/internal/repositories/character_draft/mock"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/abilities"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/conditions"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/shared"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 )
 
 // testCharacterRepositoryVersion is an opaque stored version for fixtures that
@@ -64,6 +62,7 @@ func (s *EquipItemTestSuite) SetupTest() {
 		IDGenerator:      idgenmock.NewMockGenerator(s.ctrl),
 		DraftIDGenerator: idgenmock.NewMockGenerator(s.ctrl),
 		Equipment:        s.equipment,
+		StatusGames:      fixedStatusGames{game: status.RulebookGame()},
 	})
 	s.Require().NoError(err)
 }
@@ -167,12 +166,7 @@ func (s *EquipItemTestSuite) monkSheet() *character.Data {
 		abilities.CHA: 8,
 	}
 	data.Inventory = []character.InventoryItemData{{Type: "weapon", ID: "quarterstaff", Quantity: 1}}
-	unarmoredDefense, err := (&conditions.UnarmoredDefenseCondition{
-		MemberID: s.testCharacterID,
-		Type:     conditions.UnarmoredDefenseMonk,
-	}).ToJSON()
-	s.Require().NoError(err)
-	data.Conditions = []json.RawMessage{unarmoredDefense}
+	data.Statuses = []status.Data{giveStatus(s.T(), unarmoredDefenseID, map[string]any{"mod": "wis_mod", "with_shield": "no"})}
 	return data
 }
 
@@ -310,15 +304,13 @@ func (s *EquipItemTestSuite) TestTheVerbsRefusalPassesThroughUnchanged() {
 	}
 }
 
-// TestAnUnprojectableSavedRecordIsCharacterDataUnavailable: an Inspired die
-// with no granting bard parses but will not Apply, so the strict fold refuses
-// the saved record. The change is already durable — the verb saved it — and
+// TestAnUnprojectableSavedRecordIsCharacterDataUnavailable: an inspiration
+// held with no die does not load in the game, so the strict fold refuses the
+// saved record. The change is already durable — the verb saved it — and
 // the call answers the projection failure rather than a guessed armour class.
 func (s *EquipItemTestSuite) TestAnUnprojectableSavedRecordIsCharacterDataUnavailable() {
 	saved := s.monkSheet()
-	inspired, err := (&conditions.InspiredCondition{MemberID: s.testCharacterID}).ToJSON()
-	s.Require().NoError(err)
-	saved.Conditions = append(saved.Conditions, inspired)
+	saved.Statuses = append(saved.Statuses, status.Data{ID: inspiredID})
 	s.equipment.answerEquip(&sdk.EquipOutput{Character: saved}, nil)
 
 	out, err := s.orchestrator.EquipItem(s.ctx, &EquipItemInput{
@@ -327,7 +319,7 @@ func (s *EquipItemTestSuite) TestAnUnprojectableSavedRecordIsCharacterDataUnavai
 	s.Require().Error(err)
 	s.Nil(out)
 	s.True(apierr.IsInternal(err), "%v", err)
-	s.Contains(err.Error(), refs.Conditions.Inspired().String())
+	s.Contains(err.Error(), inspiredID)
 }
 
 func (s *EquipItemTestSuite) TestAVerbThatSavedNoRecordIsRefused() {
@@ -372,6 +364,22 @@ func (s *EquipItemTestSuite) TestNewRefusesAConfigWithoutEquipment() {
 		DiceService:      dicemock.NewMockService(s.ctrl),
 		IDGenerator:      idgenmock.NewMockGenerator(s.ctrl),
 		DraftIDGenerator: idgenmock.NewMockGenerator(s.ctrl),
+		StatusGames:      fixedStatusGames{game: status.RulebookGame()},
+	})
+	s.True(apierr.IsInvalidArgument(err), "%v", err)
+}
+
+// TestNewRefusesAConfigWithoutStatusGames: every sheet is read in a game, so
+// a character service with no way to find one is a wiring mistake refused at
+// construction, not at the first read.
+func (s *EquipItemTestSuite) TestNewRefusesAConfigWithoutStatusGames() {
+	_, err := New(&Config{
+		DraftRepo:        draftmock.NewMockRepository(s.ctrl),
+		CharacterRepo:    characterrepomock.NewMockRepository(s.ctrl),
+		DiceService:      dicemock.NewMockService(s.ctrl),
+		IDGenerator:      idgenmock.NewMockGenerator(s.ctrl),
+		DraftIDGenerator: idgenmock.NewMockGenerator(s.ctrl),
+		Equipment:        s.equipment,
 	})
 	s.True(apierr.IsInvalidArgument(err), "%v", err)
 }

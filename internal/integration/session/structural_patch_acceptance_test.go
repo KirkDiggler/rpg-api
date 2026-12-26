@@ -51,7 +51,7 @@ func TestStructuralPatchAcceptanceSuite(t *testing.T) {
 func (s *StructuralPatchAcceptanceSuite) TestCompiledDoorDiscoveryReplacesOpeningsOnTheWire() {
 	h := newAcceptanceHarness(s.T())
 	automatic, err := sessionorch.New(sessionorch.Config{
-		Redis: h.redis, Characters: h.charRepo, TTL: time.Hour, Dice: testDice{},
+		Redis: h.redis, WorldStatuses: worldStatusesOn(h.redis), Characters: h.charRepo, TTL: time.Hour, Dice: testDice{},
 		PresentationIDs: idgen.NewSequential("patch-presentation"),
 	})
 	s.Require().NoError(err)

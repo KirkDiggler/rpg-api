@@ -6,19 +6,29 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resources"
+	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
+
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
 	characterpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/v1alpha2/character"
 	"github.com/KirkDiggler/rpg-api/internal/auth"
 	characterhandler "github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/v2/character"
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resources"
-	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
 )
 
 type WardingFlareSuite struct{ suite.Suite }
+
+// wardingFlareStatusID is the rulebook's status a Light cleric holds for
+// Warding Flare (status/rulebook_cleric.go); the toolkit exports no constant
+// for it.
+const wardingFlareStatusID = "warding_flare"
+
+// wardingFlareUses is the count Warding Flare's status keeps (its `uses`
+// pool, status/rulebook_cleric.go).
+const wardingFlareUses = "uses"
 
 func TestWardingFlareSuite(t *testing.T) { suite.Run(t, new(WardingFlareSuite)) }
 func (s *WardingFlareSuite) TestNativeLightReactionOwnerSheetAndReplay() {
@@ -26,25 +36,24 @@ func (s *WardingFlareSuite) TestNativeLightReactionOwnerSheetAndReplay() {
 		s.Run(map[bool]string{true: "use", false: "decline"}[spend], func() {
 			t := s.T()
 			h, ctx, id := nativeClericCombatSceneAt(t, 8, 2, spells.FaerieFire)
-			stored, err := h.charRepo.Get(ctx, characterrepo.GetInput{ID: id})
-			s.Require().NoError(err)
-			initial := stored.Character.Data.Resources[resources.WardingFlare].Current
-			s.Positive(initial)
 			sheetHandler, err := characterhandler.New(&characterhandler.HandlerConfig{CharacterService: newAcceptanceCharacterService(t, h)})
 			s.Require().NoError(err)
-			assertSheet := func(want int) {
+			// Warding Flare's one count is its held status's `uses`, read off
+			// the owner's sheet on the wire (ConditionView.have).
+			usesOnSheet := func() int32 {
 				view, e := sheetHandler.GetCharacterData(ctx, &characterpb.GetCharacterDataRequest{CharacterId: id})
-				s.Require().NoError(e)
-				found := false
-				for _, r := range view.GetCharacter().GetResources() {
-					if r.GetKey() == string(resources.WardingFlare) {
-						found = true
-						s.Equal("Warding Flare", r.GetName())
-						s.Equal(int32(want), r.GetCurrent())
+				s.Require().NoError(e, "the owner reads the sheet")
+				for _, held := range view.GetCharacter().GetConditions() {
+					if held.GetRef().GetId() == wardingFlareStatusID {
+						return held.GetHave()[wardingFlareUses]
 					}
 				}
-				s.True(found)
+				s.Fail("the Light cleric's sheet shows Warding Flare")
+				return 0
 			}
+			initial := usesOnSheet()
+			s.Positive(initial)
+			assertSheet := func(want int32) { s.Equal(want, usesOnSheet()) }
 			assertSheet(initial)
 			otherCtx := auth.WithPlayerID(context.Background(), "player-alice")
 			_, err = sheetHandler.GetCharacterData(otherCtx, &characterpb.GetCharacterDataRequest{CharacterId: id})
@@ -60,12 +69,18 @@ func (s *WardingFlareSuite) TestNativeLightReactionOwnerSheetAndReplay() {
 			useGuidingBoltDice(t, h, 2)
 			row := reactRow(ctx, t, h, castSessionID, id)
 			s.Require().NotNil(row)
-			s.Equal(refs.Features.WardingFlare().String(), row.GetReaction().GetRef())
-			s.Require().Len(row.GetOptions(), 1)
+			// The reaction names the status that offers it, and the feature it
+			// came from as its origin.
+			s.Equal(statusRef(wardingFlareStatusID), row.GetReaction().GetRef())
+			s.Equal(originRef, row.GetReaction().GetOriginKind())
+			s.Equal(refs.Features.WardingFlare().String(), row.GetReaction().GetOriginId())
+			// A lone offer is taken or declined: options appear only when two
+			// or more reactions stand together, so this row carries none and
+			// the answer names none.
+			s.Empty(row.GetOptions())
 			in := &sessionpb.ReactRequest{Session: castSessionID, Member: id, DeclarationId: row.GetId(), Choice: sessionpb.ReactChoice_REACT_CHOICE_HOLD}
 			if spend {
 				in.Choice = sessionpb.ReactChoice_REACT_CHOICE_STRIKE
-				in.Option = "use"
 			}
 			_, err = h.handler.React(otherCtx, in)
 			s.Error(err, "another player cannot answer this reaction")
@@ -75,7 +90,7 @@ func (s *WardingFlareSuite) TestNativeLightReactionOwnerSheetAndReplay() {
 				want--
 			}
 			assertSheet(want)
-			stored, err = h.charRepo.Get(ctx, characterrepo.GetInput{ID: id})
+			stored, err := h.charRepo.Get(ctx, characterrepo.GetInput{ID: id})
 			s.Require().NoError(err)
 			s.Equal(2, stored.Character.Data.Resources[resources.SpellSlotLevel1].Current)
 			swings := 0
@@ -96,7 +111,10 @@ func (s *WardingFlareSuite) TestNativeLightReactionOwnerSheetAndReplay() {
 				}
 				if spend {
 					s.Require().Len(imposed, 1)
-					s.Equal(refs.Features.WardingFlare().String(), imposed[0].GetSourceRef())
+					s.Equal(statusRef(wardingFlareStatusID), imposed[0].GetSourceRef())
+					// Where the status came from: the Light domain's feature.
+					s.Equal(originRef, imposed[0].GetOriginKind())
+					s.Equal(refs.Features.WardingFlare().String(), imposed[0].GetOriginId())
 				} else {
 					s.Empty(imposed)
 				}

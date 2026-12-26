@@ -6,14 +6,15 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
+	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
+
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
 	"github.com/KirkDiggler/rpg-api/internal/auth"
 	"github.com/KirkDiggler/rpg-api/internal/entities"
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
-	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
 )
 
 type EffectsReleaseAdoptionSuite struct{ suite.Suite }
@@ -44,7 +45,7 @@ func (s *EffectsReleaseAdoptionSuite) TestLastMemberEndReasonSurvivesLiveAndCold
 	row := castRowFor(bardCtx, t, h, "bella", spells.TrueStrike)
 	_, err = h.handler.Cast(bardCtx, &sessionpb.CastRequest{Session: castSessionID, Member: "bella", DeclarationId: row.GetId(), Target: "skel-1"})
 	s.Require().NoError(err)
-	s.Contains(conditionRefsOf(t, h.charRepo, "bella"), refs.Conditions.TrueStrike().String())
+	s.Contains(conditionRefsOf(t, h.charRepo, "bella"), statusRef(refs.Statuses.TrueStrike().ID))
 	reopenClericHost(t, h, sdk.StaleTargetRefuse)
 	endTurn(bardCtx, "bella")
 	endTurn(allyCtx, "alice")
@@ -67,8 +68,10 @@ func (s *EffectsReleaseAdoptionSuite) TestLastMemberEndReasonSurvivesLiveAndCold
 		}
 		s.Equal(1, ended, "last-member consumption ends exactly one maintainer on both streams")
 	}
-	s.NotContains(conditionRefsOf(t, h.charRepo, "bella"), refs.Conditions.TrueStrike().String())
-	s.NotContains(conditionRefsOf(t, h.charRepo, "bella"), refs.Conditions.LinkedEffects().String())
+	s.NotContains(conditionRefsOf(t, h.charRepo, "bella"), statusRef(refs.Statuses.TrueStrike().ID))
+	// The cast's maintenance is the caster's `concentrating` status; the
+	// last member's consumption ends it with the cast.
+	s.NotContains(conditionRefsOf(t, h.charRepo, "bella"), statusRef(concentratingID))
 	reopenClericHost(t, h, sdk.StaleTargetRefuse)
 	requireLiveIsStory(bardCtx, t, h, castSessionID, "bella", casterLive)
 	requireLiveIsStory(allyCtx, t, h, castSessionID, "alice", observerLive)

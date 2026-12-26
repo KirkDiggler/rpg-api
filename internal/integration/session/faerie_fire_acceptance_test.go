@@ -2,23 +2,22 @@ package session_test
 
 import (
 	"context"
-	"encoding/json"
 	"testing"
 
 	"github.com/KirkDiggler/rpg-api/internal/auth"
 	sessionorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/session"
-	"github.com/KirkDiggler/rpg-toolkit/core"
 
 	"github.com/stretchr/testify/suite"
 	"google.golang.org/protobuf/proto"
 
-	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
-	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
-	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resources"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
+
+	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
+	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
+	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 )
 
 type FaerieFireSuite struct{ suite.Suite }
@@ -69,7 +68,7 @@ func (s *FaerieFireSuite) TestNativeLightGrantPaidAreaSaveAndReplay() {
 				}
 				for _, result := range act.GetActivate().GetResults() {
 					s.NotEqual("damage-applied", result.GetKind(), "Faerie Fire deals no damage")
-					if result.GetKind() == "condition-applied" && result.GetRef() == refs.Conditions.FaerieFire().String() {
+					if result.GetKind() == statusGivenKind && result.GetRef() == statusRef(refs.Statuses.FaerieFire().ID) {
 						applied++
 						s.Equal("skel-1", result.GetTarget().GetId())
 						s.Equal(id, result.GetSourceId())
@@ -99,10 +98,8 @@ func (s *FaerieFireSuite) TestReloadedConditionBenefitsRepeatedAttacksAndExpires
 			if npc.ID != "skel-1" {
 				continue
 			}
-			for _, raw := range npc.Conditions {
-				var condition struct{ Ref core.Ref }
-				s.Require().NoError(json.Unmarshal(raw, &condition))
-				if condition.Ref.String() == refs.Conditions.FaerieFire().String() {
+			for _, held := range npc.Statuses {
+				if held.ID == refs.Statuses.FaerieFire().ID {
 					return true
 				}
 			}
@@ -117,16 +114,21 @@ func (s *FaerieFireSuite) TestReloadedConditionBenefitsRepeatedAttacksAndExpires
 		_, err := h.handler.EndTurn(ctx, &sessionpb.EndTurnRequest{Session: castSessionID, Member: member, DeclarationId: currentDeclarationID(ctx, t, h.handler, castSessionID, member, sessionpb.Verb_VERB_END_TURN)})
 		s.Require().NoError(err)
 	}
-	for round := 0; round < 10; round++ {
+	// The cast lasts ten rounds of the caster's clock (status spell_lasting,
+	// counted in rounds since the statuses flip; the old linked condition
+	// counted ten of the caster's turn ends after the casting turn's, one
+	// turn longer). The cast was in round one, so the caster's turn end in
+	// round ten is the last.
+	for round := 0; round < 9; round++ {
 		end(ctx, id)
-		s.True(held(), "condition remains for its full duration")
+		s.True(held(), "condition remains for its full duration (round %d)", round)
 		if round < 2 {
 			attacked, err := h.handler.Attack(allyCtx, &sessionpb.AttackRequest{Session: castSessionID, Attacker: "alice", Target: "skel-1", DeclarationId: currentDeclarationID(allyCtx, t, h.handler, castSessionID, "alice", sessionpb.Verb_VERB_ATTACK)})
 			s.Require().NoError(err)
 			s.Require().NotEmpty(attacked.GetCalculation().GetComponents())
 			granted := attacked.GetCalculation().GetComponents()[0].GetDice().GetKeep().GetGranted()
 			s.Require().NotEmpty(granted)
-			s.Equal(refs.Conditions.FaerieFire().String(), granted[0].GetRef())
+			s.Equal(statusRef(refs.Statuses.FaerieFire().ID), granted[0].GetRef())
 			s.True(held(), "attacks never consume the condition")
 		}
 		end(allyCtx, "alice")

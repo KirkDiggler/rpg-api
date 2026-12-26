@@ -9,7 +9,6 @@ import (
 	"google.golang.org/grpc/status"
 
 	tkcharacter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/conditions"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
 	"github.com/KirkDiggler/rpg-toolkit/tools/spatial"
@@ -228,7 +227,7 @@ func castResultsWithSave(acts []*storypb.Act) []*storypb.CastResult {
 }
 
 // castActivationResults returns every activation result of one kind in a
-// captured slice ("damage-applied", "condition-applied", ...).
+// captured slice ("damage-applied", statusGivenKind, ...).
 func castActivationResults(acts []*storypb.Act, kind string) []*storypb.ActivationResult {
 	var out []*storypb.ActivationResult
 	for _, act := range acts {
@@ -342,12 +341,12 @@ func TestAcceptance_TrueStrikeDeliversAConditionWithNoRoll(t *testing.T) {
 	// The condition lands on the CASTER, not the target: True Strike gives
 	// the bard advantage on her next attack against the skeleton, so the
 	// skeleton holds nothing.
-	applied := castActivationResults(acts, "condition-applied")
+	applied := castActivationResults(acts, statusGivenKind)
 	require.Len(t, applied, 1, "one condition delivered")
 	require.Equal(t, "bella", applied[0].GetTarget().GetId(), "the act says the caster received it")
-	require.Equal(t, refs.Conditions.TrueStrike().String(), applied[0].GetRef())
+	require.Equal(t, statusRef(refs.Statuses.TrueStrike().ID), applied[0].GetRef())
 	require.Contains(t, conditionRefsOf(t, h.charRepo, "bella"),
-		refs.Conditions.TrueStrike().String(),
+		statusRef(refs.Statuses.TrueStrike().ID),
 		"the caster holds the condition her own cantrip granted")
 
 	requireLiveIsStory(bardCtx, t, h, castSessionID, "bella", acts)
@@ -412,14 +411,12 @@ func TestAcceptance_ViciousMockeryRollsASaveAndDeliversDamage(t *testing.T) {
 		"the roll's total IS the requested damage, never a second number beside it")
 
 	conditionsApplied := map[string]bool{}
-	for _, applied := range castActivationResults(acts, "condition-applied") {
+	for _, applied := range castActivationResults(acts, statusGivenKind) {
 		require.Equal(t, "skel-1", applied.GetTarget().GetId())
 		conditionsApplied[applied.GetRef()] = true
 	}
-	require.True(t, conditionsApplied[refs.Conditions.ViciousMockery().String()],
+	require.True(t, conditionsApplied[statusRef(refs.Statuses.ViciousMockery().ID)],
 		"the rider lands on the target beside the damage")
-	require.Equal(t, conditions.ViciousMockeryName, "Vicious Mockery",
-		"the condition's display name is the content's, and this pins the spelling the act carries")
 
 	requireLiveIsStory(bardCtx, t, h, castSessionID, "bella", acts)
 }

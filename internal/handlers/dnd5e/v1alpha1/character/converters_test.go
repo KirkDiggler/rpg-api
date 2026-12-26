@@ -19,6 +19,7 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/shared"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/tools"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/weapons"
 
@@ -895,172 +896,69 @@ func (s *ConvertersTestSuite) TestFeatureIDToDisplayName() {
 	assert.Equal(s.T(), "Unknown Feature", featureIDToDisplayName("unknown_feature"))
 }
 
-func (s *ConvertersTestSuite) TestConvertCharacterDataToProto_WithConditions() {
-	// Create test data with conditions - using toolkit's ref string format
-	testData := &toolkitchar.Data{
-		ID:    "test-char",
-		Name:  "Ragnar",
-		Level: 5,
-		Conditions: []json.RawMessage{
-			s.currentRagingJSON("test-char"),
-			s.currentBlessedJSON("test-char"),
-		},
+// The sheet's active conditions are the orchestrator's status rows (read in
+// the character's game), translated field for field: the enum from the
+// status id where one is minted, the title as the name, the detail as the
+// notes, the origin as the source. Nothing is parsed here and nothing is
+// named here; ConditionData carries nothing (a status row has no blob).
+func (s *ConvertersTestSuite) TestConvertCharacterDataToProto_ActiveConditionsAreTheStatusRows() {
+	rows := []status.StatusRow{
+		{Ref: status.RefOf("raging"), Title: "Raging", Detail: "+2 melee damage", From: status.OriginOfRef(refs.Features.Rage())},
+		{Ref: status.RefOf("blessed"), Title: "Blessed", Detail: "+1d4 to attacks and saves", Giver: "caster"},
+		{Ref: status.RefOf("warding_flare"), Title: "Warding Flare", Have: map[string]int{"uses": 1}},
 	}
-
-	// Convert to proto
-	result := s.convertWithArmorClass(testData)
-
-	// Verify conditions are converted
-	require.NotNil(s.T(), result, "Result should not be nil")
-	require.NotEmpty(s.T(), result.ActiveConditions, "ActiveConditions should be populated")
-	assert.Len(s.T(), result.ActiveConditions, 2, "Should have 2 conditions")
-
-	// Check first condition details (Raging)
-	ragingCondition := result.ActiveConditions[0]
-	assert.Equal(s.T(), dnd5ev1alpha1.ConditionId_CONDITION_ID_RAGING, ragingCondition.Id)
-	assert.Equal(s.T(), "Raging", ragingCondition.Name)
-	assert.Equal(s.T(), "dnd5e:features:rage", ragingCondition.Source)
-	assert.Zero(s.T(), ragingCondition.Duration, "no duration field is invented for composed data")
-	assert.NotEmpty(s.T(), ragingCondition.ConditionData, "ConditionData should contain raw JSON")
-
-	// Check second condition details (Blessed - no enum, should be UNSPECIFIED)
-	blessedCondition := result.ActiveConditions[1]
-	assert.Equal(s.T(), dnd5ev1alpha1.ConditionId_CONDITION_ID_UNSPECIFIED, blessedCondition.Id)
-	assert.Equal(s.T(), "Blessed", blessedCondition.Name)
-	assert.Equal(s.T(), refs.Spells.Bless().String(), blessedCondition.Source)
-	assert.Zero(s.T(), blessedCondition.Duration, "recipient data does not own its maintainer countdown")
-}
-
-// TestConvertCharacterDataToProto_ProjectsStoredProtectionFightingStyle
-// fixes the v1alpha1 projection seam used by the sandbox seeder. Finalized
-// toolkit character data persists the selected style as a condition; the
-// existing wire field must project that persisted selection rather than leave
-// FightingStyles empty.
-func (s *ConvertersTestSuite) TestConvertCharacterDataToProto_ProjectsStoredProtectionFightingStyle() {
-	testData := &toolkitchar.Data{
-		ID:    "test-protection-fighter",
-		Name:  "Protection Fighter",
-		Level: 1,
-		Conditions: []json.RawMessage{
-			json.RawMessage(`{
-				"ref": "dnd5e:conditions:fighting_style_protection",
-				"character_id": "test-protection-fighter"
-			}`),
-		},
-	}
-
-	result := s.convertWithArmorClass(testData)
-
-	require.NotNil(s.T(), result)
-	require.Len(s.T(), result.GetActiveConditions(), 1)
-	assert.Equal(s.T(), dnd5ev1alpha1.ConditionId_CONDITION_ID_FIGHTING_STYLE_PROTECTION,
-		result.GetActiveConditions()[0].GetId())
-	assert.Contains(s.T(), result.GetFightingStyles(), dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_PROTECTION)
-}
-
-func (s *ConvertersTestSuite) TestConvertCharacterDataToProto_EmptyConditions() {
-	// Create test data with no conditions
-	testData := &toolkitchar.Data{
-		ID:         "test-char",
-		Name:       "Fighter",
-		Level:      1,
-		Conditions: nil,
-	}
-
-	// Convert to proto
-	result := s.convertWithArmorClass(testData)
-
-	// Verify no conditions
-	require.NotNil(s.T(), result, "Result should not be nil")
-	assert.Empty(s.T(), result.ActiveConditions, "ActiveConditions should be empty")
-}
-
-func (s *ConvertersTestSuite) TestConvertCharacterDataToProto_InvalidConditionJSON() {
-	// Create test data with invalid condition JSON
-	testData := &toolkitchar.Data{
-		ID:    "test-char",
-		Name:  "Barbarian",
-		Level: 1,
-		Conditions: []json.RawMessage{
-			json.RawMessage(`{invalid json`),
-			json.RawMessage(`{
-				"ref": "dnd5e:conditions:prone",
-				"source": "trap",
-				"duration": 3
-			}`),
-		},
-	}
-
-	result, err := ConvertCharacterDataToProto(&CharacterProtoInput{Data: testData, ArmorClass: &dnd5ecombat.ACBreakdown{Total: 13}})
-	s.Require().Error(err)
-	s.Nil(result, "invalid conditions must not silently disappear from the sheet")
-}
-
-func (s *ConvertersTestSuite) TestConvertCharacterDataToProto_ConditionNameComesFromTheRegistry() {
-	testData := &toolkitchar.Data{
-		ID:    "test-char",
-		Name:  "Barbarian",
-		Level: 3,
-		Conditions: []json.RawMessage{
-			s.currentRagingJSON("test-char"),
-		},
-	}
-
-	result := s.convertWithArmorClass(testData)
-
-	require.Len(s.T(), result.ActiveConditions, 1)
-	assert.Equal(s.T(), "Raging", result.ActiveConditions[0].Name, "the registry's display name, not a local table")
-}
-
-// A condition the registry cannot name is an error, never a title-cased guess
-// or a silent skip (rpg-toolkit#2018).
-func (s *ConvertersTestSuite) TestConvertCharacterDataToProto_UnknownConditionRefFails() {
-	testData := &toolkitchar.Data{
-		ID:    "test-char",
-		Name:  "Rogue",
-		Level: 3,
-		Conditions: []json.RawMessage{
-			json.RawMessage(`{
-				"ref": "dnd5e:conditions:custom_effect",
-				"source": "spell",
-				"duration": 1
-			}`),
-		},
-	}
-
-	_, err := ConvertCharacterDataToProto(&CharacterProtoInput{
-		Data:       testData,
+	result, err := ConvertCharacterDataToProto(&CharacterProtoInput{
+		Data:       &toolkitchar.Data{ID: "test-char", Name: "Ragnar", Level: 5},
 		ArmorClass: &dnd5ecombat.ACBreakdown{Total: 13},
+		Statuses:   rows,
 	})
+	s.Require().NoError(err)
+	s.Require().Len(result.GetActiveConditions(), 3)
 
-	s.Require().Error(err)
-	s.Contains(err.Error(), "custom_effect")
+	raging := result.GetActiveConditions()[0]
+	s.Equal(dnd5ev1alpha1.ConditionId_CONDITION_ID_RAGING, raging.GetId())
+	s.Equal("Raging", raging.GetName())
+	s.Equal("+2 melee damage", raging.GetNotes())
+	s.Equal("dnd5e:features:rage", raging.GetSource(), "a ref origin is the ref's own text")
+	s.Empty(raging.GetConditionData())
+	s.Zero(raging.GetDuration(), "no duration is invented")
+
+	blessed := result.GetActiveConditions()[1]
+	s.Equal(dnd5ev1alpha1.ConditionId_CONDITION_ID_UNSPECIFIED, blessed.GetId(), "no enum is minted for blessed")
+	s.Equal("Blessed", blessed.GetName())
+	s.Empty(blessed.GetSource(), "no origin, no source: the giver has no home on this wire")
+	s.Empty(blessed.GetHave(), "a status keeping no count")
+
+	flare := result.GetActiveConditions()[2]
+	s.Equal(map[string]int32{"uses": 1}, flare.GetHave(), "a held status's counts, by name")
 }
 
-func (s *ConvertersTestSuite) TestConvertCharacterDataToProto_ConditionWithNoRef() {
-	// A condition without identity is refused, not silently omitted.
-	testData := &toolkitchar.Data{
-		ID:    "test-char",
-		Name:  "Fighter",
-		Level: 2,
-		Conditions: []json.RawMessage{
-			// Condition with no ref invalidates the conversion.
-			json.RawMessage(`{
-				"source": "unknown",
-				"duration": 2
-			}`),
-			// Valid condition with ref - should be included
-			json.RawMessage(`{
-				"ref": "dnd5e:conditions:dodging",
-				"source": "fear_spell",
-				"duration": 10
-			}`),
-		},
-	}
+// TestConvertCharacterDataToProto_ProjectsStoredProtectionFightingStyle: a
+// held fighting style status also fills FightingStyles, the field the
+// sandbox seeder reads.
+func (s *ConvertersTestSuite) TestConvertCharacterDataToProto_ProjectsStoredProtectionFightingStyle() {
+	result, err := ConvertCharacterDataToProto(&CharacterProtoInput{
+		Data:       &toolkitchar.Data{ID: "test-protection-fighter", Name: "Protection Fighter", Level: 1},
+		ArmorClass: &dnd5ecombat.ACBreakdown{Total: 13},
+		Statuses:   []status.StatusRow{{Ref: status.RefOf("fighting_style_protection"), Title: "Protection"}},
+	})
+	s.Require().NoError(err)
+	s.Require().Len(result.GetActiveConditions(), 1)
+	s.Equal(dnd5ev1alpha1.ConditionId_CONDITION_ID_FIGHTING_STYLE_PROTECTION, result.GetActiveConditions()[0].GetId())
+	s.Contains(result.GetFightingStyles(), dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_PROTECTION)
+}
 
-	result, err := ConvertCharacterDataToProto(&CharacterProtoInput{Data: testData, ArmorClass: &dnd5ecombat.ACBreakdown{Total: 13}})
-	s.Require().Error(err)
-	s.Nil(result, "missing identity cannot be projected as a sheet with fewer effects")
+func (s *ConvertersTestSuite) TestStatusSourceToProto() {
+	s.Equal("dnd5e:spells:bless", statusSourceToProto(status.OriginOfRef(refs.Spells.Bless())))
+	s.Equal("prop:the-mad-king/cooks-ledger", statusSourceToProto(status.OriginOfProp("the-mad-king/cooks-ledger")))
+	s.Equal("member:guard-1", statusSourceToProto(status.OriginOfMember("guard-1")))
+	s.Empty(statusSourceToProto(status.Origin{}))
+}
+
+func (s *ConvertersTestSuite) TestConvertCharacterDataToProto_NoStatusesIsNoConditions() {
+	result := s.convertWithArmorClass(&toolkitchar.Data{ID: "test-char", Name: "Fighter", Level: 1})
+	s.Empty(result.GetActiveConditions())
+	s.Empty(result.GetFightingStyles())
 }
 
 func (s *ConvertersTestSuite) TestGetFeatureActionType() {

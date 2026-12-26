@@ -18,6 +18,7 @@ import (
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/shared"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 
 	"github.com/KirkDiggler/rpg-api/internal/apierr"
 	"github.com/KirkDiggler/rpg-api/internal/entities"
@@ -40,6 +41,12 @@ type Config struct {
 	// character service that cannot equip is a wiring mistake to refuse at
 	// construction, not at the first equip.
 	Equipment Equipment
+
+	// StatusGames is the game of statuses each character's sheet is read in
+	// (NewStatusGames over the session's stores). REQUIRED: the toolkit
+	// loads a sheet's statuses from a game, and a world's status reads only
+	// in its world's.
+	StatusGames StatusGames
 }
 
 // Validate ensures all required dependencies are present
@@ -55,6 +62,9 @@ func (c *Config) Validate() error {
 	}
 	if c.Equipment == nil {
 		return apierr.InvalidArgument("equipment verbs are required")
+	}
+	if c.StatusGames == nil {
+		return apierr.InvalidArgument("status games are required")
 	}
 	if c.IDGenerator == nil {
 		return apierr.InvalidArgument("ID generator is required")
@@ -75,6 +85,7 @@ type Orchestrator struct {
 	projectLoaded projectLoadedCharacterFunc
 	foldAC        projectArmorClassFunc
 	equipment     Equipment
+	statusGames   StatusGames
 }
 
 // New creates a new character orchestrator
@@ -95,6 +106,7 @@ func New(cfg *Config) (*Orchestrator, error) {
 		projectLoaded: projectLoadedCharacter,
 		foldAC:        projectArmorClass,
 		equipment:     cfg.Equipment,
+		statusGames:   cfg.StatusGames,
 	}, nil
 }
 
@@ -727,7 +739,11 @@ func (o *Orchestrator) FinalizeDraft(ctx context.Context, input *FinalizeDraftIn
 	// standing, so the player can retry; folding after the save would leave a
 	// character nobody can read, no draft, and a roster that refuses to list
 	// (rpg-project#538 R11).
-	ac, err := o.foldAC(ctx, &projectArmorClassInput{Data: charData})
+	game, err := o.statusGames.GameOf(ctx, &GameOfInput{CharacterID: characterID})
+	if err != nil {
+		return nil, characterDataUnavailable(fmt.Errorf("status game of character %s: %w", characterID, err))
+	}
+	ac, err := o.foldAC(ctx, &projectArmorClassInput{Data: charData, Game: game.Game})
 	if err != nil {
 		return nil, characterDataUnavailable(fmt.Errorf("project armour class of character %s: %w", characterID, err))
 	}
@@ -762,7 +778,7 @@ func (o *Orchestrator) FinalizeDraft(ctx context.Context, input *FinalizeDraftIn
 		return nil, fmt.Errorf("failed to load character from data: %w", err)
 	}
 
-	return &FinalizeDraftOutput{Character: finalChar, ArmorClass: ac.ArmorClass}, nil
+	return &FinalizeDraftOutput{Character: finalChar, ArmorClass: ac.ArmorClass, Statuses: ac.Statuses}, nil
 }
 
 // ListRaces returns all available races
@@ -893,7 +909,11 @@ func (o *Orchestrator) GetCharacter(ctx context.Context, input *GetCharacterInpu
 		return nil, apierr.Internal("failed to get character: repository returned no character data")
 	}
 
-	ac, err := o.foldAC(ctx, &projectArmorClassInput{Data: result.Character.Data})
+	game, err := o.statusGames.GameOf(ctx, &GameOfInput{CharacterID: input.CharacterID})
+	if err != nil {
+		return nil, characterDataUnavailable(fmt.Errorf("status game of character %s: %w", input.CharacterID, err))
+	}
+	ac, err := o.foldAC(ctx, &projectArmorClassInput{Data: result.Character.Data, Game: game.Game})
 	if err != nil {
 		return nil, characterDataUnavailable(fmt.Errorf("project armour class of character %s: %w", input.CharacterID, err))
 	}
@@ -901,6 +921,7 @@ func (o *Orchestrator) GetCharacter(ctx context.Context, input *GetCharacterInpu
 	return &GetCharacterOutput{
 		Character:  result.Character,
 		ArmorClass: ac.ArmorClass,
+		Statuses:   ac.Statuses,
 	}, nil
 }
 
@@ -1032,11 +1053,15 @@ func (o *Orchestrator) projectEquipped(ctx context.Context, changed *sdk.EquipOu
 	if changed == nil || changed.Character == nil {
 		return nil, characterDataUnavailable(errors.New("equip verb returned no saved record"))
 	}
-	loaded, err := loadCharacter(ctx, &loadCharacterInput{Data: changed.Character})
+	game, err := o.statusGames.GameOf(ctx, &GameOfInput{CharacterID: changed.Character.ID})
+	if err != nil {
+		return nil, characterDataUnavailable(fmt.Errorf("status game of equipped character: %w", err))
+	}
+	loaded, err := loadCharacter(ctx, &loadCharacterInput{Data: changed.Character, Game: game.Game})
 	if err != nil {
 		return nil, characterDataUnavailable(fmt.Errorf("failed to load equipped character: %w", err))
 	}
-	post, err := o.projectLoaded(ctx, &ProjectLoadedCharacterInput{Character: loaded.Character})
+	post, err := o.projectLoaded(ctx, &ProjectLoadedCharacterInput{Character: loaded.Character, Game: game.Game})
 	if err != nil {
 		return nil, characterDataUnavailable(fmt.Errorf("failed to project equipped character: %w", err))
 	}
@@ -1087,6 +1112,7 @@ func (o *Orchestrator) ListCharacters(ctx context.Context, input *ListCharacters
 		return &ListCharactersOutput{
 			Characters:    result.Characters,
 			ArmorClasses:  acs.ArmorClasses,
+			Statuses:      acs.Statuses,
 			NextPageToken: "", // TODO: Add pagination support
 			TotalSize:     len(result.Characters),
 		}, nil
@@ -1109,6 +1135,7 @@ func (o *Orchestrator) ListCharacters(ctx context.Context, input *ListCharacters
 		return &ListCharactersOutput{
 			Characters:    result.Characters,
 			ArmorClasses:  acs.ArmorClasses,
+			Statuses:      acs.Statuses,
 			NextPageToken: "", // TODO: Add pagination support
 			TotalSize:     len(result.Characters),
 		}, nil
@@ -1124,6 +1151,7 @@ type projectArmorClassesInput struct {
 
 type projectArmorClassesOutput struct {
 	ArmorClasses map[string]*combat.ACBreakdown
+	Statuses     map[string][]status.StatusRow
 }
 
 // projectArmorClasses folds every listed sheet's armour class through the
@@ -1140,19 +1168,27 @@ func (o *Orchestrator) projectArmorClasses(
 	}
 
 	acs := make(map[string]*combat.ACBreakdown, len(input.Characters))
+	rows := make(map[string][]status.StatusRow, len(input.Characters))
 	for _, listed := range input.Characters {
 		if listed == nil || listed.Data == nil {
 			return nil, apierr.Internal(errListedCharacterMissingData)
 		}
 		id := listed.Data.ID
-		ac, err := o.foldAC(ctx, &projectArmorClassInput{Data: listed.Data})
+		// Each listed character is read in its own game: two characters on
+		// one list can be seated in two runs of two worlds.
+		game, err := o.statusGames.GameOf(ctx, &GameOfInput{CharacterID: id})
+		if err != nil {
+			return nil, apierr.WrapWithCodef(err, apierr.CodeInternal, errListedCharacterUnprojectable, id)
+		}
+		ac, err := o.foldAC(ctx, &projectArmorClassInput{Data: listed.Data, Game: game.Game})
 		if err != nil {
 			return nil, apierr.WrapWithCodef(err, apierr.CodeInternal, errListedCharacterUnprojectable, id)
 		}
 		acs[id] = ac.ArmorClass
+		rows[id] = ac.Statuses
 	}
 
-	return &projectArmorClassesOutput{ArmorClasses: acs}, nil
+	return &projectArmorClassesOutput{ArmorClasses: acs, Statuses: rows}, nil
 }
 
 // DeleteCharacter deletes a character permanently

@@ -5,22 +5,22 @@ package session_test
 
 import (
 	"context"
-	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/KirkDiggler/rpg-api/internal/testsupport/levelfixture"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/abilities"
 	tkcharacter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/classes"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/conditions"
 	tkdungeonspec "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter/dungeonspec"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/fightingstyles"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/proficiencies"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/races"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/shared"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/weapons"
+
+	"github.com/KirkDiggler/rpg-api/internal/testsupport/levelfixture"
 
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
@@ -44,15 +44,28 @@ func dualWieldingFighter(
 	t *testing.T, id, playerID string, fightingStyle bool,
 ) *tkcharacter.Data {
 	t.Helper()
+	scores := shared.AbilityScores{
+		abilities.STR: 16, abilities.DEX: 14, abilities.CON: 14,
+		abilities.INT: 10, abilities.WIS: 12, abilities.CHA: 8,
+	}
+	// What a level-3 fighter holds, made the way creation makes it, so the
+	// fighting style's status records the class origin it came from.
+	var style *fightingstyles.FightingStyle
+	if fightingStyle {
+		twoWeapon := fightingstyles.TwoWeaponFighting
+		style = &twoWeapon
+	}
+	held, err := tkcharacter.StatusesAtLevel(&tkcharacter.StatusesAtLevelInput{
+		Class: classes.Fighter, Level: 3, FightingStyle: style, Race: races.Human, Scores: scores,
+	})
+	require.NoError(t, err)
 	sheet := &tkcharacter.Data{
 		ID: id, PlayerID: playerID, Name: id, Level: 3,
 		Levels:  levelfixture.Synthetic(classes.Fighter, 3),
 		ClassID: classes.Fighter, RaceID: races.Human,
-		AbilityScores: shared.AbilityScores{
-			abilities.STR: 16, abilities.DEX: 14, abilities.CON: 14,
-			abilities.INT: 10, abilities.WIS: 12, abilities.CHA: 8,
-		},
-		HitPoints: 24, MaxHitPoints: 28, ProficiencyBonus: 2,
+		AbilityScores: scores,
+		Statuses:      held.Statuses,
+		HitPoints:     24, MaxHitPoints: 28, ProficiencyBonus: 2,
 		WeaponProficiencies: []proficiencies.Weapon{proficiencies.WeaponMartial},
 		Inventory: []tkcharacter.InventoryItemData{
 			{Type: shared.EquipmentTypeWeapon, ID: weapons.Shortsword, Quantity: 1},
@@ -62,12 +75,6 @@ func dualWieldingFighter(
 			tkcharacter.SlotMainHand: weapons.Shortsword,
 			tkcharacter.SlotOffHand:  weapons.Scimitar,
 		},
-	}
-	if fightingStyle {
-		condition := conditions.NewFightingStyleTwoWeaponFightingCondition(id)
-		blob, err := condition.ToJSON()
-		require.NoError(t, err)
-		sheet.Conditions = []json.RawMessage{blob}
 	}
 	return sheet
 }
@@ -184,16 +191,21 @@ func TestAcceptance_OffHandAttackIsASecondServerDeclaration(t *testing.T) {
 			require.Len(t, struck.GetDamageComponents(), tc.wantComponents)
 			if tc.fightingStyle {
 				feature := struck.GetDamageComponents()[1]
-				require.Equal(t, "feature", feature.GetSource())
+				require.Equal(t, statusSourceKind, feature.GetSource())
 				require.NotNil(t, feature.GetRoll())
 				require.Len(t, feature.GetRoll().GetModifiers(), 1)
 				require.Equal(t, "Two-Weapon Fighting", feature.GetRoll().GetModifiers()[0].GetSource())
 				require.Equal(t, int32(3), feature.GetRoll().GetModifiers()[0].GetValue())
 				require.Empty(t, feature.GetRoll().GetDice(), "the restored modifier is flat")
-				twf := refs.Conditions.FightingStyleTwoWeaponFighting().String()
+				twf := statusRef(refs.Statuses.FightingStyleTwoWeaponFighting().ID)
 				require.Equal(t, twf, feature.GetRoll().GetModifiers()[0].GetSourceRef(),
 					"the modifier names its provider (rpg-project#643 D)")
 				require.Equal(t, twf, feature.GetSourceRef(), "the component names its provider (rpg-project#643 C)")
+				// The fighting style's status came from the fighter class, as
+				// creation records it.
+				require.Equal(t, originRef, feature.GetOriginKind())
+				require.Equal(t, refs.Classes.Fighter().String(), feature.GetOriginId())
+				require.Equal(t, refs.Classes.Fighter().String(), feature.GetRoll().GetModifiers()[0].GetOriginId())
 			}
 
 			stored := storedSheetOf(t, h.charRepo, "alice")

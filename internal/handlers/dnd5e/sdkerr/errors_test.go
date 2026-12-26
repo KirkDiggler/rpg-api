@@ -16,6 +16,7 @@ import (
 
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+	tkstatus "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 
 	sessionorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/session"
 )
@@ -60,6 +61,7 @@ func sentinelCases() []sentinelCase {
 		// NOT_FOUND -- the caller named something that does not exist.
 		{"ErrNoSession", sdk.ErrNoSession, codes.NotFound},
 		{"ErrNoEncounter", sdk.ErrNoEncounter, codes.NotFound},
+		{"ErrUnlandedAct", sdk.ErrUnlandedAct, codes.FailedPrecondition},
 		// Hold's probe-law collapse sentinel (rpg-project#368): the SAME
 		// sentinel answers "this dungeon has no prop by that id" and every
 		// refusal about a prop the member cannot see, so this is one row
@@ -100,6 +102,7 @@ func sentinelCases() []sentinelCase {
 		{"ErrNoSessionID", sdk.ErrNoSessionID, codes.InvalidArgument},
 		{"ErrNoEncounterID", sdk.ErrNoEncounterID, codes.InvalidArgument},
 		{"ErrInvalidWorld", sdk.ErrInvalidWorld, codes.InvalidArgument},
+		{"ErrNotOnWorldList", sdk.ErrNotOnWorldList, codes.InvalidArgument},
 		{"ErrNoCause", sdk.ErrNoCause, codes.InvalidArgument},
 		{"ErrNoDeclarationID", sdk.ErrNoDeclarationID, codes.InvalidArgument},
 		// ErrInvalidUnpackRequest (Unpack, rpg-toolkit#1544) is
@@ -381,6 +384,12 @@ func TestStatusError_OnlyAMovedOnOfferIsAborted(t *testing.T) {
 // does not fail on them -- each entry's reason is documented either in
 // errors.go or beside the relevant allowlist entry here.
 var errorsGoDefaultCaseSentinels = map[string]bool{
+	// A SERVER DEFECT: every launch names the host's world, which the auth
+	// boundary resolves and refuses when empty before any launch
+	// (lobby trustedWorld). A launch reaching the SDK with no world is this
+	// server's bug, never a caller's, so Internal is the honest code.
+	"ErrNoWorld": true,
+
 	// The SDK's repository-facing contract sentinel: the Manager translates
 	// it into a caller-facing one (ErrNoSession, ErrNoEncounter, ...) before
 	// any verb returns, so it should never reach a handler. See errors.go's
@@ -513,6 +522,19 @@ func TestStatusError_UnmappedSentinelFallsBackToInternal(t *testing.T) {
 	st, ok := status.FromError(got)
 	require.True(t, ok)
 	require.Equal(t, codes.Internal, st.Code())
+}
+
+// A broken world entry (on the list, does not compile) is FAILED_PRECONDITION
+// in the compiler's words, told apart from a status not on the list
+// (INVALID_ARGUMENT), even wrapped as a verb wraps it.
+func TestStatusError_ABrokenWorldEntryIsFailedPrecondition(t *testing.T) {
+	broken := fmt.Errorf("give %q: %w: changes[0].luckier", "luckier-by-far", tkstatus.ErrBroken)
+	got := status.Convert(StatusError(broken))
+	require.Equal(t, codes.FailedPrecondition, got.Code())
+	require.Contains(t, got.Message(), "luckier-by-far")
+
+	notListed := fmt.Errorf("launch: %w", sdk.ErrNotOnWorldList)
+	require.Equal(t, codes.InvalidArgument, status.Code(StatusError(notListed)))
 }
 
 func TestStatusError_Nil_ReturnsNil(t *testing.T) {

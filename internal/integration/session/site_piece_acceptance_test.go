@@ -118,7 +118,7 @@ func storedSiteHash(t *testing.T, h *acceptanceHarness, run string) string {
 func freshSessionHandler(t *testing.T, h *acceptanceHarness, sites *sessionorch.Sites) *sessionhandler.Handler {
 	t.Helper()
 	orch, err := sessionorch.New(sessionorch.Config{
-		Redis: h.redis, Characters: h.charRepo, TTL: 24 * time.Hour, Dice: testDice{},
+		Redis: h.redis, WorldStatuses: worldStatusesOn(h.redis), Characters: h.charRepo, TTL: 24 * time.Hour, Dice: testDice{},
 		PresentationIDs: idgen.NewSequential("presentation"), AnswerWhole: true, Sites: sites,
 	})
 	require.NoError(t, err)

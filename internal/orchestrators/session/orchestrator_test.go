@@ -42,7 +42,7 @@ func (s *OrchestratorTestSuite) TestNew_WithEveryCapabilitySupplied_Succeeds() {
 	defer func() { _ = client.Close() }()
 
 	orch, err := sessionorch.New(sessionorch.Config{
-		Redis:           client,
+		Redis: client, WorldStatuses: worldStatusesOn(client),
 		Characters:      charactermock.NewMockRepository(ctrl),
 		TTL:             24 * time.Hour,
 		PresentationIDs: idgen.NewSequential("presentation"),
@@ -75,7 +75,7 @@ func (s *OrchestratorTestSuite) TestNew_DiceOverride_IsHonored() {
 	defer func() { _ = client.Close() }()
 
 	orch, err := sessionorch.New(sessionorch.Config{
-		Redis: client, Characters: charactermock.NewMockRepository(ctrl),
+		Redis: client, WorldStatuses: worldStatusesOn(client), Characters: charactermock.NewMockRepository(ctrl),
 		TTL: 24 * time.Hour, Dice: fixedRoller{value: 20},
 		PresentationIDs: idgen.NewSequential("presentation"),
 	})
@@ -91,8 +91,8 @@ func (s *OrchestratorTestSuite) TestNew_MissingCharacters_Errors() {
 	defer func() { _ = client.Close() }()
 
 	_, err := sessionorch.New(sessionorch.Config{
-		Redis: client,
-		TTL:   24 * time.Hour,
+		Redis: client, WorldStatuses: worldStatusesOn(client),
+		TTL: 24 * time.Hour,
 	})
 	s.Require().Error(err)
 }
@@ -102,7 +102,7 @@ func (s *OrchestratorTestSuite) TestNew_InvalidStaleTargetPolicyFailsConstructio
 	client := goredis.NewClient(&goredis.Options{Addr: s.miniredis.Addr()})
 	defer func() { _ = client.Close() }()
 	orch, err := sessionorch.New(sessionorch.Config{
-		Redis: client, Characters: charactermock.NewMockRepository(ctrl), StaleTargetPolicy: "typo",
+		Redis: client, WorldStatuses: worldStatusesOn(client), Characters: charactermock.NewMockRepository(ctrl), StaleTargetPolicy: "typo",
 	})
 	s.Nil(orch)
 	s.ErrorIs(err, sdk.ErrIncompleteConfig)
@@ -116,7 +116,7 @@ func (s *OrchestratorTestSuite) TestNew_AnswerWholeWithARunnerFailsConstruction(
 	client := goredis.NewClient(&goredis.Options{Addr: s.miniredis.Addr()})
 	defer func() { _ = client.Close() }()
 	orch, err := sessionorch.New(sessionorch.Config{
-		Redis: client, Characters: charactermock.NewMockRepository(ctrl),
+		Redis: client, WorldStatuses: worldStatusesOn(client), Characters: charactermock.NewMockRepository(ctrl),
 		AnswerWhole: true, Continuations: sessionorch.NewInProcessContinuationRunner(),
 	})
 	s.Nil(orch)
@@ -149,7 +149,7 @@ func (s *OrchestratorTestSuite) TestNew_WiresADriverWithOrWithoutOne() {
 
 	base := func() sessionorch.Config {
 		return sessionorch.Config{
-			Redis: client, Characters: charactermock.NewMockRepository(ctrl),
+			Redis: client, WorldStatuses: worldStatusesOn(client), Characters: charactermock.NewMockRepository(ctrl),
 			TTL: 24 * time.Hour, PresentationIDs: idgen.NewSequential("presentation"),
 		}
 	}

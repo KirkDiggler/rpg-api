@@ -11,6 +11,47 @@ This is a living doc. Edit it in the same PR that invalidates a line. Don't let 
 
 ## Active work
 
+**Statuses flip, R1 part A (draft PR #1417, `feat/statuses-flip`)**: the five
+toolkit modules are pinned at pre-release pseudo-versions where
+`rulebooks/dnd5e/conditions` and `effects` are gone and a sheet holds
+`Statuses []status.Data`. Every out-of-session character read asks
+`character.StatusGames` (`internal/orchestrators/character/status_game.go`)
+for the game: the session's door `Manager.WorldOf` answers the character's
+world list (empty with no run), and `status.RulebookGame().WithWorld` makes
+the game, in which a world status with no list is inert. The sheet is read
+with `ReadStatusesIn(game)` then `HeldStatusView`. The world list is the
+world's, kept by world id with no expiry in
+`internal/repositories/worldstatuses` (one Redis hash per world); the session
+reads it through `Config.WorldStatuses` and every launch names its world
+(`LaunchInput.World`). A site names a status and writes none of its words
+(rpg-project#1932): the compiler refuses a root `statuses:` section, a
+relocating status's region is the giving's `place:`, and session judges each
+id the site names against the rulebook and the world's list at save, read,
+rename and launch (`sdk.ErrNotOnWorldList`, INVALID_ARGUMENT). Nothing writes
+the list on a save or a launch. **The castle's five statuses live in a starter
+list that ships with the game — an assumption resting on an unanswered
+question** (where they live is the operator's call):
+`internal/repositories/worldstatuses/world-statuses.yaml`, embedded, checked
+entry by entry with `status.CheckWorld` at boot (a bad entry fails startup),
+and read LIVE as part of every world's list by one wrapper,
+`internal/repositories/worldstatuses/starter.go`: a session sees the starter
+list plus the world's own stored entries, nothing is copied into a world's
+store, and a world's own entry under a starter id is refused. Shipped sites
+load at boot against the starter list. The wrapper's `AddMissing` is the one
+write of a world's own entry and checks each new entry with
+`status.CheckWorld`; it has NO production caller today (no studio verb writes
+a world entry yet), so the starter list is the only source and the store
+waits for authoring. A broken entry given in play (`status.ErrBroken`) fails
+the verb as FAILED_PRECONDITION, told apart from not-on-the-list.
+The wire's condition fields are filled from the toolkit's status rows, field
+for field, and since rpg-api-protos v0.1.322 (#489) also in the statuses' own
+shape: roll parts and reactions carry `origin_kind`/`origin_id`, condition
+messages carry `have`, declarations and candidates carry `StatusPreviewRow`s,
+the join carries `StatusRow`s, areas carry `cells`, and noticing carries
+`Dimmed`. Each is copied from the session, never derived. Open for the web:
+the act result kind crosses as `status-given`; the web matches
+`condition-applied` today.
+
 **The act stream, session v1alpha2 (rpg-project#630)** — `StoryService`
 (`StreamEvents`, `GetStory`) in `internal/handlers/dnd5e/session/v1alpha2/`
 serves one member's acts, folded by the session SDK from that member's own

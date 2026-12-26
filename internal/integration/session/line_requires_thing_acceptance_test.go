@@ -62,7 +62,7 @@ func newHasScene(t *testing.T) *hasScene {
 		})
 		require.NoError(t, err)
 	}
-	_, err = h.manager.Manager.Launch(context.Background(), &sdk.LaunchInput{
+	_, err = h.launchInWorld(&sdk.LaunchInput{
 		Session: hasRun, Dungeon: dungeon.Spec, DungeonKey: hasSite, Party: []string{"alice", "bob"},
 	})
 	require.NoError(t, err)

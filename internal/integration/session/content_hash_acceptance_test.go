@@ -70,7 +70,8 @@ func (s *ContentHashSuite) SetupSuite() {
 	s.Require().NoError(err)
 	s.world = dungeonstest.WorldStore(s.T())
 	registry, err := dungeons.NewRegistry(&dungeons.RegistryConfig{
-		Shipped: shipped, World: s.world, Authoring: true, Projector: projector,
+		WorldStatuses: worldStatusesOn(s.h.redis),
+		Shipped:       shipped, World: s.world, Authoring: true, Projector: projector,
 	})
 	s.Require().NoError(err)
 

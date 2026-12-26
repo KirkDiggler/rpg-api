@@ -16,7 +16,6 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character/choices"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/classes"
 	dnd5ecombat "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/combat"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/conditions"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/damage"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/equipment"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/features"
@@ -34,6 +33,7 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/shared"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/skills"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/tools"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/weapons"
 )
@@ -1183,6 +1183,7 @@ func createValidationFromProgress(progress toolkitchar.Progress) *dnd5ev1alpha1.
 func convertCharacterToProto(
 	char *toolkitchar.Character,
 	armorClass *dnd5ecombat.ACBreakdown,
+	statuses []status.StatusRow,
 ) (*dnd5ev1alpha1.Character, error) {
 	if char == nil {
 		return nil, errors.New(errCharacterRequired)
@@ -1191,7 +1192,7 @@ func convertCharacterToProto(
 	if err != nil {
 		return nil, fmt.Errorf("serialize character: %w", err)
 	}
-	return ConvertCharacterDataToProto(&CharacterProtoInput{Data: data, ArmorClass: armorClass})
+	return ConvertCharacterDataToProto(&CharacterProtoInput{Data: data, ArmorClass: armorClass, Statuses: statuses})
 }
 
 // CharacterProtoInput is one stored sheet and the armour class folded for it.
@@ -1200,6 +1201,10 @@ func convertCharacterToProto(
 type CharacterProtoInput struct {
 	Data       *toolkitchar.Data
 	ArmorClass *dnd5ecombat.ACBreakdown
+	// Statuses is the sheet's held status rows, read by the orchestrator in
+	// the character's game. They fill today's active_conditions and
+	// fighting_styles until the wire carries status rows of its own.
+	Statuses []status.StatusRow
 }
 
 // ConvertCharacterDataToProto converts toolkit character.Data plus its folded
@@ -1413,48 +1418,28 @@ func ConvertCharacterDataToProto(in *CharacterProtoInput) (*dnd5ev1alpha1.Charac
 		}
 	}
 
-	// Convert conditions (active status effects like "raging", "poisoned", etc.)
-	if len(data.Conditions) > 0 {
-		for _, conditionJSON := range data.Conditions {
-			// The toolkit routes its current ref shape and owns all instance meaning.
-			// The API retains only the existing opaque source/duration fields for current
-			// unmigrated payloads; it never reads a linked bag or reconstructs a clock.
-			var conditionData struct {
-				Source   string `json:"source"`
-				Duration int32  `json:"duration"`
-			}
-			if err := json.Unmarshal(conditionJSON, &conditionData); err != nil {
-				return nil, fmt.Errorf("character %s: condition data: %w", data.ID, err)
-			}
-			loaded, err := conditions.LoadJSON(conditionJSON)
-			if err != nil {
-				return nil, fmt.Errorf("character %s: condition: %w", data.ID, err)
-			}
-			description, err := conditions.DescribeCondition(&conditions.DescribeConditionInput{Condition: loaded})
-			if err != nil {
-				return nil, fmt.Errorf("character %s: condition description: %w", data.ID, err)
-			}
-			conditionID := loaded.Ref().ID
-			conditionEnum := conditionIDToEnum(conditionID)
-			display := description.Display
-			conditionName := display.Name
-			if fightingStyle := conditionIDToFightingStyle(conditionID); fightingStyle != dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_UNSPECIFIED {
-				char.FightingStyles = append(char.FightingStyles, fightingStyle)
-			}
-
-			source := conditionData.Source
-			if description.Origin != nil {
-				source = description.Origin.Ref.String()
-			}
-			char.ActiveConditions = append(char.ActiveConditions, &dnd5ev1alpha1.Condition{
-				Id:            conditionEnum,
-				Name:          conditionName,
-				Notes:         display.Detail,
-				Source:        source,
-				Duration:      conditionData.Duration,
-				ConditionData: conditionJSON, // Pass through raw JSON for UI display
-			})
+	// The sheet's held statuses, as the toolkit's rows read in the character's
+	// game, onto today's (to-be-deprecated) condition and fighting-style
+	// fields. A status id is the old condition id (raging,
+	// fighting_style_archery), so the enums map by the row's status id; a
+	// status with no enum (a world's, warmed-up) is CONDITION_ID_UNSPECIFIED
+	// with its own title. Duration and the raw condition JSON have no source
+	// in a status row and stay empty.
+	for _, row := range in.Statuses {
+		statusID := ""
+		if row.Ref != nil {
+			statusID = row.Ref.ID
 		}
+		if fightingStyle := conditionIDToFightingStyle(statusID); fightingStyle != dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_UNSPECIFIED {
+			char.FightingStyles = append(char.FightingStyles, fightingStyle)
+		}
+		char.ActiveConditions = append(char.ActiveConditions, &dnd5ev1alpha1.Condition{
+			Id:     conditionIDToEnum(statusID),
+			Name:   row.Title,
+			Notes:  row.Detail,
+			Source: statusSourceToProto(row.From),
+			Have:   statusHaveToProto(row.Have),
+		})
 	}
 
 	// Convert equipment slots
@@ -3519,34 +3504,32 @@ func toTitleCase(s string) string {
 // Uses toolkit refs for type-safe comparison - no magic strings
 func conditionIDToEnum(id string) dnd5ev1alpha1.ConditionId {
 	switch id {
-	case refs.Conditions.Raging().ID:
+	case refs.Statuses.Raging().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_RAGING
-	case refs.Conditions.BrutalCritical().ID:
+	case refs.Statuses.BrutalCritical().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_BRUTAL_CRITICAL
-	case refs.Conditions.SneakAttack().ID:
+	case refs.Statuses.SneakAttack().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_SNEAK_ATTACK
 	case refs.Features.DivineSmite().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_DIVINE_SMITE
-	case refs.Conditions.FightingStyleDueling().ID:
+	case refs.Statuses.FightingStyleDueling().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_FIGHTING_STYLE_DUELING
-	case refs.Conditions.FightingStyleTwoWeaponFighting().ID:
+	case refs.Statuses.FightingStyleTwoWeaponFighting().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_FIGHTING_STYLE_TWO_WEAPON_FIGHTING
-	case refs.Conditions.FightingStyleGreatWeaponFighting().ID:
+	case refs.Statuses.FightingStyleGreatWeaponFighting().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_FIGHTING_STYLE_GREAT_WEAPON_FIGHTING
-	case refs.Conditions.FightingStyleArchery().ID:
+	case refs.Statuses.FightingStyleArchery().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_FIGHTING_STYLE_ARCHERY
-	case refs.Conditions.FightingStyleDefense().ID:
+	case refs.Statuses.FightingStyleDefense().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_FIGHTING_STYLE_DEFENSE
-	case refs.Conditions.FightingStyleProtection().ID:
+	case refs.Statuses.FightingStyleProtection().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_FIGHTING_STYLE_PROTECTION
-	case refs.Conditions.UnarmoredDefense().ID:
+	case refs.Statuses.UnarmoredDefense().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_UNARMORED_DEFENSE
-	case refs.Conditions.ImprovedCritical().ID:
+	case refs.Statuses.ImprovedCritical().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_IMPROVED_CRITICAL
-	case refs.Conditions.MartialArts().ID:
+	case refs.Statuses.MartialArts().ID:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_MARTIAL_ARTS
-	case refs.Conditions.UnarmoredMovement().ID:
-		return dnd5ev1alpha1.ConditionId_CONDITION_ID_UNARMORED_MOVEMENT
 	default:
 		return dnd5ev1alpha1.ConditionId_CONDITION_ID_UNSPECIFIED
 	}
@@ -3556,17 +3539,17 @@ func conditionIDToEnum(id string) dnd5ev1alpha1.ConditionId {
 // existing Character.fighting_styles wire field.
 func conditionIDToFightingStyle(id string) dnd5ev1alpha1.FightingStyle {
 	switch id {
-	case refs.Conditions.FightingStyleArchery().ID:
+	case refs.Statuses.FightingStyleArchery().ID:
 		return dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_ARCHERY
-	case refs.Conditions.FightingStyleDefense().ID:
+	case refs.Statuses.FightingStyleDefense().ID:
 		return dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_DEFENSE
-	case refs.Conditions.FightingStyleDueling().ID:
+	case refs.Statuses.FightingStyleDueling().ID:
 		return dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_DUELING
-	case refs.Conditions.FightingStyleGreatWeaponFighting().ID:
+	case refs.Statuses.FightingStyleGreatWeaponFighting().ID:
 		return dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_GREAT_WEAPON_FIGHTING
-	case refs.Conditions.FightingStyleProtection().ID:
+	case refs.Statuses.FightingStyleProtection().ID:
 		return dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_PROTECTION
-	case refs.Conditions.FightingStyleTwoWeaponFighting().ID:
+	case refs.Statuses.FightingStyleTwoWeaponFighting().ID:
 		return dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_TWO_WEAPON_FIGHTING
 	default:
 		return dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_UNSPECIFIED
@@ -3698,4 +3681,33 @@ func convertInventoryToProto(rows []toolkitchar.InventoryItemData) []*dnd5ev1alp
 		})
 	}
 	return items
+}
+
+// statusSourceToProto is a held status's origin as the wire's condition
+// source: a ref's own text when the status came from content named by a ref
+// ("dnd5e:spells:bless", the form this field has always carried), the
+// origin's text form ("prop:the-mad-king/cooks-ledger") for an origin with no
+// ref, and empty when none is recorded.
+func statusSourceToProto(from status.Origin) string {
+	switch {
+	case from.IsZero():
+		return ""
+	case from.Kind == status.OriginRef:
+		return from.ID
+	default:
+		return from.String()
+	}
+}
+
+// statusHaveToProto copies a held status's counts by name (Warding Flare's
+// "uses"); nil in stays nil.
+func statusHaveToProto(have map[string]int) map[string]int32 {
+	if len(have) == 0 {
+		return nil
+	}
+	out := make(map[string]int32, len(have))
+	for name, left := range have {
+		out[name] = int32(left) //nolint:gosec // a status's count fits int32
+	}
+	return out
 }

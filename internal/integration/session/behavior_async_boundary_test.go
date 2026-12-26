@@ -8,6 +8,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 	"github.com/KirkDiggler/rpg-api/internal/auth"
 	"github.com/KirkDiggler/rpg-api/internal/entities"
@@ -16,7 +18,6 @@ import (
 	"github.com/KirkDiggler/rpg-api/internal/pkg/idgen"
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 	"github.com/KirkDiggler/rpg-api/internal/sessionworld"
-	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 )
 
 // The gate controls scheduling only, then hands the unchanged continuation to
@@ -28,7 +29,7 @@ func (s *BehaviorPatrolSuite) TestCanonicalWorldAfterEarlyAnswerKeepsItsGuardAnd
 	die := &behaviorScript{faces: []behaviorFace{{100, 1}, {100, 1}}}
 	h := newAcceptanceHarnessAnswering(t, die, nil, false)
 	gate := &heldContinuations{inner: sessionorch.NewInProcessContinuationRunner()}
-	orch, err := sessionorch.New(sessionorch.Config{Redis: h.redis, Characters: h.charRepo, TTL: time.Hour, Dice: die, Continuations: gate, PresentationIDs: idgen.NewSequential("async-behavior")})
+	orch, err := sessionorch.New(sessionorch.Config{Redis: h.redis, WorldStatuses: worldStatusesOn(h.redis), Characters: h.charRepo, TTL: time.Hour, Dice: die, Continuations: gate, PresentationIDs: idgen.NewSequential("async-behavior")})
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		drain, cancel := context.WithTimeout(context.Background(), 10*time.Second)

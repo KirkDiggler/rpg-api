@@ -32,7 +32,7 @@ func TestARefusedActivationWithNoPlaceIsStillReportedOnNoPath(t *testing.T) {
 	d, good, bad := activateRowCompiled(t)
 
 	// The reference: the file that says the word is placed at its row.
-	placed, err := contentRefusals(d.Spec, bad)
+	placed, err := contentRefusals(d.Spec, bad, nil)
 	require.NoError(t, err)
 	require.Len(t, placed, 1)
 	require.Equal(t, "behaviorDefinitions.lieutenant-policy.table.time[0]", placed[0].Path)
@@ -54,7 +54,7 @@ func TestARefusedActivationWithNoPlaceIsStillReportedOnNoPath(t *testing.T) {
 			var got []FieldError
 			require.NotPanics(t, func() {
 				var gotErr error
-				got, gotErr = contentRefusals(d.Spec, c.raw)
+				got, gotErr = contentRefusals(d.Spec, c.raw, nil)
 				require.NoError(t, gotErr)
 			})
 			require.Len(t, got, 1, "the refusal is reported once, never dropped")

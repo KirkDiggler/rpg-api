@@ -13,6 +13,9 @@ import (
 	goredis "github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/suite"
 
+	toolkitchar "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/races"
+
 	"github.com/KirkDiggler/rpg-api/internal/auth"
 	"github.com/KirkDiggler/rpg-api/internal/entities"
 	lobbyhandler "github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/lobby/v1alpha1"
@@ -21,8 +24,6 @@ import (
 	"github.com/KirkDiggler/rpg-api/internal/pkg/idgen"
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 	lobbyrepo "github.com/KirkDiggler/rpg-api/internal/repositories/lobby"
-	toolkitchar "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/races"
 
 	lobbyv1alpha1 "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/lobby/v1alpha1"
 )
@@ -71,7 +72,7 @@ func (s *HandlerSuite) SetupTest() {
 	s.Require().NoError(err)
 	s.charRepo = charRepo
 	sessOrch, err := sessionorch.New(sessionorch.Config{
-		Redis: redisClient, Characters: s.charRepo, TTL: 24 * time.Hour,
+		Redis: redisClient, WorldStatuses: worldStatusesOn(redisClient), Characters: s.charRepo, TTL: 24 * time.Hour,
 		PresentationIDs: idgen.NewSequential("presentation"),
 	})
 	s.Require().NoError(err)

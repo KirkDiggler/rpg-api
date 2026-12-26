@@ -16,6 +16,7 @@ import (
 
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+	tkstatus "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 
 	sessionorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/session"
 )
@@ -153,6 +154,14 @@ func StatusErrorFor(err error, viewer string) error {
 	case errors.Is(err, sessionorch.ErrCheckpointMismatch):
 		return status.Error(codes.FailedPrecondition, err.Error())
 
+	// A world status whose entry is on the world's list and does not compile
+	// (tkstatus.ErrBroken): the verb that gives it fails in the compiler's
+	// own words. It is not the caller's input (that is ErrNotOnWorldList,
+	// INVALID_ARGUMENT, below): the world's list is not in a state to give
+	// it, and a retry as is cannot help.
+	case errors.Is(err, tkstatus.ErrBroken):
+		return status.Error(codes.FailedPrecondition, err.Error())
+
 	// NOT_FOUND -- the caller named something that does not exist.
 	case errors.Is(err, sdk.ErrNoSession),
 		errors.Is(err, sdk.ErrNoEncounter),
@@ -221,6 +230,11 @@ func StatusErrorFor(err error, viewer string) error {
 		// field error; launch refuses it again for a compiled dungeon that
 		// reached it another way, and the remedy is the author's.
 		errors.Is(err, sdk.ErrShadowedRef),
+		// ErrNotOnWorldList is the same family: a site naming a status on
+		// neither the rulebook nor the world's list. A site writes no status
+		// words (rpg-project#1932), so the remedy is the author's: name a
+		// status the world has.
+		errors.Is(err, sdk.ErrNotOnWorldList),
 		errors.Is(err, sdk.ErrNoCause),
 		errors.Is(err, sdk.ErrNoDeclarationID),
 		// ErrBadActivation joins at session/v0.34.0 (rpg-project#300), and it
@@ -401,6 +415,13 @@ func StatusErrorFor(err error, viewer string) error {
 		// written, or is not this speaker's to say yet, and telling them to
 		// move would be the wrong instruction twice over.
 		errors.Is(err, sdk.ErrNoOption),
+		// ErrUnlandedAct (the statuses flip): a held status asked for an act
+		// this game cannot carry out (a move a status directs, what a status
+		// does when given from a verb that does not carry those acts out).
+		// The call is well formed and names real members; the verb is refused
+		// whole and nothing is saved, so a retry as is cannot help. Not
+		// INTERNAL: it is the game's present state refusing, said plainly.
+		errors.Is(err, sdk.ErrUnlandedAct),
 		// The holdings verbs (rpg-project#368, #1828) have the same shape as
 		// the rows above: the request names a real thing, and the world's
 		// present state refuses it.

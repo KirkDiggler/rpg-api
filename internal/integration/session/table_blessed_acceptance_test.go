@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/currency"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
 
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
@@ -38,7 +39,8 @@ func TestAcceptance_ABlessedPlayerDoesNotBlockTheTableAndCanWatch(t *testing.T) 
 	require.NoError(t, err)
 	caster, err := castH.charRepo.Get(castCtx, characterrepo.GetInput{ID: cleric})
 	require.NoError(t, err)
-	require.NotEmpty(t, blessedAlice.Character.Data.Conditions, "precondition, positive first: alice carries the cast's conditions")
+	require.Contains(t, heldIDs(blessedAlice.Character.Data.Statuses), refs.Statuses.Blessed().ID,
+		"precondition, positive first: alice holds the cast's blessing")
 
 	// The table: alice, bob and carol sit; the cleric is in the run and never sits.
 	s := seatedCheatScene(t, "blessed-run", nil, cleric)

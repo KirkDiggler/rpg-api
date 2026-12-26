@@ -19,6 +19,7 @@ import (
 	"github.com/KirkDiggler/rpg-api/internal/dungeons"
 	"github.com/KirkDiggler/rpg-api/internal/dungeons/dungeonstest"
 	"github.com/KirkDiggler/rpg-api/internal/repositories/worlddungeons"
+	"github.com/KirkDiggler/rpg-api/internal/repositories/worldstatuses"
 )
 
 // shippedTomb is the retired tomb under testdata/sites (rpg-api#1205): the
@@ -27,16 +28,29 @@ import (
 // these mechanics do not compile the whole castle on every test.
 var shippedTomb = filepath.Join("testdata", "sites", "reference-tomb.yaml")
 
+// madKingKey/madKingFile are the shipped castle, a site that names world
+// statuses; madKingListed is one it names, on the game's starter list, and
+// unlistedStatus is an id on no world's list.
+const (
+	madKingKey       = "the-mad-king"
+	madKingFile      = madKingKey + ".yaml"
+	madKingListed    = "marched-to-the-cells"
+	unlistedStatus   = "marched-nowhere"
+	ownCastleKey     = "my-castle"
+	renamedCastleKey = "my-keep"
+)
+
 // defaultFile is the default dungeon's filename in the suite's directory.
 const defaultFile = dungeons.DefaultKey + ".yaml"
 
 type RegistrySuite struct {
 	suite.Suite
 
-	ctx   context.Context
-	dir   string
-	tomb  []byte
-	world worlddungeons.Repository
+	ctx      context.Context
+	dir      string
+	tomb     []byte
+	world    worlddungeons.Repository
+	statuses worldstatuses.Repository
 }
 
 func TestRegistrySuite(t *testing.T) {
@@ -52,6 +66,7 @@ func (s *RegistrySuite) SetupTest() {
 	s.tomb = dungeonstest.AsKey(s.T(), raw, "reference-tomb", dungeons.DefaultKey)
 	s.write(defaultFile, s.tomb)
 	s.world = dungeonstest.WorldStore(s.T())
+	s.statuses = dungeonstest.WorldStatuses(s.T())
 }
 
 func (s *RegistrySuite) write(name string, raw []byte) {
@@ -81,7 +96,8 @@ func (s *RegistrySuite) libraryWith(authoring bool, projector dungeons.AtlasProj
 	shipped, err := dungeons.NewFileRegistry(s.dir, projector)
 	s.Require().NoError(err)
 	r, err := dungeons.NewRegistry(&dungeons.RegistryConfig{
-		Shipped: shipped, World: s.world, Authoring: authoring, Projector: projector,
+		WorldStatuses: s.statuses,
+		Shipped:       shipped, World: s.world, Authoring: authoring, Projector: projector,
 	})
 	s.Require().NoError(err)
 	return r
@@ -210,7 +226,8 @@ func (s *RegistrySuite) TestProjector_AWorldThatWillNotLoadIsNotTheAuthorsProble
 
 	_, err = dungeons.NewFileRegistry(s.dir, nil)
 	s.Require().Error(err, "a registry without a projector cannot answer PutDungeon and is refused")
-	_, err = dungeons.NewRegistry(&dungeons.RegistryConfig{Shipped: s.open(), World: s.world})
+	_, err = dungeons.NewRegistry(&dungeons.RegistryConfig{
+		WorldStatuses: dungeonstest.WorldStatuses(s.T()), Shipped: s.open(), World: s.world})
 	s.Require().Error(err, "nor can the joined registry")
 }
 
@@ -473,4 +490,88 @@ func (s *RegistrySuite) TestPut_ConcurrentPutsOnOneKeySerialise() {
 		}
 	}
 	s.True(whole, "the stored file is exactly one writer's file, not a splice")
+}
+
+// A site names a status and writes none of its words (rpg-project#1932),
+// so a save stores the site and leaves the world's list as it was: the
+// starter list and nothing else.
+func (s *RegistrySuite) TestPut_WritesNothingToTheWorldsList() {
+	r := s.library(true)
+	before, err := s.statuses.GetWorldStatuses(s.ctx, dungeonstest.Caller.WorldID)
+	s.Require().NoError(err)
+
+	res, err := r.Put(s.ctx, &dungeons.PutInput{Caller: dungeonstest.Caller, Key: ownCastleKey, YAML: s.ownCastle()})
+	s.Require().NoError(err)
+	s.Require().Empty(res.Errors)
+
+	after, err := s.statuses.GetWorldStatuses(s.ctx, dungeonstest.Caller.WorldID)
+	s.Require().NoError(err)
+	s.Equal(before, after, "the save wrote nothing to the world's list")
+}
+
+// A site naming a status on the world's list (here the starter list's) is
+// read and renamed in its world: those doors check it as the save did.
+func (s *RegistrySuite) TestGetAndRename_ASiteNamingWorldStatusesReadsInItsWorld() {
+	r := s.library(true)
+	res, err := r.Put(s.ctx, &dungeons.PutInput{Caller: dungeonstest.Caller, Key: ownCastleKey, YAML: s.ownCastle()})
+	s.Require().NoError(err)
+	s.Require().Empty(res.Errors)
+
+	got, err := r.Get(s.ctx, dungeonstest.Caller, ownCastleKey)
+	s.Require().NoError(err, "a site saved in its world reads back in it")
+	s.Contains(namedStatusIDs(got.Dungeon.Spec), madKingListed)
+
+	s.Require().NoError(r.Rename(s.ctx, &dungeons.RenameInput{
+		Caller: dungeonstest.Caller, Key: ownCastleKey, NewKey: renamedCastleKey,
+	}), "and renames in it")
+	renamed, err := r.Get(s.ctx, dungeonstest.Caller, renamedCastleKey)
+	s.Require().NoError(err)
+	s.Contains(namedStatusIDs(renamed.Dungeon.Spec), madKingListed)
+}
+
+// A save naming a status on neither the rulebook nor the world's list is
+// refused, naming it, and stores nothing.
+func (s *RegistrySuite) TestPut_RefusesAStatusOffTheWorldsList() {
+	r := s.library(true)
+	raw := bytes.ReplaceAll(s.ownCastle(), []byte("status: "+madKingListed), []byte("status: "+unlistedStatus))
+
+	res, err := r.Put(s.ctx, &dungeons.PutInput{Caller: dungeonstest.Caller, Key: ownCastleKey, YAML: raw})
+	s.Require().NoError(err)
+	s.Require().NotEmpty(res.Errors, "the world's list has no such status")
+	s.Contains(fmt.Sprint(res.Errors), unlistedStatus)
+	_, found := s.world.Get(s.ctx, &worlddungeons.GetInput{WorldID: dungeonstest.Caller.WorldID, Key: ownCastleKey})
+	s.ErrorIs(found, worlddungeons.ErrNotFound, "and nothing is stored")
+}
+
+// Get reads a stored site against its world's list, not the rulebook alone:
+// a record naming a status its world does not have (one that never passed
+// a save) is refused, naming it.
+func (s *RegistrySuite) TestGet_ReadsAgainstTheWorldsList() {
+	r := s.library(true)
+	raw := bytes.ReplaceAll(s.ownCastle(), []byte("status: "+madKingListed), []byte("status: "+unlistedStatus))
+	_, err := s.world.Put(s.ctx, &worlddungeons.PutInput{
+		WorldID: dungeonstest.Caller.WorldID, Owner: dungeonstest.Caller.PlayerID,
+		Key: ownCastleKey, Name: "Mine", YAML: raw,
+	})
+	s.Require().NoError(err)
+
+	_, err = r.Get(s.ctx, dungeonstest.Caller, ownCastleKey)
+	s.Require().Error(err, "the world has no such status")
+	s.Contains(err.Error(), unlistedStatus)
+}
+
+// ownCastle is the shipped castle's file under ownCastleKey.
+func (s *RegistrySuite) ownCastle() []byte {
+	shipped, err := os.ReadFile(filepath.Join(dungeonstest.ContentDir(s.T()), madKingFile))
+	s.Require().NoError(err)
+	return dungeonstest.AsKey(s.T(), shipped, madKingKey, ownCastleKey)
+}
+
+// namedStatusIDs is the ids of the world statuses a compiled site names.
+func namedStatusIDs(spec *tkdungeonspec.Compiled) []string {
+	ids := make([]string, 0, len(spec.Statuses))
+	for _, n := range spec.Statuses {
+		ids = append(ids, n.ID)
+	}
+	return ids
 }

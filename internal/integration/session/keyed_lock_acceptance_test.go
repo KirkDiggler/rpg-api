@@ -90,7 +90,7 @@ func (s *keyedScene) launch(run string) {
 	s.t.Helper()
 	dungeon, err := sessionworld.Compile(siteYAMLOf(s.t, s.site))
 	require.NoError(s.t, err)
-	_, err = s.h.manager.Manager.Launch(context.Background(), &sdk.LaunchInput{
+	_, err = s.h.launchInWorld(&sdk.LaunchInput{
 		Session: run, Dungeon: dungeon.Spec, DungeonKey: s.site, Party: []string{"alice", "bob"},
 	})
 	require.NoError(s.t, err)

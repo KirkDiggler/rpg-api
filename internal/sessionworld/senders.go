@@ -18,19 +18,20 @@ import (
 // functions below, so no call site can forget the senders.
 
 // Load is the toolkit's load of one authored file with the session's senders
-// and rulebook names.
+// and tool and item names. A site names a status and writes none of its
+// words, so the compile takes no status names: session judges each id.
 func Load(raw []byte) (tkdungeonspec.Compiled, error) {
 	return tkdungeonspec.LoadWith(&tkdungeonspec.LoadInput{
 		Raw: raw, SendersFor: sdk.SendersFor,
-		Conditions: sdk.ConditionNames(), Tools: sdk.ToolNames(), ItemNames: sdk.ItemNames(),
+		Tools: sdk.ToolNames(), ItemNames: sdk.ItemNames(),
 	})
 }
 
-// ReadBack reads one authored file with the same senders and rulebook names as Load.
+// ReadBack reads one authored file with the same senders as Load, and the rulebook's status names to read a status by.
 func ReadBack(raw []byte) (*readback.ReadBack, error) {
 	return readback.OfWith(&readback.OfInput{
 		Raw: raw, SendersFor: sdk.SendersFor,
-		Conditions: sdk.ConditionNames(), Tools: sdk.ToolNames(), ItemNames: sdk.ItemNames(),
+		RulebookStatuses: sdk.RulebookStatusNames(), Tools: sdk.ToolNames(), ItemNames: sdk.ItemNames(),
 	})
 }
 

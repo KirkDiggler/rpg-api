@@ -60,6 +60,8 @@ import (
 	goredis "github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/require"
 
+	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 	"github.com/KirkDiggler/rpg-api/internal/auth"
 	"github.com/KirkDiggler/rpg-api/internal/dungeons/dungeonstest"
@@ -69,7 +71,6 @@ import (
 	"github.com/KirkDiggler/rpg-api/internal/pkg/idgen"
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 	"github.com/KirkDiggler/rpg-api/internal/sessionworld"
-	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 )
 
 // TestMeasure_AnswerAndFirstBeat measures rpg-project#879 R1 on the live
@@ -196,7 +197,7 @@ func TestMeasure_AnswerAndFirstBeat(t *testing.T) {
 				continuations = nil
 			}
 			orch, err := sessionorch.New(sessionorch.Config{
-				Redis: client, Characters: charRepo, TTL: 24 * time.Hour, Dice: testDice{},
+				Redis: client, WorldStatuses: worldStatusesOn(client), Characters: charRepo, TTL: 24 * time.Hour, Dice: testDice{},
 				PresentationIDs: idgen.NewSequential("presentation"),
 				AnswerWhole:     answerWhole, Continuations: continuations,
 			})

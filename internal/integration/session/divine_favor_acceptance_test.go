@@ -6,13 +6,14 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
-	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
-	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resources"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
+
+	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
+	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
+	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 )
 
 type DivineFavorSuite struct{ suite.Suite }
@@ -38,7 +39,7 @@ func (s *DivineFavorSuite) TestNativeWarGrantPaymentReloadDamageAndReplay() {
 			applied := 0
 			for _, act := range live {
 				for _, result := range act.GetActivate().GetResults() {
-					if result.GetKind() == "condition-applied" {
+					if result.GetKind() == statusGivenKind {
 						applied++
 						s.Equal(id, result.GetTarget().GetId())
 						s.Equal(id, result.GetSourceId())
@@ -76,10 +77,16 @@ func (s *DivineFavorSuite) TestNativeWarGrantPaymentReloadDamageAndReplay() {
 					}
 				}
 				s.Require().NotNil(extra, "weapon strike must expose the Divine Favor component in persisted Story")
-				s.Equal("spell", extra.GetSource())
-				s.Equal(refs.Spells.DivineFavor().String(), extra.GetSourceRef())
+				// The part names the status it stands on, and the spell as the
+				// status's origin, on the component and on its dice.
+				favor := statusRef(refs.Statuses.DivineFavor().ID)
+				s.Equal(statusSourceKind, extra.GetSource())
+				s.Equal(favor, extra.GetSourceRef())
+				s.Equal(originRef, extra.GetOriginKind())
+				s.Equal(refs.Spells.DivineFavor().String(), extra.GetOriginId(), "it came from the Divine Favor spell")
 				s.Require().Len(extra.GetRoll().GetTerms(), 1)
-				s.Equal(refs.Spells.DivineFavor().String(), extra.GetRoll().GetTerms()[0].GetSourceRef())
+				s.Equal(favor, extra.GetRoll().GetTerms()[0].GetSourceRef())
+				s.Equal(refs.Spells.DivineFavor().String(), extra.GetRoll().GetTerms()[0].GetOriginId())
 				s.Equal("Divine Favor", extra.GetRoll().GetTerms()[0].GetSourceName())
 				count := 1
 				if roll == 20 {
@@ -114,7 +121,7 @@ func (s *DivineFavorSuite) TestReplacementRemovesFavorAndLeveledActionIsBlocked(
 	s.Require().NoError(err)
 	after, err = h.charRepo.Get(ctx, characterrepo.GetInput{ID: id})
 	s.Require().NoError(err)
-	for _, condition := range after.Character.Data.Conditions {
-		s.NotContains(string(condition), "divine_favor")
+	for _, held := range after.Character.Data.Statuses {
+		s.NotEqual(refs.Statuses.DivineFavor().ID, held.ID)
 	}
 }

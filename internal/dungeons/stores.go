@@ -3,6 +3,7 @@ package dungeons
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -12,6 +13,7 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter/dungeonspec/readback"
 
 	"github.com/KirkDiggler/rpg-api/internal/repositories/worlddungeons"
+	"github.com/KirkDiggler/rpg-api/internal/repositories/worldstatuses"
 	"github.com/KirkDiggler/rpg-api/internal/sessionworld"
 )
 
@@ -27,6 +29,11 @@ type RegistryConfig struct {
 	Authoring bool
 	// Projector produces each world entry's Atlas. Required.
 	Projector AtlasProjector
+	// WorldStatuses is each world's list of statuses. Required: a save, a
+	// read and a rename are checked against the world's list. A site names
+	// a status and writes none of its words (rpg-project#1932), so a save
+	// writes nothing to the list.
+	WorldStatuses worldstatuses.Repository
 }
 
 // storeRegistry is the Registry: the caller's world store, then shipped.
@@ -35,6 +42,7 @@ type storeRegistry struct {
 	world     worlddungeons.Repository
 	authoring bool
 	projector AtlasProjector
+	statuses  worldstatuses.Repository
 
 	// putMu guards putLocks, which serialize this process's Puts per world
 	// and key: the compile/write of one save never interleaves another's of
@@ -70,11 +78,15 @@ func NewRegistry(cfg *RegistryConfig) (Registry, error) {
 	if cfg.Projector == nil {
 		return nil, errors.New("dungeons: atlas projector is required")
 	}
+	if cfg.WorldStatuses == nil {
+		return nil, errors.New("dungeons: world statuses store is required")
+	}
 	return &storeRegistry{
 		shipped:   cfg.Shipped,
 		world:     cfg.World,
 		authoring: cfg.Authoring,
 		projector: cfg.Projector,
+		statuses:  cfg.WorldStatuses,
 		putLocks:  make(map[putLockKey]*sync.Mutex),
 		readBack:  sessionworld.ReadBack,
 		fold:      (*readback.ReadBack).FoldedEach,
@@ -132,7 +144,12 @@ func (r *storeRegistry) Get(ctx context.Context, caller Caller, key string) (*En
 	if !found {
 		return r.shipped.Get(ctx, key)
 	}
-	entry, ferrs, err := compileEntry(ctx, r.projector, rec.YAML)
+	// A world's site is read as it was saved: against its world's list.
+	list, err := r.statuses.GetWorldStatuses(ctx, caller.WorldID)
+	if err != nil {
+		return nil, fmt.Errorf("dungeon %q in world %q: %w", key, caller.WorldID, err)
+	}
+	entry, ferrs, err := compileEntry(ctx, r.projector, rec.YAML, list)
 	if err != nil {
 		return nil, fmt.Errorf("dungeon %q in world %q: %w", key, caller.WorldID, err)
 	}
@@ -215,7 +232,14 @@ func (r *storeRegistry) Put(ctx context.Context, in *PutInput) (*PutResult, erro
 	// The caller's slice is copied ONCE here and never touched again: what
 	// is compiled, stored and served are the same bytes.
 	raw := bytes.Clone(in.YAML)
-	entry, ferrs, err := compileEntry(ctx, r.projector, raw)
+	// The save is checked against the world's list as it stands, so a site
+	// writing a status otherwise than the world does is refused here, in the
+	// toolkit's words, before anything is written.
+	list, err := r.statuses.GetWorldStatuses(ctx, in.Caller.WorldID)
+	if err != nil {
+		return nil, fmt.Errorf("dungeon %q: %w", in.Key, err)
+	}
+	entry, ferrs, err := compileEntry(ctx, r.projector, raw, list)
 	if err != nil {
 		return nil, fmt.Errorf("dungeon %q: %w", in.Key, err)
 	}
@@ -373,12 +397,17 @@ func (r *storeRegistry) Rename(ctx context.Context, in *RenameInput) error {
 		return fmt.Errorf("dungeon %q: %w", in.Key, ErrOwnedByOther)
 	}
 
+	// The renamed site is checked as it was saved: against its world's list.
+	list, err := r.statuses.GetWorldStatuses(ctx, in.Caller.WorldID)
+	if err != nil {
+		return fmt.Errorf("dungeon %q in world %q: %w", in.Key, in.Caller.WorldID, err)
+	}
 	_, err = r.world.Rename(ctx, &worlddungeons.RenameInput{
 		WorldID: in.Caller.WorldID,
 		Owner:   in.Caller.PlayerID,
 		Key:     in.Key,
 		NewKey:  in.NewKey,
-		Rewrite: func(old []byte) ([]byte, error) { return r.rewrite(ctx, old, in.Key, in.NewKey) },
+		Rewrite: func(old []byte) ([]byte, error) { return r.rewrite(ctx, old, in.Key, in.NewKey, list) },
 	})
 	switch {
 	case err == nil:
@@ -395,13 +424,13 @@ func (r *storeRegistry) Rename(ctx context.Context, in *RenameInput) error {
 }
 
 // rewrite is Rename's transform: the one root key line changed, the result
-// compiled, and refused unless it names the new key.
-func (r *storeRegistry) rewrite(ctx context.Context, old []byte, key, newKey string) ([]byte, error) {
+// compiled against the world's list, and refused unless it names the new key.
+func (r *storeRegistry) rewrite(ctx context.Context, old []byte, key, newKey string, world map[string]json.RawMessage) ([]byte, error) {
 	next, err := rewriteKeyLine(old, key, newKey)
 	if err != nil {
 		return nil, err
 	}
-	entry, ferrs, err := compileEntry(ctx, r.projector, next)
+	entry, ferrs, err := compileEntry(ctx, r.projector, next, world)
 	if err != nil {
 		return nil, fmt.Errorf("renamed dungeon %q: %w", newKey, err)
 	}

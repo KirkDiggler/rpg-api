@@ -29,6 +29,7 @@ package dungeons
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -45,6 +46,7 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter/dungeonspec/readback"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 
+	"github.com/KirkDiggler/rpg-api/internal/repositories/worldstatuses"
 	"github.com/KirkDiggler/rpg-api/internal/sessionworld"
 )
 
@@ -360,6 +362,10 @@ func NewFileRegistry(dir string, projector AtlasProjector) (*FileRegistry, error
 	if err != nil {
 		return nil, fmt.Errorf("dungeons: read content directory %s: %w", dir, err)
 	}
+	starter, err := worldstatuses.LoadStarter(&worldstatuses.LoadStarterInput{})
+	if err != nil {
+		return nil, fmt.Errorf("dungeons: %w", err)
+	}
 
 	r := &FileRegistry{
 		dir:       dir,
@@ -377,7 +383,9 @@ func NewFileRegistry(dir string, projector AtlasProjector) (*FileRegistry, error
 		if err != nil {
 			return nil, fmt.Errorf("dungeons: read %s: %w", path, err)
 		}
-		entry, ferrs, err := compileEntry(context.Background(), projector, raw)
+		// A shipped file plays in any world, so it is checked against what
+		// every world's list has: the starter list.
+		entry, ferrs, err := compileEntry(context.Background(), projector, raw, starter.Statuses)
 		if err != nil {
 			return nil, fmt.Errorf("dungeons: %s: %w", path, err)
 		}
@@ -490,7 +498,10 @@ func writeAtomic(dir, key string, raw []byte) error {
 
 // compileEntry compiles raw into an Entry. A file that is not a dungeon comes
 // back as FieldErrors (nil entry, nil error); anything else is an error.
-func compileEntry(ctx context.Context, projector AtlasProjector, raw []byte) (*Entry, []FieldError, error) {
+// world is the world's list of statuses the content check reads the site's
+// against (a status written otherwise than the list is refused); nil checks
+// against the rulebook alone.
+func compileEntry(ctx context.Context, projector AtlasProjector, raw []byte, world map[string]json.RawMessage) (*Entry, []FieldError, error) {
 	d, err := sessionworld.Compile(raw)
 	if err != nil {
 		if errors.Is(err, tkdungeonspec.ErrBadSpec) {
@@ -504,7 +515,7 @@ func compileEntry(ctx context.Context, projector AtlasProjector, raw []byte) (*E
 	// save rather than when the site is played. A status the rules refuse
 	// comes back as a field error at its place under `statuses:`; the rules'
 	// message names the place inside it.
-	if ferrs, checkErr := contentRefusals(d.Spec, raw); checkErr != nil || len(ferrs) > 0 {
+	if ferrs, checkErr := contentRefusals(d.Spec, raw, world); checkErr != nil || len(ferrs) > 0 {
 		return nil, ferrs, checkErr
 	}
 
@@ -551,11 +562,11 @@ func compileEntry(ctx context.Context, projector AtlasProjector, raw []byte) (*E
 //
 // A stat block's own `lets` is not asked about here: a save refuses one when it
 // builds the stat block, at the stat block (rpg-project#1230).
-func contentRefusals(spec *tkdungeonspec.Compiled, raw []byte) ([]FieldError, error) {
+func contentRefusals(spec *tkdungeonspec.Compiled, raw []byte, world map[string]json.RawMessage) ([]FieldError, error) {
 	if spec == nil {
 		return nil, nil
 	}
-	checked, err := sdk.CheckContent(&sdk.CheckContentInput{Dungeon: spec})
+	checked, err := sdk.CheckContent(&sdk.CheckContentInput{Dungeon: spec, World: world})
 	if err != nil {
 		return nil, fmt.Errorf("check content: %w", err)
 	}

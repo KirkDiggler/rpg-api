@@ -2,39 +2,24 @@ package dungeons_test
 
 import (
 	"bytes"
-	"os"
-	"path/filepath"
+	"fmt"
 	"strings"
 
 	"github.com/KirkDiggler/rpg-api/internal/dungeons"
-	"github.com/KirkDiggler/rpg-api/internal/dungeons/dungeonstest"
 	"github.com/KirkDiggler/rpg-api/internal/repositories/worlddungeons"
 )
 
-// THE CONTENT CHECK ON THE SAVE (rpg-project#1024): a status a line can give
-// that the rules refuse is refused when the author checks or saves the site,
-// at its place under `statuses:`, and nothing is stored; the castle's own
-// status passes.
+// THE CONTENT CHECK ON THE SAVE (rpg-project#1024, #1932): a site names a
+// status and writes none of its words. A site naming a status on its world's
+// list is taken; a site writing a root `statuses:` section is refused, and
+// nothing is stored. A status's own words are checked where they are written:
+// on the world's list (worldstatuses, status.CheckWorld).
 
-// kitchenGivingAStatus is the author's kitchen (the castle kitchen under key)
-// with the castle's `statuses:` section, its one change word swapped for
-// changeWord, and a plain line on the first cook that gives it.
-func (s *StoresSuite) kitchenGivingAStatus(key, changeWord string) []byte {
-	castle, err := os.ReadFile(filepath.Join(dungeonstest.ContentDir(s.T()), "the-mad-king.yaml"))
-	s.Require().NoError(err)
-	start := bytes.Index(castle, []byte("\nstatuses:\n"))
-	s.Require().Positive(start, "the castle writes a statuses section")
-	end := bytes.Index(castle[start:], []byte("\nexits:\n"))
-	s.Require().Positive(end, "the statuses section ends at exits")
-	statuses := bytes.Clone(castle[start+1 : start+end+1])
-	good := []byte("      - initiative: 1\n")
-	s.Require().Equal(1, bytes.Count(statuses, good), "precondition: the castle's warmed-up change is written once")
-	statuses = bytes.Replace(statuses, good, []byte("      - "+changeWord+": 1\n"), 1)
-
+// kitchenGivingAStatus is the author's kitchen (the default site under key)
+// with a plain line on the first cook that gives warmed-up, a status on the
+// game's starter list.
+func (s *StoresSuite) kitchenGivingAStatus(key string) []byte {
 	raw := s.file(key)
-	room := []byte("\nroom:\n")
-	s.Require().Equal(1, bytes.Count(raw, room))
-	raw = bytes.Replace(raw, room, append(append([]byte("\n"), statuses...), room[1:]...), 1)
 	cook := []byte("      cook-1: {faction: kitchen}\n")
 	s.Require().Equal(1, bytes.Count(raw, cook))
 	return bytes.Replace(raw, cook, []byte(`      cook-1:
@@ -48,21 +33,40 @@ func (s *StoresSuite) kitchenGivingAStatus(key, changeWord string) []byte {
 `), 1)
 }
 
-func (s *StoresSuite) TestPutRefusesAStatusTheRulesRefuseAndStoresNothing() {
+// kitchenWritingItsOwnStatus is the kitchen with a root `statuses:` section
+// writing warmed-up's words, as a site could before rpg-project#1932.
+func (s *StoresSuite) kitchenWritingItsOwnStatus(key string) []byte {
+	raw := s.kitchenGivingAStatus(key)
+	room := []byte("\nroom:\n")
+	s.Require().Equal(1, bytes.Count(raw, room))
+	section := []byte(`
+statuses:
+  warmed-up:
+    name: Warmed up
+    changes:
+      - initiative: 1
+    maintenance:
+      - ends_on: run
+    again: refused
+room:
+`)
+	return bytes.Replace(raw, room, section, 1)
+}
+
+func (s *StoresSuite) TestPutRefusesASiteWritingAStatusAndStoresNothing() {
 	r := s.registry(true)
 	good, err := r.Put(s.ctx, &dungeons.PutInput{
-		Caller: alice, Key: storeMyCastle, YAML: s.kitchenGivingAStatus(storeMyCastle, "initiative"), ValidateOnly: true,
+		Caller: alice, Key: storeMyCastle, YAML: s.kitchenGivingAStatus(storeMyCastle), ValidateOnly: true,
 	})
 	s.Require().NoError(err)
-	s.Require().Empty(good.Errors, "control: the castle's own status, given by a line, is taken")
+	s.Require().Empty(good.Errors, "control: a line giving a status on the world's list is taken")
 
-	raw := s.kitchenGivingAStatus(storeMyCastle, "luckier")
+	raw := s.kitchenWritingItsOwnStatus(storeMyCastle)
 	for _, validateOnly := range []bool{true, false} {
 		out, putErr := r.Put(s.ctx, &dungeons.PutInput{Caller: alice, Key: storeMyCastle, YAML: raw, ValidateOnly: validateOnly})
 		s.Require().NoErrorf(putErr, "validate-only %v: a refusal is an answer, not an error", validateOnly)
-		s.Require().Lenf(out.Errors, 1, "validate-only %v", validateOnly)
-		s.Equal("statuses.warmed-up", out.Errors[0].Path, "at the author's place")
-		s.Contains(out.Errors[0].Message, "changes[0].luckier", "the message names the place inside the status")
+		s.Require().NotEmptyf(out.Errors, "validate-only %v: a site writes no status", validateOnly)
+		s.Contains(fmt.Sprint(out.Errors), "statuses", "the refusal names the section")
 		s.Nil(out.Entry)
 	}
 	_, err = s.world.Get(s.ctx, &worlddungeons.GetInput{WorldID: alice.WorldID, Key: storeMyCastle})
@@ -81,7 +85,7 @@ func (s *StoresSuite) TestTheShippedCastlesStatusPasses() {
 // given `until` written on the line (untilYAML is the flow-map body, such as
 // "rounds: 3").
 func (s *StoresSuite) kitchenGivingAStatusUntil(key, untilYAML string) []byte {
-	raw := s.kitchenGivingAStatus(key, "initiative")
+	raw := s.kitchenGivingAStatus(key)
 	line := []byte("apply_status: { status: warmed-up, to: speaker }")
 	s.Require().Equal(1, bytes.Count(raw, line), "precondition: the kitchen line gives the status once")
 	return bytes.Replace(raw, line, []byte("apply_status: { status: warmed-up, to: speaker, until: { "+untilYAML+" } }"), 1)

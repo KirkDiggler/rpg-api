@@ -5,8 +5,6 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/KirkDiggler/rpg-toolkit/core"
-
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -22,6 +20,7 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resources"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/shared"
+	tkstatus "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/weapons"
 
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
@@ -133,18 +132,38 @@ func storedSheetOf(
 	return got.Character.Data
 }
 
+// conditionRefsOf is the ref of every status the stored sheet holds
+// ("dnd5e:statuses:<id>").
 func conditionRefsOf(t *testing.T, repo characterrepo.Repository, id string) []string {
 	t.Helper()
 	sheet := storedSheetOf(t, repo, id)
-	out := make([]string, 0, len(sheet.Conditions))
-	for _, raw := range sheet.Conditions {
-		var envelope struct {
-			Ref core.Ref `json:"ref"`
-		}
-		require.NoError(t, json.Unmarshal(raw, &envelope))
-		out = append(out, envelope.Ref.String())
+	out := make([]string, 0, len(sheet.Statuses))
+	for _, held := range sheet.Statuses {
+		out = append(out, statusRef(held.ID))
 	}
 	return out
+}
+
+// heldIDs is the id of every status held.
+func heldIDs(held []tkstatus.Data) []string {
+	ids := make([]string, 0, len(held))
+	for _, d := range held {
+		ids = append(ids, d.ID)
+	}
+	return ids
+}
+
+// statusRef is the ref string of the status id, as beats and sheets carry it.
+func statusRef(id string) string { return tkstatus.RefOf(id).String() }
+
+// givenStatus is the rulebook status id given with with, as a sheet saves it.
+func givenStatus(t *testing.T, id string, with map[string]any) tkstatus.Data {
+	t.Helper()
+	given, err := tkstatus.RulebookGame().Give(&tkstatus.GiveInput{ID: id, With: with})
+	require.NoError(t, err)
+	data, err := tkstatus.ToData(given.Status)
+	require.NoError(t, err)
+	return data
 }
 
 // THE WHOLE SURFACE, ON THE WIRE, IN ONE READ.
@@ -241,7 +260,7 @@ func TestAcceptance_RageSpendsACharge(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	require.Contains(t, conditionRefsOf(t, h.charRepo, "alice"), "dnd5e:conditions:raging")
+	require.Contains(t, conditionRefsOf(t, h.charRepo, "alice"), "dnd5e:statuses:raging")
 	stored := storedSheetOf(t, h.charRepo, "alice")
 	require.Equal(t, 1, stored.Resources[resources.RageCharges].Current)
 	require.Equal(t, 0, stored.ActionEconomy.BonusActionsRemaining)
@@ -268,8 +287,8 @@ func TestAcceptance_EachSelfAffectingAbilityLandsItsCondition(t *testing.T) {
 		ref  string
 		want string
 	}{
-		{"dnd5e:combat_abilities:dodge", "dnd5e:conditions:dodging"},
-		{"dnd5e:combat_abilities:disengage", "dnd5e:conditions:disengaging"},
+		{"dnd5e:combat_abilities:dodge", "dnd5e:statuses:dodging"},
+		{"dnd5e:combat_abilities:disengage", "dnd5e:statuses:disengaging"},
 	}
 
 	for _, tc := range cases {
@@ -468,7 +487,7 @@ func TestAcceptance_HideLandsButItsCheckHasNothingToBeat(t *testing.T) {
 	require.NoError(t, err)
 
 	// The seam works.
-	require.Contains(t, conditionRefsOf(t, h.charRepo, "alice"), "dnd5e:conditions:hidden")
+	require.Contains(t, conditionRefsOf(t, h.charRepo, "alice"), "dnd5e:statuses:hidden")
 	require.Equal(t, 0, storedSheetOf(t, h.charRepo, "alice").ActionEconomy.ActionsRemaining)
 
 	// And it worked while a skeleton was looking straight at her, which is the

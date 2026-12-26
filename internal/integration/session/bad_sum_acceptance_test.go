@@ -52,7 +52,8 @@ func newBadSumScene(t *testing.T, registryFor func(dungeons.Registry) dungeons.R
 	shipped, err := dungeons.NewFileRegistry(dir, projector)
 	require.NoError(t, err)
 	registry, err := dungeons.NewRegistry(&dungeons.RegistryConfig{
-		Shipped: shipped, World: dungeonstest.WorldStore(t), Authoring: true, Projector: projector,
+		WorldStatuses: worldStatusesOn(h.redis),
+		Shipped:       shipped, World: dungeonstest.WorldStore(t), Authoring: true, Projector: projector,
 	})
 	require.NoError(t, err)
 

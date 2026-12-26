@@ -10,11 +10,12 @@ import (
 	goredis "github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/suite"
 
+	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+	"github.com/KirkDiggler/rpg-toolkit/tools/spatial"
+
 	"github.com/KirkDiggler/rpg-api/internal/entities"
 	sessionorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/session"
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
-	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
-	"github.com/KirkDiggler/rpg-toolkit/tools/spatial"
 )
 
 // Pause the first encounter save, after its Move has read/acted but before the
@@ -81,7 +82,7 @@ func (s *SessionSerializationSuite) proveSerialization(locker sdk.SessionLocker)
 	h := newAcceptanceHarness(s.T())
 	other := h.manager.Manager
 	if locker != nil {
-		cfg := sessionorch.Config{Redis: h.redis, Characters: h.charRepo, Dice: testDice{}, Locker: locker}
+		cfg := sessionorch.Config{Redis: h.redis, WorldStatuses: worldStatusesOn(h.redis), Characters: h.charRepo, Dice: testDice{}, Locker: locker}
 		first, err := sessionorch.New(cfg)
 		s.Require().NoError(err)
 		second, err := sessionorch.New(cfg)
