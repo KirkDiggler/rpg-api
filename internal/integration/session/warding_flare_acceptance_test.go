@@ -61,11 +61,13 @@ func (s *WardingFlareSuite) TestNativeLightReactionOwnerSheetAndReplay() {
 			row := reactRow(ctx, t, h, castSessionID, id)
 			s.Require().NotNil(row)
 			s.Equal(refs.Features.WardingFlare().String(), row.GetReaction().GetRef())
-			s.Require().Len(row.GetOptions(), 1)
+			// A lone offer is taken or declined: options appear only when two
+			// or more reactions stand together, so this row carries none and
+			// the answer names none.
+			s.Empty(row.GetOptions())
 			in := &sessionpb.ReactRequest{Session: castSessionID, Member: id, DeclarationId: row.GetId(), Choice: sessionpb.ReactChoice_REACT_CHOICE_HOLD}
 			if spend {
 				in.Choice = sessionpb.ReactChoice_REACT_CHOICE_STRIKE
-				in.Option = "use"
 			}
 			_, err = h.handler.React(otherCtx, in)
 			s.Error(err, "another player cannot answer this reaction")
