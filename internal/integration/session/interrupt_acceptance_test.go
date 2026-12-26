@@ -327,6 +327,11 @@ func TestAcceptance_ReactionWindowCrossesTheWire(t *testing.T) {
 	require.Equal(t, "skel-2", swings[0].GetTo().GetId())
 	require.Equal(t, oaRef, swings[0].GetReaction().GetRef())
 	require.Equal(t, "Opportunity Attack", swings[0].GetReaction().GetName())
+	// The opportunity attack is the rulebook's own status, given by no
+	// content, so its offer and its landing both record no origin.
+	landed := requireLandedReactionCarriesTheOffersOrigin(ctx, t, h, sessionID, "alice")
+	require.Equal(t, oaRef, landed[len(landed)-1].Ref)
+	require.Empty(t, landed[len(landed)-1].OriginKind, "a rulebook status records no origin")
 
 	require.Equal(t, at(0, 0), whereIs(t, h, sessionID, "skel-2"),
 		"the second skeleton's turn finishes from where it stopped -- the blow it took on the way out did not stop it")

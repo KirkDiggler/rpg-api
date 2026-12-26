@@ -3,6 +3,7 @@ package dungeons_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -31,10 +32,11 @@ var shippedTomb = filepath.Join("testdata", "sites", "reference-tomb.yaml")
 // madKingKey/madKingFile are the shipped castle, a site that lists its own
 // statuses; madKingListed is one of them.
 const (
-	madKingKey    = "the-mad-king"
-	madKingFile   = madKingKey + ".yaml"
-	madKingListed = "marched-to-the-cells"
-	ownCastleKey  = "my-castle"
+	madKingKey       = "the-mad-king"
+	madKingFile      = madKingKey + ".yaml"
+	madKingListed    = "marched-to-the-cells"
+	ownCastleKey     = "my-castle"
+	renamedCastleKey = "my-keep"
 )
 
 // defaultFile is the default dungeon's filename in the suite's directory.
@@ -510,4 +512,89 @@ func (s *RegistrySuite) TestPut_ListsTheSitesStatusesInTheWorld() {
 	got, err = s.statuses.GetWorldStatuses(s.ctx, dungeonstest.Caller.WorldID)
 	s.Require().NoError(err)
 	s.Contains(got, madKingListed, "the site's status is now the world's")
+}
+
+// A site that saved cleanly in a world, listing that world's own statuses
+// (not the rulebook's), is read and renamed in the same world: those doors
+// check it against the world's list, as the save did.
+func (s *RegistrySuite) TestGetAndRename_ASiteListingWorldStatusesReadsInItsWorld() {
+	r := s.library(true)
+	shipped, err := os.ReadFile(filepath.Join(dungeonstest.ContentDir(s.T()), madKingFile))
+	s.Require().NoError(err)
+	raw := dungeonstest.AsKey(s.T(), shipped, madKingKey, ownCastleKey)
+	res, err := r.Put(s.ctx, &dungeons.PutInput{Caller: dungeonstest.Caller, Key: ownCastleKey, YAML: raw})
+	s.Require().NoError(err)
+	s.Require().Empty(res.Errors)
+
+	got, err := r.Get(s.ctx, dungeonstest.Caller, ownCastleKey)
+	s.Require().NoError(err, "a site saved in its world reads back in it")
+	s.Contains(got.Dungeon.Spec.Statuses, madKingListed)
+
+	s.Require().NoError(r.Rename(s.ctx, &dungeons.RenameInput{
+		Caller: dungeonstest.Caller, Key: ownCastleKey, NewKey: renamedCastleKey,
+	}), "and renames in it")
+	renamed, err := r.Get(s.ctx, dungeonstest.Caller, renamedCastleKey)
+	s.Require().NoError(err)
+	s.Contains(renamed.Dungeon.Spec.Statuses, madKingListed)
+}
+
+// Get reads a stored site against its world's list, not the rulebook alone:
+// a record that lists a status otherwise than its world does (one that never
+// passed a save) is refused, where a rulebook-only read would serve it.
+func (s *RegistrySuite) TestGet_ReadsAgainstTheWorldsList() {
+	r := s.library(true)
+	shipped, err := os.ReadFile(filepath.Join(dungeonstest.ContentDir(s.T()), madKingFile))
+	s.Require().NoError(err)
+	raw := dungeonstest.AsKey(s.T(), shipped, madKingKey, ownCastleKey)
+	_, err = s.statuses.AddMissing(s.ctx, &worldstatuses.AddMissingInput{
+		WorldID:  dungeonstest.Caller.WorldID,
+		Statuses: map[string]json.RawMessage{madKingListed: json.RawMessage(`{"name":"Marched elsewhere"}`)},
+	})
+	s.Require().NoError(err)
+	_, err = s.world.Put(s.ctx, &worlddungeons.PutInput{
+		WorldID: dungeonstest.Caller.WorldID, Owner: dungeonstest.Caller.PlayerID,
+		Key: ownCastleKey, Name: "Mine", YAML: raw,
+	})
+	s.Require().NoError(err)
+
+	_, err = r.Get(s.ctx, dungeonstest.Caller, ownCastleKey)
+	s.Require().Error(err, "the world writes it otherwise")
+	s.Contains(err.Error(), madKingListed)
+}
+
+// refusingStore is the suite's world store with a Put that fails, as a
+// store gone away mid-save does.
+type refusingStore struct{ worlddungeons.Repository }
+
+// errStoreDown is refusingStore's Put failure.
+var errStoreDown = errors.New("store down")
+
+func (refusingStore) Put(context.Context, *worlddungeons.PutInput) (*worlddungeons.PutOutput, error) {
+	return nil, errStoreDown
+}
+
+// A save adds the site's statuses to the world's list before it stores the
+// site: a store that fails leaves the list grown (harmless) and no site
+// stored behind a save that reported failure.
+func (s *RegistrySuite) TestPut_ListsBeforeItStores() {
+	shipped, err := dungeons.NewFileRegistry(s.dir, dungeonstest.Projector(s.T()))
+	s.Require().NoError(err)
+	r, err := dungeons.NewRegistry(&dungeons.RegistryConfig{
+		WorldStatuses: s.statuses, Shipped: shipped, World: refusingStore{s.world},
+		Authoring: true, Projector: dungeonstest.Projector(s.T()),
+	})
+	s.Require().NoError(err)
+	raw, err := os.ReadFile(filepath.Join(dungeonstest.ContentDir(s.T()), madKingFile))
+	s.Require().NoError(err)
+
+	_, err = r.Put(s.ctx, &dungeons.PutInput{
+		Caller: dungeonstest.Caller, Key: ownCastleKey, YAML: dungeonstest.AsKey(s.T(), raw, madKingKey, ownCastleKey),
+	})
+	s.Require().ErrorIs(err, errStoreDown)
+
+	got, err := s.statuses.GetWorldStatuses(s.ctx, dungeonstest.Caller.WorldID)
+	s.Require().NoError(err)
+	s.Contains(got, madKingListed, "the list was written first")
+	_, found := s.world.Get(s.ctx, &worlddungeons.GetInput{WorldID: dungeonstest.Caller.WorldID, Key: ownCastleKey})
+	s.ErrorIs(found, worlddungeons.ErrNotFound, "and no site is stored")
 }

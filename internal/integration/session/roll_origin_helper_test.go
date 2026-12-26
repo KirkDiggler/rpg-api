@@ -38,3 +38,38 @@ const statusSourceKind = string(dnd5eevents.DamageSourceStatus)
 // originRef is the origin kind a status given by a spell, feature or class
 // records: content named by its ref.
 const originRef = string(tkstatus.OriginRef)
+
+// requireLandedReactionCarriesTheOffersOrigin asks, through the session's
+// own types (the wire has no origin field yet), that every reaction member
+// swung names the same origin as the offer that asked them. It answers the
+// origins it saw, offer's first, for the caller to pin.
+func requireLandedReactionCarriesTheOffersOrigin(ctx context.Context, t *testing.T, h *acceptanceHarness, session, member string) []sdk.ReactionRef {
+	t.Helper()
+	out, err := h.manager.Manager.Acts(ctx, &sdk.ActsInput{Session: session, Member: member})
+	require.NoError(t, err)
+	offered := map[string]sdk.ReactionRef{}
+	var landed []sdk.ReactionRef
+	for _, act := range out.Acts {
+		switch body := act.Body.(type) {
+		case sdk.ClockEntry:
+			if body.Window == nil {
+				continue
+			}
+			for _, w := range body.Window.Windows {
+				offered[w.Reaction.Ref] = w.Reaction
+			}
+		case sdk.AttackAct:
+			if body.Reaction != nil {
+				landed = append(landed, *body.Reaction)
+			}
+		}
+	}
+	require.NotEmpty(t, landed, "a reaction landed")
+	for _, r := range landed {
+		offer, ok := offered[r.Ref]
+		require.True(t, ok, "the landed %s was offered", r.Ref)
+		require.Equal(t, offer.OriginKind, r.OriginKind, "the landed reaction's origin kind is the offer's")
+		require.Equal(t, offer.OriginID, r.OriginID, "the landed reaction's origin is the offer's")
+	}
+	return landed
+}

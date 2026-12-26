@@ -25,8 +25,9 @@ world's, kept by world id with no expiry in
 reads it through `Config.WorldStatuses` and every launch names its world
 (`LaunchInput.World`). Where a site is saved or launched in a world, each
 status it lists that the list lacks is added in ONE place,
-`dungeons.AddSiteStatuses`; an entry already there is never overwritten, and
-the toolkit refuses a site that writes it otherwise. Shipped sites load at boot
+`dungeons.AddSiteStatuses`, before the site is stored; an entry already there
+is never overwritten, and the toolkit refuses a site that writes it otherwise.
+A world's site is read and renamed against the same list. Shipped sites load at boot
 with no world, so their statuses reach a world's list at launch in that world.
 The wire's condition fields are filled from the toolkit's status rows, field
 for field; protos are unchanged. Open against the protos:
