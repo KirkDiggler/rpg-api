@@ -6,19 +6,24 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resources"
+	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
+
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
 	characterpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/v1alpha2/character"
 	"github.com/KirkDiggler/rpg-api/internal/auth"
 	characterhandler "github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/v2/character"
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resources"
-	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
 )
 
 type WardingFlareSuite struct{ suite.Suite }
+
+// wardingFlareStatusID is the rulebook's status a Light cleric holds for
+// Warding Flare (status/rulebook_cleric.go); the toolkit exports no constant
+// for it.
+const wardingFlareStatusID = "warding_flare"
 
 func TestWardingFlareSuite(t *testing.T) { suite.Run(t, new(WardingFlareSuite)) }
 func (s *WardingFlareSuite) TestNativeLightReactionOwnerSheetAndReplay() {
@@ -60,7 +65,9 @@ func (s *WardingFlareSuite) TestNativeLightReactionOwnerSheetAndReplay() {
 			useGuidingBoltDice(t, h, 2)
 			row := reactRow(ctx, t, h, castSessionID, id)
 			s.Require().NotNil(row)
-			s.Equal(refs.Features.WardingFlare().String(), row.GetReaction().GetRef())
+			// The reaction names the status that offers it; the feature it came
+			// from is its origin, which rides in its own field once carried.
+			s.Equal(statusRef(wardingFlareStatusID), row.GetReaction().GetRef())
 			// A lone offer is taken or declined: options appear only when two
 			// or more reactions stand together, so this row carries none and
 			// the answer names none.
@@ -98,7 +105,7 @@ func (s *WardingFlareSuite) TestNativeLightReactionOwnerSheetAndReplay() {
 				}
 				if spend {
 					s.Require().Len(imposed, 1)
-					s.Equal(refs.Features.WardingFlare().String(), imposed[0].GetSourceRef())
+					s.Equal(statusRef(wardingFlareStatusID), imposed[0].GetSourceRef())
 				} else {
 					s.Empty(imposed)
 				}
