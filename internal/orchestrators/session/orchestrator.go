@@ -156,21 +156,9 @@ type Orchestrator struct {
 	// Config.Sites, or the one New built when that was nil.
 	Sites tkencounter.SiteProvider
 
-	// Stores is the seat, session and world-list stores Manager was given:
-	// the character service reads a sheet outside a verb in the game of the
-	// world its character's run plays in, through these same stores.
-	Stores Stores
-
 	// continuations is what Manager hands the rest of a verb to; nil when
 	// Config.AnswerWhole is set.
 	continuations sdk.ContinuationRunner
-}
-
-// Stores is the stores a session's world is found through.
-type Stores struct {
-	Sessions      sdk.SessionRepository
-	Seats         sdk.SeatRepository
-	WorldStatuses sdk.WorldStatusRepository
 }
 
 // continuationDrainer is a runner that can wait for its continuations in
@@ -277,11 +265,6 @@ func New(cfg Config) (*Orchestrator, error) {
 		recordStream = &recordPublisher{broker: recordBroker, capture: cfg.RecordCapture}
 	}
 	actBroker := NewActBroker(ActBufferFromEnv())
-	// One instance of each store, shared by the Manager and by the
-	// character service's out-of-verb sheet reads (Orchestrator.Stores), so
-	// both read the same seats, runs and world lists.
-	sessions := NewSessionRepository(cfg.Redis, cfg.TTL)
-	seats := NewSeatRepository(cfg.Redis)
 	// The interim world list (world_statuses.go): the toolkit's own
 	// RunWorldStatuses, kept in a store that slides its expiry on every read.
 	worldStatuses := sdk.RunWorldStatuses(newWorldListRepository(cfg.Redis, cfg.TTL))
@@ -292,10 +275,10 @@ func New(cfg Config) (*Orchestrator, error) {
 		CharacterConfig:   &characterConfigReader{repo: configs},
 		StaleTargetPolicy: policy,
 		PresentationIDs:   presentationIDs,
-		Sessions:          sessions,
+		Sessions:          NewSessionRepository(cfg.Redis, cfg.TTL),
 		Encounters:        NewEncounterRepository(cfg.Redis, cfg.TTL),
 		Characters:        NewCharacterRepository(cfg.Characters),
-		Seats:             seats,
+		Seats:             NewSeatRepository(cfg.Redis),
 		WorldStatuses:     worldStatuses,
 		Record:            recordStream,
 		Acts:              actBroker,
@@ -310,7 +293,6 @@ func New(cfg Config) (*Orchestrator, error) {
 		Manager: mgr, RecordBroker: recordBroker, ActBroker: actBroker,
 		Preferences:   &Preferences{locker: locker, repo: configs},
 		Sites:         sites,
-		Stores:        Stores{Sessions: sessions, Seats: seats, WorldStatuses: worldStatuses},
 		continuations: continuations,
 	}, nil
 }

@@ -16,16 +16,18 @@ toolkit modules are pinned at pre-release pseudo-versions where
 `rulebooks/dnd5e/conditions` and `effects` are gone and a sheet holds
 `Statuses []status.Data`. Every out-of-session character read asks
 `character.StatusGames` (`internal/orchestrators/character/status_game.go`)
-for the game: seat, then run, then `run.World`, then the interim world list
-(`internal/orchestrators/session/world_statuses.go`, sliding expiry). It
-falls back to the rulebook's game, in which a world status is inert. The
-wire's condition fields are filled from the toolkit's status rows, field for
-field; protos are unchanged. Open against the toolkit:
-- A cast's `condition-applied` act result names the cast's link, not the
-  caster.
-- Damage and reaction sources now name the status ref, not the spell or
-  feature.
+for the game: the session's door `Manager.WorldOf` answers the character's
+world list (empty with no run), and `status.RulebookGame().WithWorld` makes
+the game, in which a world status with no list is inert. The sheet is read
+with `ReadStatusesIn(game)` then `HeldStatusView`. The world list is kept in
+the interim store `internal/orchestrators/session/world_statuses.go` (sliding
+expiry). The wire's condition fields are filled from the toolkit's status
+rows, field for field; protos are unchanged. Open against the toolkit:
+- Damage and reaction sources name the status ref, not the spell or feature
+  (Bane, Divine Favor, Two-Weapon Fighting, Warding Flare).
 - The warding flare reaction carries no options.
+- Sanctuary on a recipient holding `sanctuary_immune` is offered and paid
+  for; the ward is stopped on giving instead of the cast being refused.
 The session acceptance pins for these fail by design until the toolkit
 answers.
 

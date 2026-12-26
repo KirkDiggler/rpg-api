@@ -155,8 +155,9 @@ func TestAcceptance_AStatusGivenByALineIsToldOnceByItsNameOverTheWire(t *testing
 	require.Equal(t, drunkName, r.GetName(), "by the status's own name")
 	require.Equal(t, conditionKind, r.GetKind())
 	require.Equal(t, "alice", r.GetTarget().GetId())
-	// The status's link, the toolkit's: run, status, holder and giver.
-	require.Equal(t, "status:"+statusRun+":drunk:alice:guard-1", r.GetSourceId())
+	// The source is the giver, the entity the status came from
+	// (sdk.ActivationResult.Giver), never the opaque link it is held under.
+	require.Equal(t, "guard-1", r.GetSourceId())
 	require.Equal(t, "speak", mine[0].act.GetVerb(), "it rides the line's act")
 	require.NotNil(t, mine[0].act.GetActivate().GetAbility(), "the act carries an ability message (its emptiness is read, not asserted)")
 	require.Equal(t, "alice", mine[0].act.GetActivate().GetBy().GetId())

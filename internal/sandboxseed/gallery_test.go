@@ -1029,19 +1029,25 @@ func TestSeed_RefusesAClericThatFinalizedWithoutGuidance(t *testing.T) {
 
 // projectStoredCharacter answers the way the real server does for a seeded
 // character, which no run holds: read in the rulebook's game, the armour class
-// folded through the resolution door and the held rows loaded from the same
-// game, then the PRODUCTION converter.
+// folded through the resolution door and the held rows read by the loaded
+// sheet over the same game (ReadStatusesIn, then HeldStatusView), then the
+// PRODUCTION converter.
 func projectStoredCharacter(ctx context.Context, data *tkcharacter.Data) (*dnd5ev1alpha1.Character, error) {
 	game := status.RulebookGame()
 	folded, err := resolution.ProjectCharacter(ctx, &resolution.ProjectCharacterInput{Character: data, Game: game})
 	if err != nil {
 		return nil, err
 	}
-	held, err := game.LoadHeld(data.Statuses)
+	char, err := tkcharacter.Load(ctx, data)
+	if err != nil {
+		return nil, err
+	}
+	char.ReadStatusesIn(game)
+	held, err := char.HeldStatusView(&tkcharacter.HeldStatusViewInput{})
 	if err != nil {
 		return nil, err
 	}
 	return charconv.ConvertCharacterDataToProto(&charconv.CharacterProtoInput{
-		Data: data, ArmorClass: folded.ArmorClass, Statuses: status.View(held),
+		Data: data, ArmorClass: folded.ArmorClass, Statuses: held.Statuses,
 	})
 }

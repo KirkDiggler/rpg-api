@@ -308,7 +308,7 @@ func runServer(_ *cobra.Command, _ []string) error {
 		// Equipping is the SDK's verb: the character's seat decides whether
 		// it touches a run, and the verb tells watchers itself.
 		Equipment: sessionOrch.Manager,
-	}, sessionOrch.Stores)
+	}, sessionOrch.Manager)
 	if err != nil {
 		return fmt.Errorf("failed to create character service: %w", err)
 	}
@@ -776,14 +776,10 @@ func (p registryProjector) AtlasOf(
 }
 
 // newCharacterService is the character service, reading every sheet outside a
-// verb in the game of the world its character's run plays in, found through
-// the session orchestrator's own stores (character.NewStatusGames).
-func newCharacterService(cfg *character.Config, stores sessionorch.Stores) (*character.Orchestrator, error) {
-	games, err := character.NewStatusGames(&character.StatusGamesConfig{
-		Seats:         stores.Seats,
-		Sessions:      stores.Sessions,
-		WorldStatuses: stores.WorldStatuses,
-	})
+// verb in the game of the world its character's run plays in, as the session
+// answers it (character.NewStatusGames over Manager.WorldOf).
+func newCharacterService(cfg *character.Config, worlds character.Worlds) (*character.Orchestrator, error) {
+	games, err := character.NewStatusGames(&character.StatusGamesConfig{Worlds: worlds})
 	if err != nil {
 		return nil, fmt.Errorf("character status games: %w", err)
 	}

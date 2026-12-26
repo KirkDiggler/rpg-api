@@ -786,7 +786,7 @@ func activateToProto(b sdk.ActivateAct) (*sessionpb.ActivateAct, error) {
 			return nil, err
 		}
 		res := &sessionpb.ActivationResult{
-			Kind: r.Kind, Target: p.one(r.Target), Ref: r.Ref, Name: r.Name, SourceId: r.SourceID,
+			Kind: r.Kind, Target: p.one(r.Target), Ref: r.Ref, Name: r.Name, SourceId: r.Giver,
 			Amount: int32(r.Amount), Requested: int32(r.Requested), //nolint:gosec // hit points fit int32
 			Before: int32(r.Before), After: int32(r.After), //nolint:gosec // hit points fit int32
 			Roll: p.roll(r.Roll), DamageType: resultDamage, Detail: r.Detail, Description: r.Description,
@@ -1115,7 +1115,7 @@ func stateToProto(b sdk.StateChange) (*sessionpb.StateChange, error) {
 		out.Concentration = &sessionpb.ConcentrationEnded{Spell: spellRefToProto(c.Spell), Reason: c.Reason}
 	}
 	if c := b.Condition; c != nil {
-		out.Condition = &sessionpb.ConditionLifted{Ref: c.Ref, Name: c.Name, SourceId: c.SourceID, Reason: c.Reason}
+		out.Condition = &sessionpb.ConditionLifted{Ref: c.Ref, Name: c.Name, SourceId: c.Giver, Reason: c.Reason}
 	}
 	for _, g := range b.Experience {
 		out.Experience = append(out.Experience, &sessionpb.ExperienceGrant{

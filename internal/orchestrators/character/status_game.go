@@ -2,8 +2,6 @@ package character
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
 	"fmt"
 
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
@@ -21,9 +19,9 @@ import (
 // status reads only in a game that has its world's list). The game is the
 // rulebook's statuses with the character's world's list beside them
 // (status.RulebookGame().WithWorld), which is exactly what the session builds
-// for every verb. This service asks no rule of it: it fetches the world's list
-// by the world id the session saved, hands it to the toolkit, and passes the
-// game through.
+// for every verb. This service asks no rule of it: it asks the session for the
+// character's world's list (sdk.Manager.WorldOf), hands it to the toolkit, and
+// passes the game through.
 type StatusGames interface {
 	GameOf(ctx context.Context, input *GameOfInput) (*GameOfOutput, error)
 }
@@ -39,49 +37,46 @@ type GameOfOutput struct {
 	Game *status.Game
 }
 
-// StatusGamesConfig is the stores a character's world is found through: the
-// same seat, session and world-list repositories the session Manager is given,
-// so a sheet read outside a verb reads the list the run's verbs read.
-type StatusGamesConfig struct {
-	// Seats says which run holds the character.
-	Seats sdk.SeatRepository
-	// Sessions is the run's record, whose World is the id of the world the run
-	// plays in (sdk.SessionData.World, saved by Launch).
-	Sessions sdk.SessionRepository
-	// WorldStatuses is the world's list of statuses, by world id.
-	WorldStatuses sdk.WorldStatusRepository
+// Worlds is the session's door to the world a character's sheet is read in:
+// the seat names the run, the run names its world, and the world's list is
+// asked from the list the session is configured with (sdk.Manager.WorldOf).
+// *sdk.Manager is the production Worlds.
+type Worlds interface {
+	WorldOf(ctx context.Context, in *sdk.WorldOfInput) (*sdk.WorldOfOutput, error)
 }
 
-// NewStatusGames returns the StatusGames over the session's stores. Every
-// store is required.
+var _ Worlds = (*sdk.Manager)(nil)
+
+// StatusGamesConfig is the session door a character's world is found through.
+type StatusGamesConfig struct {
+	// Worlds answers the world's list a character's sheet is read over.
+	Worlds Worlds
+}
+
+// NewStatusGames returns the StatusGames over the session's door. Worlds is
+// required.
 func NewStatusGames(cfg *StatusGamesConfig) (StatusGames, error) {
 	if cfg == nil {
 		return nil, apierr.InvalidArgument("status games config is required")
 	}
-	if cfg.Seats == nil {
-		return nil, apierr.InvalidArgument("status games: seat repository is required")
+	if cfg.Worlds == nil {
+		return nil, apierr.InvalidArgument("status games: worlds is required")
 	}
-	if cfg.Sessions == nil {
-		return nil, apierr.InvalidArgument("status games: session repository is required")
-	}
-	if cfg.WorldStatuses == nil {
-		return nil, apierr.InvalidArgument("status games: world statuses repository is required")
-	}
-	return &seatedStatusGames{seats: cfg.Seats, sessions: cfg.Sessions, worlds: cfg.WorldStatuses}, nil
+	return &worldStatusGames{worlds: cfg.Worlds}, nil
 }
 
-// seatedStatusGames is StatusGames found through the character's seat.
-type seatedStatusGames struct {
-	seats    sdk.SeatRepository
-	sessions sdk.SessionRepository
-	worlds   sdk.WorldStatusRepository
+// worldStatusGames is StatusGames over the session's WorldOf door.
+type worldStatusGames struct {
+	worlds Worlds
 }
 
-// GameOf is the rulebook's statuses with the list of the world the character
-// is seated in. A character no run holds (never seated, its seat cleared, or
-// its run lapsed) is in no world, and its game is the rulebook's alone: the
-// toolkit then loads a world's status it holds inert, as gone.
-func (g *seatedStatusGames) GameOf(ctx context.Context, input *GameOfInput) (*GameOfOutput, error) {
+// GameOf is the rulebook's statuses with the list of the character's world,
+// as the session answers it. A character no run holds gets an empty list from
+// the session, and its game is the rulebook's alone: the toolkit then loads a
+// world's status it holds inert, as gone. The one call composed here,
+// status.RulebookGame().WithWorld, is the toolkit's; *status.Game does not
+// cross the session's boundary.
+func (g *worldStatusGames) GameOf(ctx context.Context, input *GameOfInput) (*GameOfOutput, error) {
 	if input == nil {
 		return nil, apierr.InvalidArgument("input is required")
 	}
@@ -89,52 +84,16 @@ func (g *seatedStatusGames) GameOf(ctx context.Context, input *GameOfInput) (*Ga
 		return nil, apierr.InvalidArgument("character ID is required")
 	}
 
-	list, err := g.worldList(ctx, input.CharacterID)
+	world, err := g.worlds.WorldOf(ctx, &sdk.WorldOfInput{Character: input.CharacterID})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("world of character %s: %w", input.CharacterID, err)
 	}
-	game, err := status.RulebookGame().WithWorld(list)
+	if world == nil {
+		return nil, fmt.Errorf("world of character %s: the session answered nothing", input.CharacterID)
+	}
+	game, err := status.RulebookGame().WithWorld(world.Statuses)
 	if err != nil {
 		return nil, fmt.Errorf("status game of character %s: %w", input.CharacterID, err)
 	}
 	return &GameOfOutput{Game: game}, nil
-}
-
-// noWorld is the list of no world: empty, never nil, so a caller never holds
-// a nil it must read as "no list".
-func noWorld() map[string]json.RawMessage {
-	return map[string]json.RawMessage{}
-}
-
-// worldList is the list of the world the character's run plays in, or empty
-// when no run holds it or the run names no world. A missing seat or session
-// is a storage fact (sdk.ErrNotFound), not a failure.
-func (g *seatedStatusGames) worldList(ctx context.Context, characterID string) (map[string]json.RawMessage, error) {
-	seat, err := g.seats.GetSeat(ctx, characterID)
-	if errors.Is(err, sdk.ErrNotFound) {
-		return noWorld(), nil // unseated: no world, an empty list
-	}
-	if err != nil {
-		return nil, fmt.Errorf("seat of character %s: %w", characterID, err)
-	}
-	if seat == nil || seat.Session == "" {
-		return noWorld(), nil // seat cleared: no world, an empty list
-	}
-
-	run, err := g.sessions.GetSession(ctx, seat.Session)
-	if errors.Is(err, sdk.ErrNotFound) {
-		return noWorld(), nil // run lapsed: no world, an empty list
-	}
-	if err != nil {
-		return nil, fmt.Errorf("run %s of character %s: %w", seat.Session, characterID, err)
-	}
-	if run == nil || run.World == "" {
-		return noWorld(), nil // a run with no world id plays no world's list
-	}
-
-	list, err := g.worlds.GetWorldStatuses(ctx, run.World)
-	if err != nil {
-		return nil, fmt.Errorf("statuses of world %s for character %s: %w", run.World, characterID, err)
-	}
-	return list, nil
 }

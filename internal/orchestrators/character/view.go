@@ -53,7 +53,7 @@ type View struct {
 	Wallet currency.Money
 
 	// Statuses is one row per status the sheet holds, read in the game the
-	// character is in (status.View over the game's LoadHeld): the toolkit's
+	// character is in (Character.HeldStatusView after ReadStatusesIn): the toolkit's
 	// rows, passed through. A world's status the game cannot play is a row
 	// marked inert by the toolkit, never left out here.
 	Statuses []status.StatusRow
@@ -140,7 +140,7 @@ func projectArmorClass(
 	if projected == nil || projected.ArmorClass == nil {
 		return nil, errors.New(errViewFoldMissing)
 	}
-	rows, err := heldStatusRows(&heldStatusRowsInput{Data: input.Data, Game: input.Game})
+	rows, err := heldStatusRows(ctx, &heldStatusRowsInput{Data: input.Data, Game: input.Game})
 	if err != nil {
 		return nil, err
 	}
@@ -157,27 +157,29 @@ type heldStatusRowsOutput struct {
 	Statuses []status.StatusRow
 }
 
-// heldStatusRows is the sheet's held statuses as the toolkit shows them, read
-// in the character's game: the game loads what the sheet holds
-// (status.Game.LoadHeld) and the toolkit makes the rows (status.View).
-//
-// INTERIM: (*character.Character).HeldStatusView reads over the rulebook
-// alone and fails on a world's status (warmed-up, feasted), so this calls the
-// two public toolkit steps it would call in the character's game. Once the
-// toolkit's HeldStatusView reads over the game the host set
-// (Character.ReadStatusesIn), this becomes that one call.
-func heldStatusRows(input *heldStatusRowsInput) (*heldStatusRowsOutput, error) {
+// heldStatusRows is the sheet's held statuses as the toolkit shows them: the
+// sheet loaded, read in the character's game (loadCharacter sets it with
+// Character.ReadStatusesIn), and asked for its held-status view
+// (Character.HeldStatusView), which reads over that game.
+func heldStatusRows(ctx context.Context, input *heldStatusRowsInput) (*heldStatusRowsOutput, error) {
 	if input == nil || input.Data == nil {
 		return nil, apierr.InvalidArgument("character data is required")
 	}
-	if input.Game == nil {
-		return nil, apierr.InvalidArgument(errViewGameMissing)
-	}
-	held, err := input.Game.LoadHeld(input.Data.Statuses)
+	loaded, err := loadCharacter(ctx, &loadCharacterInput{Data: input.Data, Game: input.Game})
 	if err != nil {
-		return nil, fmt.Errorf("load held statuses of character %s: %w", input.Data.ID, err)
+		return nil, err
 	}
-	return &heldStatusRowsOutput{Statuses: status.View(held)}, nil
+	return heldStatusRowsOf(loaded.Character)
+}
+
+// heldStatusRowsOf is a loaded sheet's held-status view, read over the game
+// set on it.
+func heldStatusRowsOf(char *tkcharacter.Character) (*heldStatusRowsOutput, error) {
+	held, err := char.HeldStatusView(&tkcharacter.HeldStatusViewInput{})
+	if err != nil {
+		return nil, fmt.Errorf("held statuses: %w", err)
+	}
+	return &heldStatusRowsOutput{Statuses: held.Statuses}, nil
 }
 
 type loadCharacterInput struct {
@@ -321,7 +323,7 @@ func projectLoadedCharacter(
 	if err != nil {
 		return nil, fmt.Errorf("project character equipment: %w", err)
 	}
-	rows, err := heldStatusRows(&heldStatusRowsInput{Data: data, Game: input.Game})
+	rows, err := heldStatusRowsOf(input.Character)
 	if err != nil {
 		return nil, err
 	}

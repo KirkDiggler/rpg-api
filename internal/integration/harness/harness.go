@@ -286,12 +286,8 @@ func (ts *TestServer) wireServices(cfg *Config) error {
 	ts.LobbyRepo = lobbyrepo.NewInMemory()
 
 	// A sheet read outside a verb is read in the game of the world its
-	// character's run plays in, found through the session's own stores.
-	statusGames, err := character.NewStatusGames(&character.StatusGamesConfig{
-		Seats:         sessOrch.Stores.Seats,
-		Sessions:      sessOrch.Stores.Sessions,
-		WorldStatuses: sessOrch.Stores.WorldStatuses,
-	})
+	// character's run plays in, as the session answers it (Manager.WorldOf).
+	statusGames, err := character.NewStatusGames(&character.StatusGamesConfig{Worlds: sessOrch.Manager})
 	if err != nil {
 		return fmt.Errorf("character status games: %w", err)
 	}

@@ -3,6 +3,7 @@ package character
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"testing"
 	"time"
 
@@ -17,28 +18,27 @@ import (
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 )
 
-// mustStatusGames is the production StatusGames over a session
-// orchestrator's stores.
-func mustStatusGames(t *testing.T, stores sessionorch.Stores) StatusGames {
+// mustStatusGames is the production StatusGames over a session's door.
+func mustStatusGames(t *testing.T, worlds Worlds) StatusGames {
 	t.Helper()
-	games, err := NewStatusGames(&StatusGamesConfig{
-		Seats: stores.Seats, Sessions: stores.Sessions, WorldStatuses: stores.WorldStatuses,
-	})
+	games, err := NewStatusGames(&StatusGamesConfig{Worlds: worlds})
 	if err != nil {
 		t.Fatalf("status games: %v", err)
 	}
 	return games
 }
 
-// StatusGamesSuite reads a character's game through the session's own stores
-// (Redis, via miniredis): the seat names the run, the run names its world, and
-// the world's list is the one the run's verbs read.
+// StatusGamesSuite reads a character's game through the session's door
+// (Manager.WorldOf) over Redis (miniredis): the seat names the run, the run
+// names its world, and the world's list is the one the run's verbs read. The
+// scene is seeded straight into the session's own repositories.
 type StatusGamesSuite struct {
 	suite.Suite
-	ctx    context.Context
-	mini   *miniredis.Miniredis
-	stores sessionorch.Stores
-	games  StatusGames
+	ctx      context.Context
+	mini     *miniredis.Miniredis
+	seats    sdk.SeatRepository
+	sessions sdk.SessionRepository
+	games    StatusGames
 }
 
 func TestStatusGamesSuite(t *testing.T) {
@@ -64,21 +64,22 @@ func (s *StatusGamesSuite) SetupTest() {
 		PresentationIDs: idgen.NewSequential("presentation"),
 	})
 	s.Require().NoError(err)
-	s.stores = sess.Stores
-	s.games = mustStatusGames(s.T(), s.stores)
+	s.seats = sessionorch.NewSeatRepository(client)
+	s.sessions = sessionorch.NewSessionRepository(client, statusGamesTTL)
+	s.games = mustStatusGames(s.T(), sess.Manager)
 }
 
 // seatInWorld seats the character in a run playing in world, whose list
 // holds feasted.
 func (s *StatusGamesSuite) seatInWorld(world string) {
-	s.Require().NoError(s.stores.Sessions.SaveSession(s.ctx, &sdk.SessionData{ID: statusGamesRun, World: world}))
-	s.Require().NoError(s.stores.Seats.SaveSeat(s.ctx, &sdk.SeatData{Character: statusGamesCharacter, Session: statusGamesRun}))
+	s.Require().NoError(s.sessions.SaveSession(s.ctx, &sdk.SessionData{ID: statusGamesRun, World: world}))
+	s.Require().NoError(s.seats.SaveSeat(s.ctx, &sdk.SeatData{Character: statusGamesCharacter, Session: statusGamesRun}))
 }
 
 // gatherFeasted puts feasted on world's interim list the way Launch does: a
 // SessionData under the list's own key in the session store.
 func (s *StatusGamesSuite) gatherFeasted(world string) {
-	s.Require().NoError(s.stores.Sessions.SaveSession(s.ctx, &sdk.SessionData{
+	s.Require().NoError(s.sessions.SaveSession(s.ctx, &sdk.SessionData{
 		ID: "world-statuses/" + world, Statuses: map[string]json.RawMessage{feastedID: json.RawMessage(feastedWords)},
 	}))
 }
@@ -111,7 +112,7 @@ func (s *StatusGamesSuite) TestAnUnseatedCharacterIsReadInTheRulebooksGame() {
 func (s *StatusGamesSuite) TestAClearedSeatIsNoWorld() {
 	s.gatherFeasted(statusGamesWorld)
 	s.seatInWorld(statusGamesWorld)
-	s.Require().NoError(s.stores.Seats.SaveSeat(s.ctx, &sdk.SeatData{Character: statusGamesCharacter}))
+	s.Require().NoError(s.seats.SaveSeat(s.ctx, &sdk.SeatData{Character: statusGamesCharacter}))
 
 	s.False(s.gameOf().Game.Has(feastedID))
 }
@@ -152,16 +153,29 @@ func (s *StatusGamesSuite) TestRefusesAMissingCharacter() {
 	s.True(apierr.IsInvalidArgument(err), "%v", err)
 }
 
-func (s *StatusGamesSuite) TestNewRefusesAMissingStore() {
+func (s *StatusGamesSuite) TestNewRefusesAMissingDoor() {
 	for name, cfg := range map[string]*StatusGamesConfig{
-		"nil":            nil,
-		"no seats":       {Sessions: s.stores.Sessions, WorldStatuses: s.stores.WorldStatuses},
-		"no sessions":    {Seats: s.stores.Seats, WorldStatuses: s.stores.WorldStatuses},
-		"no world lists": {Seats: s.stores.Seats, Sessions: s.stores.Sessions},
+		"nil":       nil,
+		"no worlds": {},
 	} {
 		s.Run(name, func() {
 			_, err := NewStatusGames(cfg)
 			s.True(apierr.IsInvalidArgument(err), "%v", err)
 		})
 	}
+}
+
+// TestASessionFailureFailsTheRead: a world the session cannot answer is the
+// read failing, never a guess at the rulebook's game.
+func (s *StatusGamesSuite) TestASessionFailureFailsTheRead() {
+	games := mustStatusGames(s.T(), failingWorlds{err: errors.New("seat store down")})
+	out, err := games.GameOf(s.ctx, &GameOfInput{CharacterID: statusGamesCharacter})
+	s.Nil(out)
+	s.ErrorContains(err, "seat store down")
+}
+
+type failingWorlds struct{ err error }
+
+func (f failingWorlds) WorldOf(context.Context, *sdk.WorldOfInput) (*sdk.WorldOfOutput, error) {
+	return nil, f.err
 }

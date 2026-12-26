@@ -59,11 +59,9 @@ func newAcceptanceCharacterService(t *testing.T, h *acceptanceHarness) character
 		DiceSessionRepo: diceSessions, IDGenerator: idgen.NewSequential("roll"),
 	})
 	require.NoError(t, err)
-	// The production StatusGames over the session's own stores: a seated
-	// character reads in its run's world.
-	statusGames, err := characterorch.NewStatusGames(&characterorch.StatusGamesConfig{
-		Seats: h.manager.Stores.Seats, Sessions: h.manager.Stores.Sessions, WorldStatuses: h.manager.Stores.WorldStatuses,
-	})
+	// The production StatusGames over the session's door: a seated character
+	// reads in its run's world.
+	statusGames, err := characterorch.NewStatusGames(&characterorch.StatusGamesConfig{Worlds: h.manager.Manager})
 	require.NoError(t, err)
 	characters, err := characterorch.New(&characterorch.Config{
 		DraftRepo: drafts, CharacterRepo: h.charRepo, DiceService: diceService,
