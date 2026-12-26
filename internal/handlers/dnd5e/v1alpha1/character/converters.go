@@ -1438,6 +1438,7 @@ func ConvertCharacterDataToProto(in *CharacterProtoInput) (*dnd5ev1alpha1.Charac
 			Name:   row.Title,
 			Notes:  row.Detail,
 			Source: statusSourceToProto(row.From),
+			Have:   statusHaveToProto(row.Have),
 		})
 	}
 
@@ -3696,4 +3697,17 @@ func statusSourceToProto(from status.Origin) string {
 	default:
 		return from.String()
 	}
+}
+
+// statusHaveToProto copies a held status's counts by name (Warding Flare's
+// "uses"); nil in stays nil.
+func statusHaveToProto(have map[string]int) map[string]int32 {
+	if len(have) == 0 {
+		return nil
+	}
+	out := make(map[string]int32, len(have))
+	for name, left := range have {
+		out[name] = int32(left) //nolint:gosec // a status's count fits int32
+	}
+	return out
 }

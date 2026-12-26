@@ -71,6 +71,30 @@ func (s *ComposedRagingAcceptanceSuite) TestNativeActivationFirstBoundaryAndInfo
 	s.Len(ids, 3, "damage, resistance, and Strength checks and saves (one effect) remain distinct")
 	s.Equal(1, applies, "only outgoing damage applies to a Strength melee attack")
 
+	// The same rows in the statuses' own shape (Declaration.status_rows):
+	// what it does and to what as two strings, where it came from, and the
+	// effects this swing asks nothing of as NOT_BEARING.
+	states := map[sessionpb.EffectState]int{}
+	for _, row := range attack.GetStatusRows() {
+		if row.GetRef() != rageRef {
+			continue
+		}
+		s.True(ids[row.GetId()], "the same row ids as the deprecated effects")
+		s.Equal("alice", row.GetHolder())
+		s.Equal("alice", row.GetGiver())
+		s.Equal(originRef, row.GetFromKind())
+		s.Equal(refs.Features.Rage().String(), row.GetFromId())
+		states[row.GetState()]++
+		if row.GetState() == sessionpb.EffectState_EFFECT_STATE_APPLIES {
+			s.Equal("+2", row.GetDoes())
+			s.Equal("to the damage it deals", row.GetTo())
+		}
+	}
+	s.Equal(map[sessionpb.EffectState]int{
+		sessionpb.EffectState_EFFECT_STATE_APPLIES:     1,
+		sessionpb.EffectState_EFFECT_STATE_NOT_BEARING: 2,
+	}, states, "the advantage and the resistance are not asked by a swing")
+
 	_, err = h.handler.EndTurn(ctx, &sessionpb.EndTurnRequest{
 		Session: "acceptance-run", Member: "alice",
 		DeclarationId: currentDeclarationID(ctx, s.T(), h.handler, "acceptance-run", "alice", sessionpb.Verb_VERB_END_TURN),

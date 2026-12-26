@@ -4,8 +4,6 @@ import (
 	"context"
 	"testing"
 
-	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
-
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 
@@ -323,21 +321,9 @@ func TestAcceptance_BaneCreationCastPaymentAndAffectedRoll(t *testing.T) {
 	require.True(t, bane.GetSubtractDice())
 	require.Equal(t, bardID, bane.GetSource().GetSourceId(), "responsible source identity crosses the API")
 
-	// The origin, read through the session's types until the wire carries it.
-	var origin *sdk.RollDiceTerm
-	for _, a := range sdkAttackActs(fighterCtx, t, h, "bane-playthrough", "fighter") {
-		if a.Roll == nil {
-			continue
-		}
-		for i := range a.Roll.Terms {
-			if a.Roll.Terms[i].SourceRef == banedRef {
-				origin = &a.Roll.Terms[i]
-			}
-		}
-	}
-	require.NotNil(t, origin, "the attack roll's Baned die reaches the session's act")
-	require.Equal(t, originRef, origin.OriginKind)
-	require.Equal(t, baneSpellRef, origin.OriginID, "Baned came from the Bane spell")
+	// Baned came from the Bane spell: its origin, on the wire.
+	require.Equal(t, originRef, bane.GetSource().GetOriginKind())
+	require.Equal(t, baneSpellRef, bane.GetSource().GetOriginId(), "Baned came from the Bane spell")
 }
 
 func castRowForSession(

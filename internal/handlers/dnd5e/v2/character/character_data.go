@@ -206,6 +206,7 @@ func mapStatus(cd *encounterv2pb.CharacterData, view *orchcharacter.View) {
 		condition := &encounterv2pb.ConditionView{
 			Name:   row.Title,
 			Detail: row.Detail,
+			Have:   statusHaveToProto(row.Have),
 		}
 		if row.Ref != nil {
 			condition.Ref = refToProto(*row.Ref)
@@ -279,4 +280,17 @@ func optionalResourceKey(value *coreResources.ResourceKey) *string {
 	}
 	result := string(*value)
 	return &result
+}
+
+// statusHaveToProto copies a held status's counts by name (Warding Flare's
+// "uses"); nil in stays nil.
+func statusHaveToProto(have map[string]int) map[string]int32 {
+	if len(have) == 0 {
+		return nil
+	}
+	out := make(map[string]int32, len(have))
+	for name, left := range have {
+		out[name] = int32(left) //nolint:gosec // a status's count fits int32
+	}
+	return out
 }

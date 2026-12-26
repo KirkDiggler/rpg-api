@@ -12,6 +12,7 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/npcs"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/shared"
+	tkstatus "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 	"github.com/KirkDiggler/rpg-toolkit/tools/spatial"
 
 	"github.com/KirkDiggler/rpg-api/internal/converters/assetref"
@@ -327,7 +328,61 @@ func characterStateToProto(c *sdk.CharacterState) *sessionpb.CharacterState {
 		MaxHitPoints:     int32(c.MaxHitPoints),
 		ArmorClass:       int32(c.ArmorClass),
 		ProficiencyBonus: int32(c.ProficiencyBonus),
+		Statuses:         statusRowsToProto(c.Statuses),
 	}
+}
+
+// statusRowsToProto mirrors the sheet's status rows, in the order held.
+// Every string is the toolkit's own; nil in stays nil (the character holds
+// none).
+func statusRowsToProto(rows []sdk.StatusRow) []*sessionpb.StatusRow {
+	if len(rows) == 0 {
+		return nil
+	}
+	out := make([]*sessionpb.StatusRow, len(rows))
+	for i, row := range rows {
+		out[i] = &sessionpb.StatusRow{
+			Ref:    row.Ref,
+			Title:  row.Title,
+			Detail: row.Detail,
+			Giver:  row.Giver,
+			From:   row.From,
+			Inert:  statusInertToProto(tkstatus.InertReason(row.Inert)),
+			Have:   haveToProto(row.Have),
+			Does:   row.Does,
+		}
+	}
+	return out
+}
+
+// statusInertToProto mirrors the toolkit's inert word onto the wire enum.
+// Empty is a status that plays; an unrecognized word reaches UNSPECIFIED,
+// which reads as playing, so the default is named below rather than hidden.
+func statusInertToProto(r tkstatus.InertReason) sessionpb.StatusInert {
+	switch r {
+	case tkstatus.InertGone:
+		return sessionpb.StatusInert_STATUS_INERT_GONE
+	case tkstatus.InertChanged:
+		return sessionpb.StatusInert_STATUS_INERT_CHANGED
+	case tkstatus.InertBroken:
+		return sessionpb.StatusInert_STATUS_INERT_BROKEN
+	case tkstatus.InertClash:
+		return sessionpb.StatusInert_STATUS_INERT_CLASH
+	default:
+		return sessionpb.StatusInert_STATUS_INERT_UNSPECIFIED
+	}
+}
+
+// haveToProto copies a status's counts by name; nil in stays nil.
+func haveToProto(have map[string]int) map[string]int32 {
+	if len(have) == 0 {
+		return nil
+	}
+	out := make(map[string]int32, len(have))
+	for name, left := range have {
+		out[name] = int32(left)
+	}
+	return out
 }
 
 // seenToProto mirrors the sight channel's typed Seen sub-struct (ADR-0041,
@@ -574,14 +629,14 @@ func sightingsToProto(ss []sdk.Sighting) []*sessionpb.Sighting {
 }
 
 // sightAreaToProto mirrors one area. The toolkit's area is its footprint
-// (SightArea.Cells); the wire has only the deprecated center and radius until
-// it carries cells (protos part B). They are left unset: the API derives no
-// center or radius from cells, so today's client draws no circle for an area.
+// (SightArea.Cells), copied in its own order; the deprecated center and
+// radius are left unset, as the wire says beside cells.
 func sightAreaToProto(a sdk.SightArea) *sessionpb.SightArea {
 	return &sessionpb.SightArea{
 		Id:        a.ID,
 		Name:      a.Name,
 		SourceRef: a.Ref,
+		Cells:     positionsToProto(a.Cells),
 	}
 }
 
@@ -1143,9 +1198,10 @@ func targetKindToProto(k sdk.TargetKind) sessionpb.TargetKind {
 // targetCandidateToProto mirrors one candidate. StatusRows are the actor's
 // rows as they read against this candidate; HeldStatusRows are full rows for
 // statuses THAT target holds (R18). The lists cross separately and are never
-// joined here or with the declaration's rows. Until the wire carries status
-// rows (protos part B) they are projected onto the deprecated TargetEffect and
-// EffectRow shapes; OthersStatusRows has no old home and waits for part B.
+// joined here or with the declaration's rows. Each crosses in its own shape
+// (status_rows, held_status_rows, others_status_rows), and the first two are
+// also projected onto the deprecated TargetEffect and EffectRow shapes for
+// today's client; OthersStatusRows has no old home.
 func targetCandidateToProto(c sdk.TargetCandidate) *sessionpb.TargetCandidate {
 	return &sessionpb.TargetCandidate{
 		Member:      c.Member,
@@ -1153,6 +1209,11 @@ func targetCandidateToProto(c sdk.TargetCandidate) *sessionpb.TargetCandidate {
 		Why:         shortfallToProto(c.Why),
 		Effects:     targetEffectsToProto(c.StatusRows),
 		HeldEffects: effectRowsToProto(c.HeldStatusRows),
+		// The same rows in the statuses' own shape; the deprecated fields
+		// above carry them for today's client.
+		StatusRows:       statusPreviewRowsToProto(c.StatusRows),
+		OthersStatusRows: statusPreviewRowsToProto(c.OthersStatusRows),
+		HeldStatusRows:   statusPreviewRowsToProto(c.HeldStatusRows),
 		// Approach is the session's answer to "where does this turn's walk
 		// stop in reach" (rpg-project#872 D4). Copied, never derived: nil
 		// stays unset so the client reads "no walk this turn reaches".
@@ -1178,9 +1239,9 @@ func effectStateToProto(s sdk.EffectState) sessionpb.EffectState {
 		return sessionpb.EffectState_EFFECT_STATE_DOES_NOT_APPLY
 	case sdk.EffectDepends:
 		return sessionpb.EffectState_EFFECT_STATE_DEPENDS
-	// sdk.EffectNotBearing ("this action asks nothing of it") has no wire
-	// value until protos part B (EFFECT_STATE_NOT_BEARING); it is not
-	// UNAVAILABLE, which meant refused, so it goes out UNSPECIFIED.
+	case sdk.EffectNotBearing:
+		// This action asks nothing of it; not DOES_NOT_APPLY, a rule refused.
+		return sessionpb.EffectState_EFFECT_STATE_NOT_BEARING
 	default:
 		return sessionpb.EffectState_EFFECT_STATE_UNSPECIFIED
 	}
@@ -1194,16 +1255,16 @@ func effectParticipationToProto(p sdk.EffectParticipation) sessionpb.EffectParti
 		return sessionpb.EffectParticipation_EFFECT_PARTICIPATION_CONTRIBUTES_NOW
 	case sdk.LaterChoice:
 		return sessionpb.EffectParticipation_EFFECT_PARTICIPATION_LATER_CHOICE
-	// sdk.ParticipationUnknown has no wire value until protos part B; it goes
-	// out UNSPECIFIED.
+	case sdk.ParticipationUnknown:
+		return sessionpb.EffectParticipation_EFFECT_PARTICIPATION_UNKNOWN
 	default:
 		return sessionpb.EffectParticipation_EFFECT_PARTICIPATION_UNSPECIFIED
 	}
 }
 
 // effectRowsToProto projects the toolkit's status rows onto the deprecated
-// EffectRow, in the SDK's order, so today's client keeps its panel until the
-// wire carries status rows (protos part B). The API names no status and rules
+// EffectRow, in the SDK's order, so today's client keeps its panel while it
+// moves to StatusPreviewRow. The API names no status and rules
 // on none: nothing is filtered, sorted or derived, and every string is the
 // toolkit's own. Make-then-map, so an empty SDK answer stays non-nil.
 func effectRowsToProto(rows []sdk.StatusPreviewRow) []*sessionpb.EffectRow {
@@ -1241,6 +1302,32 @@ func targetEffectsToProto(rows []sdk.StatusPreviewRow) []*sessionpb.TargetEffect
 	return out
 }
 
+// statusPreviewRowsToProto mirrors the toolkit's status rows in their own
+// shape, in the SDK's order. Every string is the toolkit's; nothing is
+// filtered, sorted or derived. Make-then-map, so an empty SDK answer stays
+// non-nil, as effectRowsToProto does.
+func statusPreviewRowsToProto(rows []sdk.StatusPreviewRow) []*sessionpb.StatusPreviewRow {
+	out := make([]*sessionpb.StatusPreviewRow, len(rows))
+	for i, row := range rows {
+		out[i] = &sessionpb.StatusPreviewRow{
+			Id:            row.ID,
+			Holder:        row.Holder,
+			Ref:           row.Ref,
+			Title:         row.Title,
+			Detail:        row.Detail,
+			State:         effectStateToProto(row.State),
+			Does:          row.Does,
+			To:            row.To,
+			Participation: effectParticipationToProto(row.Participation),
+			Why:           row.Why,
+			FromKind:      row.FromKind,
+			FromId:        row.FromID,
+			Giver:         row.Giver,
+		}
+	}
+	return out
+}
+
 // statusRowBenefitJoin joins a row's Does and To into the deprecated single
 // benefit string. The rulebook's To words carry their own preposition ("to
 // the attack roll", "on the save it asked for": status/subject_words.go), so
@@ -1250,8 +1337,8 @@ const statusRowBenefitJoin = " "
 // statusRowBenefit is the deprecated single benefit string of a status row:
 // what it does, and what it is done to when the rulebook names it ("+1d4"
 // "to the attack roll"). Both halves are the toolkit's words; this only joins
-// them for a wire field that has room for one string, until protos part B
-// carries both.
+// them for the deprecated field that has room for one string;
+// StatusPreviewRow carries both.
 func statusRowBenefit(row sdk.StatusPreviewRow) string {
 	if row.To == "" {
 		return row.Does
@@ -1445,8 +1532,10 @@ func declarationToProto(d sdk.Declaration) (*sessionpb.Declaration, error) {
 		Footprint:       footprintToProto(d.Footprint),
 		// WHAT BEARS ON THIS ROW, as the toolkit answered it. Rows never grant
 		// or refuse the declaration; Available and Why above stay the only gate.
-		// Projected onto the deprecated EffectRow until protos part B.
-		Effects: effectRowsToProto(d.StatusRows),
+		// In the statuses' own shape, and projected onto the deprecated
+		// EffectRow for today's client.
+		Effects:    effectRowsToProto(d.StatusRows),
+		StatusRows: statusPreviewRowsToProto(d.StatusRows),
 	}
 	out.Information = actionInformationToProto(d.Information)
 	if d.Remaining != nil {
@@ -1515,17 +1604,12 @@ func shortfallReasonToProto(r sdk.ShortfallReason) sessionpb.ShortfallReason {
 		return sessionpb.ShortfallReason_SHORTFALL_REASON_WINDOW_OPEN
 	case sdk.ShortfallNotInThisWorld:
 		// A thing whose status this world's list lacks: "this does nothing
-		// here". No wire value until protos part B
-		// (SHORTFALL_REASON_NOT_IN_THIS_WORLD, with Shortfall.status); the
-		// Shortfall's text carries the toolkit's sentence.
-		return sessionpb.ShortfallReason_SHORTFALL_REASON_UNSPECIFIED
+		// here". Shortfall.status names the status.
+		return sessionpb.ShortfallReason_SHORTFALL_REASON_NOT_IN_THIS_WORLD
 	case sdk.ShortfallHeld:
-		// A Move a hold takes away (rpg-project#990). The wire has no value
-		// for it yet (a protos change: SHORTFALL_REASON_HELD), so it goes out
-		// as UNSPECIFIED, the way a reason newer than the wire does; the
-		// Shortfall's text carries the player's sentence, "You are Held; you
-		// cannot move."
-		return sessionpb.ShortfallReason_SHORTFALL_REASON_UNSPECIFIED
+		// A Move a hold takes away (rpg-project#990); the text is the
+		// player's sentence, "You are Held; you cannot move."
+		return sessionpb.ShortfallReason_SHORTFALL_REASON_HELD
 	default:
 		return sessionpb.ShortfallReason_SHORTFALL_REASON_UNSPECIFIED
 	}
@@ -1569,6 +1653,7 @@ func shortfallToProto(s *sdk.Shortfall) *sessionpb.Shortfall {
 		Currency: currencyToProto(s.Currency),
 		Needed:   int32(s.Needed),
 		Left:     int32(s.Left),
+		Status:   s.Status,
 		Text:     s.Text,
 	}
 }
@@ -1619,6 +1704,7 @@ func rollSourceToProto(source *sdk.RollSource) *sessionpb.RollSource {
 	}
 	return &sessionpb.RollSource{
 		Ref: source.Ref, Name: source.Name, Label: source.Label, SourceId: source.SourceID,
+		OriginKind: source.OriginKind, OriginId: source.OriginID,
 	}
 }
 
@@ -1811,7 +1897,7 @@ func reactionRefToProto(r *sdk.ReactionRef) *sessionpb.ReactionRef {
 	if r == nil {
 		return nil
 	}
-	return &sessionpb.ReactionRef{Ref: r.Ref, Name: r.Name}
+	return &sessionpb.ReactionRef{Ref: r.Ref, Name: r.Name, OriginKind: r.OriginKind, OriginId: r.OriginID}
 }
 
 // attackRefToProto mirrors session.AttackRef field-for-field (rpg-toolkit#866):

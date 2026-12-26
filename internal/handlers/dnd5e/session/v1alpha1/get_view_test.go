@@ -67,8 +67,11 @@ func TestGetView_HappyPath(t *testing.T) {
 	require.Len(t, resp.GetAreas(), 1)
 	require.Equal(t, "area-1", resp.GetAreas()[0].GetId())
 	require.Equal(t, "spell:fog", resp.GetAreas()[0].GetSourceRef())
-	// The area is its cells, which the wire cannot carry until protos part
-	// B; the API derives no center or radius from them.
+	// The area is its cells, in the session's order; the API derives no
+	// center or radius from them.
+	require.Len(t, resp.GetAreas()[0].GetCells(), 2)
+	require.InDelta(t, 1, resp.GetAreas()[0].GetCells()[0].GetX(), 0)
+	require.InDelta(t, 2, resp.GetAreas()[0].GetCells()[1].GetX(), 0)
 	require.Nil(t, resp.GetAreas()[0].GetCenter())
 	require.Zero(t, resp.GetAreas()[0].GetRadiusFeet())
 }

@@ -36,29 +36,24 @@ func (s *WardingFlareSuite) TestNativeLightReactionOwnerSheetAndReplay() {
 		s.Run(map[bool]string{true: "use", false: "decline"}[spend], func() {
 			t := s.T()
 			h, ctx, id := nativeClericCombatSceneAt(t, 8, 2, spells.FaerieFire)
-			// Warding Flare's one count is its held status's `uses`; no wire
-			// field carries a status's counts yet, so the count is read from
-			// the saved sheet in the toolkit's own shape.
-			usesOf := func() int {
-				saved, e := h.charRepo.Get(ctx, characterrepo.GetInput{ID: id})
-				s.Require().NoError(e)
-				for _, held := range saved.Character.Data.Statuses {
-					if held.ID == wardingFlareStatusID {
-						return held.Have[wardingFlareUses]
-					}
-				}
-				s.Fail("the Light cleric holds Warding Flare")
-				return 0
-			}
-			initial := usesOf()
-			s.Positive(initial)
 			sheetHandler, err := characterhandler.New(&characterhandler.HandlerConfig{CharacterService: newAcceptanceCharacterService(t, h)})
 			s.Require().NoError(err)
-			assertSheet := func(want int) {
-				_, e := sheetHandler.GetCharacterData(ctx, &characterpb.GetCharacterDataRequest{CharacterId: id})
+			// Warding Flare's one count is its held status's `uses`, read off
+			// the owner's sheet on the wire (ConditionView.have).
+			usesOnSheet := func() int32 {
+				view, e := sheetHandler.GetCharacterData(ctx, &characterpb.GetCharacterDataRequest{CharacterId: id})
 				s.Require().NoError(e, "the owner reads the sheet")
-				s.Equal(want, usesOf())
+				for _, held := range view.GetCharacter().GetConditions() {
+					if held.GetRef().GetId() == wardingFlareStatusID {
+						return held.GetHave()[wardingFlareUses]
+					}
+				}
+				s.Fail("the Light cleric's sheet shows Warding Flare")
+				return 0
 			}
+			initial := usesOnSheet()
+			s.Positive(initial)
+			assertSheet := func(want int32) { s.Equal(want, usesOnSheet()) }
 			assertSheet(initial)
 			otherCtx := auth.WithPlayerID(context.Background(), "player-alice")
 			_, err = sheetHandler.GetCharacterData(otherCtx, &characterpb.GetCharacterDataRequest{CharacterId: id})
@@ -74,9 +69,11 @@ func (s *WardingFlareSuite) TestNativeLightReactionOwnerSheetAndReplay() {
 			useGuidingBoltDice(t, h, 2)
 			row := reactRow(ctx, t, h, castSessionID, id)
 			s.Require().NotNil(row)
-			// The reaction names the status that offers it; the feature it came
-			// from is its origin, which rides in its own field once carried.
+			// The reaction names the status that offers it, and the feature it
+			// came from as its origin.
 			s.Equal(statusRef(wardingFlareStatusID), row.GetReaction().GetRef())
+			s.Equal(originRef, row.GetReaction().GetOriginKind())
+			s.Equal(refs.Features.WardingFlare().String(), row.GetReaction().GetOriginId())
 			// A lone offer is taken or declined: options appear only when two
 			// or more reactions stand together, so this row carries none and
 			// the answer names none.
@@ -115,22 +112,9 @@ func (s *WardingFlareSuite) TestNativeLightReactionOwnerSheetAndReplay() {
 				if spend {
 					s.Require().Len(imposed, 1)
 					s.Equal(statusRef(wardingFlareStatusID), imposed[0].GetSourceRef())
-					// Where the status came from: the Light domain's feature, read
-					// through the session's types until the wire carries origins.
-					var origin *sdk.RollInfluence
-					for _, attack := range sdkAttackActs(ctx, t, h, castSessionID, id) {
-						if attack.Roll == nil {
-							continue
-						}
-						for i := range attack.Roll.Influences {
-							if attack.Roll.Influences[i].SourceRef == statusRef(wardingFlareStatusID) {
-								origin = &attack.Roll.Influences[i]
-							}
-						}
-					}
-					s.Require().NotNil(origin, "the imposed disadvantage reaches the session's act")
-					s.Equal(originRef, origin.OriginKind)
-					s.Equal(refs.Features.WardingFlare().String(), origin.OriginID)
+					// Where the status came from: the Light domain's feature.
+					s.Equal(originRef, imposed[0].GetOriginKind())
+					s.Equal(refs.Features.WardingFlare().String(), imposed[0].GetOriginId())
 				} else {
 					s.Empty(imposed)
 				}

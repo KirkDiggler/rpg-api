@@ -4,8 +4,8 @@ github.com/AdaLogics/go-fuzz-headers v0.0.0-20240806141605-e8a1dd7889d6 h1:He8af
 github.com/AdaLogics/go-fuzz-headers v0.0.0-20240806141605-e8a1dd7889d6/go.mod h1:8o94RPi1/7XTJvwPpRSzSUedZrtlirdB3r9Z20bi2f8=
 github.com/Azure/go-ansiterm v0.0.0-20210617225240-d185dfc1b5a1 h1:UQHMgLO+TxOElx5B5HZ4hJQsoJ/PvUvKRhJHDQXO8P8=
 github.com/Azure/go-ansiterm v0.0.0-20210617225240-d185dfc1b5a1/go.mod h1:xomTg63KZ2rFqZQzSB4Vz2SUXa1BpHTVz9L5PTmPC4E=
-github.com/KirkDiggler/rpg-api-protos/gen/go v0.0.0-20261217224849-1fd3f2d00465 h1:m48qvpkqDLB6933/oWcXh26TuCHjtg/vXl2gyy9FBFM=
-github.com/KirkDiggler/rpg-api-protos/gen/go v0.0.0-20261217224849-1fd3f2d00465/go.mod h1:A+1AgqzujUcsHNlRmkstybNOTGv++libqexkr3bMHnc=
+github.com/KirkDiggler/rpg-api-protos/gen/go v0.0.0-20261226084325-6c78bc80549f h1:Z6ES91PL6Ysv9llOJKno5tIo3wXgOe11EQ1Fk3+3KWY=
+github.com/KirkDiggler/rpg-api-protos/gen/go v0.0.0-20261226084325-6c78bc80549f/go.mod h1:A+1AgqzujUcsHNlRmkstybNOTGv++libqexkr3bMHnc=
 github.com/KirkDiggler/rpg-toolkit/core v0.12.2 h1:1dy7bNzA81iqyzUtKwbeLeMWJe7oGqN+jcY3N0y4FwA=
 github.com/KirkDiggler/rpg-toolkit/core v0.12.2/go.mod h1:ZU1HJN0wTXiPdgahMb8TsEwDnE5YUg0+k4glLlFxx8U=
 github.com/KirkDiggler/rpg-toolkit/dice v0.3.3 h1:I7XcataDllbnYTNUQIaW0kYHH8Nxna3es5Qe0c3tKfk=

@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/encoding/protojson"
 
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
 
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
@@ -61,6 +62,34 @@ func TestAcceptance_DeliveredSightPayloadsCarryNoConditions(t *testing.T) {
 	require.True(t, sighted, "the cast must deliver a sighting, or the live route is not walked")
 	require.True(t, applied, "the scene needs skel-1 to hold Faerie Fire, or nothing below can fail")
 
+	// The caster's attack row against the outlined skeleton carries the
+	// skeleton's held statuses in their own shape (held_status_rows).
+	panel, err := h.handler.Afford(ctx, &sessionpb.AffordRequest{Session: castSessionID, Member: id})
+	require.NoError(t, err)
+	var outlined *sessionpb.StatusPreviewRow
+	for _, d := range panel.GetDeclarations() {
+		if d.GetVerb() != sessionpb.Verb_VERB_ATTACK {
+			continue
+		}
+		for _, c := range d.GetCandidates() {
+			if c.GetMember() != "skel-1" {
+				continue
+			}
+			for _, row := range c.GetHeldStatusRows() {
+				if row.GetRef() == statusRef(refs.Statuses.FaerieFire().ID) {
+					outlined = row
+				}
+			}
+		}
+	}
+	require.NotNil(t, outlined, "the attack row against skel-1 shows its Faerie Fire")
+	require.Equal(t, "skel-1", outlined.GetHolder())
+	require.Equal(t, sessionpb.EffectState_EFFECT_STATE_APPLIES, outlined.GetState())
+	require.Equal(t, "advantage", outlined.GetDoes())
+	require.Equal(t, originRef, outlined.GetFromKind())
+	require.Equal(t, refs.Spells.FaerieFire().String(), outlined.GetFromId())
+	require.Equal(t, id, outlined.GetGiver(), "the cleric gave it")
+
 	view, err := h.handler.GetView(ctx, &sessionpb.GetViewRequest{Session: castSessionID, Member: id})
 	require.NoError(t, err)
 	sawSkeleton := false
@@ -77,6 +106,20 @@ func TestAcceptance_DeliveredSightPayloadsCarryNoConditions(t *testing.T) {
 	require.NoError(t, err)
 	joined, err := h.handler.Join(bobCtx, &sessionpb.JoinRequest{Session: castSessionID, Member: "bob", Position: pbAt(4, 0)})
 	require.NoError(t, err)
+	// The joiner's own sheet rows ride the join (CharacterState.statuses):
+	// the fighter's opportunity attack, a rulebook status given by nothing,
+	// so no giver and no origin, and it plays.
+	var oa *sessionpb.StatusRow
+	for _, row := range joined.GetCharacter().GetStatuses() {
+		if row.GetRef() == oaRef {
+			oa = row
+		}
+	}
+	require.NotNil(t, oa, "bob's sheet shows his opportunity attack")
+	require.Equal(t, "Opportunity Attack", oa.GetTitle())
+	require.Empty(t, oa.GetFrom())
+	require.Equal(t, sessionpb.StatusInert_STATUS_INERT_UNSPECIFIED, oa.GetInert())
+	require.NotEmpty(t, oa.GetDoes())
 	reports := 0
 	for observer, discovery := range joined.GetDiscovered() {
 		for _, report := range discovery.GetFirstContact() {

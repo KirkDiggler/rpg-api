@@ -30,14 +30,13 @@ is never overwritten, and the toolkit refuses a site that writes it otherwise.
 A world's site is read and renamed against the same list. Shipped sites load at boot
 with no world, so their statuses reach a world's list at launch in that world.
 The wire's condition fields are filled from the toolkit's status rows, field
-for field; protos are unchanged. Open against the protos:
-- A roll part from a held status names the status (`dnd5e:statuses:<id>`,
-  kind `status`); where it came from (`OriginKind`/`OriginID`) has no wire
-  field. Tests read the origin through the session's own types until then.
-- A status's counts (`Have`, e.g. Warding Flare's `uses`) have no wire field;
-  the owner sheet no longer shows Warding Flare's count.
-- The act result kind crosses as `status-given`; the web matches
-  `condition-applied` today.
+for field, and since rpg-api-protos v0.1.322 (#489) also in the statuses' own
+shape: roll parts and reactions carry `origin_kind`/`origin_id`, condition
+messages carry `have`, declarations and candidates carry `StatusPreviewRow`s,
+the join carries `StatusRow`s, areas carry `cells`, and noticing carries
+`Dimmed`. Each is copied from the session, never derived. Open for the web:
+the act result kind crosses as `status-given`; the web matches
+`condition-applied` today.
 
 **The act stream, session v1alpha2 (rpg-project#630)** — `StoryService`
 (`StreamEvents`, `GetStory`) in `internal/handlers/dnd5e/session/v1alpha2/`

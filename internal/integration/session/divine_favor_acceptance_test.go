@@ -77,25 +77,16 @@ func (s *DivineFavorSuite) TestNativeWarGrantPaymentReloadDamageAndReplay() {
 					}
 				}
 				s.Require().NotNil(extra, "weapon strike must expose the Divine Favor component in persisted Story")
-				// The part names the status it stands on; the spell is the
-				// status's origin, read through the session's types until the
-				// wire carries it.
+				// The part names the status it stands on, and the spell as the
+				// status's origin, on the component and on its dice.
 				favor := statusRef(refs.Statuses.DivineFavor().ID)
 				s.Equal(statusSourceKind, extra.GetSource())
 				s.Equal(favor, extra.GetSourceRef())
+				s.Equal(originRef, extra.GetOriginKind())
+				s.Equal(refs.Spells.DivineFavor().String(), extra.GetOriginId(), "it came from the Divine Favor spell")
 				s.Require().Len(extra.GetRoll().GetTerms(), 1)
 				s.Equal(favor, extra.GetRoll().GetTerms()[0].GetSourceRef())
-				var origin *sdk.RollSource
-				for _, a := range sdkAttackActs(ctx, t, h, castSessionID, id) {
-					for i := range a.DamageComponents {
-						if a.DamageComponents[i].Roll.Source.Ref == favor {
-							origin = &a.DamageComponents[i].Roll.Source
-						}
-					}
-				}
-				s.Require().NotNil(origin, "the Divine Favor part reaches the session's act")
-				s.Equal(originRef, origin.OriginKind)
-				s.Equal(refs.Spells.DivineFavor().String(), origin.OriginID, "it came from the Divine Favor spell")
+				s.Equal(refs.Spells.DivineFavor().String(), extra.GetRoll().GetTerms()[0].GetOriginId())
 				s.Equal("Divine Favor", extra.GetRoll().GetTerms()[0].GetSourceName())
 				count := 1
 				if roll == 20 {

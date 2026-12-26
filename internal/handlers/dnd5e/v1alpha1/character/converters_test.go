@@ -905,6 +905,7 @@ func (s *ConvertersTestSuite) TestConvertCharacterDataToProto_ActiveConditionsAr
 	rows := []status.StatusRow{
 		{Ref: status.RefOf("raging"), Title: "Raging", Detail: "+2 melee damage", From: status.OriginOfRef(refs.Features.Rage())},
 		{Ref: status.RefOf("blessed"), Title: "Blessed", Detail: "+1d4 to attacks and saves", Giver: "caster"},
+		{Ref: status.RefOf("warding_flare"), Title: "Warding Flare", Have: map[string]int{"uses": 1}},
 	}
 	result, err := ConvertCharacterDataToProto(&CharacterProtoInput{
 		Data:       &toolkitchar.Data{ID: "test-char", Name: "Ragnar", Level: 5},
@@ -912,7 +913,7 @@ func (s *ConvertersTestSuite) TestConvertCharacterDataToProto_ActiveConditionsAr
 		Statuses:   rows,
 	})
 	s.Require().NoError(err)
-	s.Require().Len(result.GetActiveConditions(), 2)
+	s.Require().Len(result.GetActiveConditions(), 3)
 
 	raging := result.GetActiveConditions()[0]
 	s.Equal(dnd5ev1alpha1.ConditionId_CONDITION_ID_RAGING, raging.GetId())
@@ -926,6 +927,10 @@ func (s *ConvertersTestSuite) TestConvertCharacterDataToProto_ActiveConditionsAr
 	s.Equal(dnd5ev1alpha1.ConditionId_CONDITION_ID_UNSPECIFIED, blessed.GetId(), "no enum is minted for blessed")
 	s.Equal("Blessed", blessed.GetName())
 	s.Empty(blessed.GetSource(), "no origin, no source: the giver has no home on this wire")
+	s.Empty(blessed.GetHave(), "a status keeping no count")
+
+	flare := result.GetActiveConditions()[2]
+	s.Equal(map[string]int32{"uses": 1}, flare.GetHave(), "a held status's counts, by name")
 }
 
 // TestConvertCharacterDataToProto_ProjectsStoredProtectionFightingStyle: a
