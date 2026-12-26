@@ -31,7 +31,7 @@ statuses:
     changes:
       - disadvantage: attacks
     maintenance: [ { ends_on: rest } ]
-    again: ignored
+    again: refused
 
 conversations:
   the-rounds:

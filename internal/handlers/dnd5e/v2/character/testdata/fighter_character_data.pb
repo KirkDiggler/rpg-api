@@ -16,10 +16,11 @@
 
 dnd5efeaturesaction_surgeAction Surge"action_surgeb:
 
-dnd5efeaturessecond_windSecond Wind"second_windj6
-+
-dnd5e
-conditionsfighting_style_defenseDefenser 
+dnd5efeaturessecond_windSecond Wind"second_windj4
+)
+dnd5estatusesfighting_style_defenseDefensej’
+%
+dnd5estatusesopportunity_attackOpportunity AttackUUse your reaction to make one melee attack against a creature that leaves your reach.r 
 action_surgeAction Surge r
 hit_diceHit Dice r
 second_windSecond Wind xŠÜ

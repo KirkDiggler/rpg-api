@@ -2,13 +2,11 @@ package session_test
 
 import (
 	"context"
-	"encoding/json"
 	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/KirkDiggler/rpg-toolkit/core"
 	tkcharacter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 
@@ -84,19 +82,10 @@ func newCastKeptUpScene(t *testing.T) *castKeptUpScene {
 	return s
 }
 
-// stored is the ids of the conditions a member's STORED sheet holds.
+// stored is the ids of the statuses a member's STORED sheet holds.
 func (s *castKeptUpScene) stored(t *testing.T, id string) []string {
 	t.Helper()
-	var ids []string
-	for _, raw := range storedSheetOf(t, s.h.charRepo, id).Conditions {
-		var peek struct {
-			Ref *core.Ref `json:"ref"`
-		}
-		if json.Unmarshal(raw, &peek) == nil && peek.Ref != nil {
-			ids = append(ids, peek.Ref.ID)
-		}
-	}
-	return ids
+	return heldIDs(storedSheetOf(t, s.h.charRepo, id).Statuses)
 }
 
 func (s *castKeptUpScene) clericMoves(t *testing.T) {
@@ -151,7 +140,7 @@ func TestAcceptance_TheDieLeavesWithTheMemberTheCastIsOn(t *testing.T) {
 	s := newCastKeptUpScene(t)
 	before := s.stored(t, s.cleric)
 	require.NotEmpty(t, before, "precondition: the cleric's stored sheet is read")
-	require.Contains(t, before, "linked-effects", "precondition: the cast stands on the cleric's sheet")
+	require.Contains(t, before, castLastingStatus, "precondition: the cast stands on the cleric's sheet")
 
 	s.leave(s.aliceCtx, t, "alice")
 
@@ -159,7 +148,7 @@ func TestAcceptance_TheDieLeavesWithTheMemberTheCastIsOn(t *testing.T) {
 	require.NotContains(t, alice, "guided", "alice takes no die with her")
 	cleric := s.stored(t, s.cleric)
 	require.NotEmpty(t, cleric, "the cleric's stored sheet is read")
-	require.NotContains(t, cleric, "linked-effects", "the cleric's sheet holds no cast")
+	require.NotContains(t, cleric, castLastingStatus, "the cleric's sheet holds no cast")
 	for _, id := range cleric {
 		require.NotContains(t, id, "concentrat", "and she is not concentrating")
 	}
@@ -167,3 +156,7 @@ func TestAcceptance_TheDieLeavesWithTheMemberTheCastIsOn(t *testing.T) {
 	s.clericMoves(t)
 	s.leave(s.clericCtx, t, s.cleric)
 }
+
+// castLastingStatus is the rulebook status a caster holds for as long as a
+// cast of theirs lasts.
+const castLastingStatus = "spell_lasting"

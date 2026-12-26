@@ -5,12 +5,13 @@ package session_test
 
 import (
 	"context"
-	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+
+	tkstatus "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 	"github.com/KirkDiggler/rpg-api/internal/auth"
@@ -43,9 +44,10 @@ func TestAcceptance_OneUnreadableSheetRefusesAffordNamingThatSheet(t *testing.T)
 	_, err = h.handler.Afford(aliceCtx, &sessionpb.AffordRequest{Session: "off-hand-run", Member: "alice"})
 	require.NoError(t, err, "with every sheet readable, alice is offered her turn")
 
-	// A condition no catalog knows: the stored sheet parses as JSON and
-	// cannot be loaded.
-	bob.Conditions = []json.RawMessage{json.RawMessage(`{"ref":{"module":"dnd5e","type":"conditions","id":"no-such-condition"}}`)}
+	// An inspiration held with no die: the stored sheet parses and its
+	// status cannot be loaded. (A status id no game knows loads inert, as
+	// gone: it is not unreadable.)
+	bob.Statuses = []tkstatus.Data{{ID: "inspired"}}
 	_, err = h.charRepo.Update(context.Background(), characterrepo.UpdateInput{
 		Character: &entities.Character{Data: bob},
 	})

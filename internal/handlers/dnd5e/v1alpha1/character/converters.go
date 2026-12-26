@@ -1433,15 +1433,11 @@ func ConvertCharacterDataToProto(in *CharacterProtoInput) (*dnd5ev1alpha1.Charac
 		if fightingStyle := conditionIDToFightingStyle(statusID); fightingStyle != dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_UNSPECIFIED {
 			char.FightingStyles = append(char.FightingStyles, fightingStyle)
 		}
-		source := ""
-		if !row.From.IsZero() {
-			source = row.From.String()
-		}
 		char.ActiveConditions = append(char.ActiveConditions, &dnd5ev1alpha1.Condition{
 			Id:     conditionIDToEnum(statusID),
 			Name:   row.Title,
 			Notes:  row.Detail,
-			Source: source,
+			Source: statusSourceToProto(row.From),
 		})
 	}
 
@@ -3686,4 +3682,20 @@ func convertInventoryToProto(rows []toolkitchar.InventoryItemData) []*dnd5ev1alp
 		})
 	}
 	return items
+}
+
+// statusSourceToProto is a held status's origin as the wire's condition
+// source: a ref's own text when the status came from content named by a ref
+// ("dnd5e:spells:bless", the form this field has always carried), the
+// origin's text form ("prop:the-mad-king/cooks-ledger") for an origin with no
+// ref, and empty when none is recorded.
+func statusSourceToProto(from status.Origin) string {
+	switch {
+	case from.IsZero():
+		return ""
+	case from.Kind == status.OriginRef:
+		return from.ID
+	default:
+		return from.String()
+	}
 }

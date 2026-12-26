@@ -63,6 +63,7 @@ func TestEquipItem_ACustomItemRidesTheRealVerb(t *testing.T) {
 		IDGenerator:      idgenmock.NewMockGenerator(ctrl),
 		DraftIDGenerator: idgenmock.NewMockGenerator(ctrl),
 		Equipment:        sess.Manager,
+		StatusGames:      mustStatusGames(t, sess.Stores),
 	})
 	require.NoError(t, err)
 

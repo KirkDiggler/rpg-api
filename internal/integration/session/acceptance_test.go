@@ -9,8 +9,6 @@ package session_test
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 	"slices"
 	"strings"
 	"sync"
@@ -27,7 +25,6 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/abilities"
 	tkcharacter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/classes"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/conditions"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/customization"
 	tkencounter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter"
 	tkdungeonspec "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter/dungeonspec"
@@ -36,6 +33,7 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/shared"
+	tkstatus "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/weapons"
 	"github.com/KirkDiggler/rpg-toolkit/tools/spatial"
 
@@ -282,25 +280,16 @@ func buildTomb(t *testing.T, mutate func(*tkdungeonspec.Compiled)) *tkdungeonspe
 // is correct everywhere else and useless here.
 func armedFighter(id, playerID string) *tkcharacter.Data {
 	// A combatant holds its free reactions from creation: Finalize writes them
-	// into the stored conditions, and nothing merges them in at load any more.
-	held := make([]json.RawMessage, 0, 1)
-	for _, reaction := range conditions.FreeReactions(id) {
-		raw, err := reaction.ToJSON()
-		if err != nil {
-			panic(fmt.Sprintf("free reaction of %s does not serialize: %v", id, err))
-		}
-		held = append(held, raw)
-	}
-
+	// into the stored statuses, and nothing merges them in at load.
 	return &tkcharacter.Data{
-		Conditions: held,
-		ID:         id,
-		PlayerID:   playerID,
-		Name:       id,
-		Level:      3,
-		Levels:     levelfixture.Synthetic(classes.Fighter, 3),
-		ClassID:    classes.Fighter,
-		RaceID:     races.Human,
+		Statuses: tkstatus.FreeReactions(),
+		ID:       id,
+		PlayerID: playerID,
+		Name:     id,
+		Level:    3,
+		Levels:   levelfixture.Synthetic(classes.Fighter, 3),
+		ClassID:  classes.Fighter,
+		RaceID:   races.Human,
 		AbilityScores: shared.AbilityScores{
 			abilities.STR: 16, abilities.DEX: 14, abilities.CON: 14,
 			abilities.INT: 10, abilities.WIS: 12, abilities.CHA: 8,

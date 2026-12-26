@@ -1242,13 +1242,16 @@ func targetEffectsToProto(rows []sdk.StatusPreviewRow) []*sessionpb.TargetEffect
 }
 
 // statusRowBenefitJoin joins a row's Does and To into the deprecated single
-// benefit string.
-const statusRowBenefitJoin = " to "
+// benefit string. The rulebook's To words carry their own preposition ("to
+// the attack roll", "on the save it asked for": status/subject_words.go), so
+// the join is a space and adds no word of its own.
+const statusRowBenefitJoin = " "
 
 // statusRowBenefit is the deprecated single benefit string of a status row:
-// what it does, and what to when the rulebook names it ("+1d4" to "the attack
-// roll"). Both halves are the toolkit's words; this only joins them for a
-// wire field that has room for one string, until protos part B carries both.
+// what it does, and what it is done to when the rulebook names it ("+1d4"
+// "to the attack roll"). Both halves are the toolkit's words; this only joins
+// them for a wire field that has room for one string, until protos part B
+// carries both.
 func statusRowBenefit(row sdk.StatusPreviewRow) string {
 	if row.To == "" {
 		return row.Does

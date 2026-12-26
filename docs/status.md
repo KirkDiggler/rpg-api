@@ -11,6 +11,24 @@ This is a living doc. Edit it in the same PR that invalidates a line. Don't let 
 
 ## Active work
 
+**Statuses flip, R1 part A (draft PR #1417, `feat/statuses-flip`)**: the five
+toolkit modules are pinned at pre-release pseudo-versions where
+`rulebooks/dnd5e/conditions` and `effects` are gone and a sheet holds
+`Statuses []status.Data`. Every out-of-session character read asks
+`character.StatusGames` (`internal/orchestrators/character/status_game.go`)
+for the game: seat, then run, then `run.World`, then the interim world list
+(`internal/orchestrators/session/world_statuses.go`, sliding expiry). It
+falls back to the rulebook's game, in which a world status is inert. The
+wire's condition fields are filled from the toolkit's status rows, field for
+field; protos are unchanged. Open against the toolkit:
+- A cast's `condition-applied` act result names the cast's link, not the
+  caster.
+- Damage and reaction sources now name the status ref, not the spell or
+  feature.
+- The warding flare reaction carries no options.
+The session acceptance pins for these fail by design until the toolkit
+answers.
+
 **The act stream, session v1alpha2 (rpg-project#630)** — `StoryService`
 (`StreamEvents`, `GetStory`) in `internal/handlers/dnd5e/session/v1alpha2/`
 serves one member's acts, folded by the session SDK from that member's own

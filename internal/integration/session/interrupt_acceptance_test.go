@@ -342,7 +342,7 @@ func TestAcceptance_ReactionWindowCrossesTheWire(t *testing.T) {
 }
 
 // oaRef is the one reaction that can reach a movement fold today.
-const oaRef = "dnd5e:conditions:opportunity_attack"
+const oaRef = "dnd5e:statuses:opportunity_attack"
 
 // whereIs reads a member's cell straight off the Manager. Monsters have no
 // owning player, so this cannot go through GetWhere's ownership gate.

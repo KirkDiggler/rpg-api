@@ -44,7 +44,7 @@ func (s *EffectsReleaseAdoptionSuite) TestLastMemberEndReasonSurvivesLiveAndCold
 	row := castRowFor(bardCtx, t, h, "bella", spells.TrueStrike)
 	_, err = h.handler.Cast(bardCtx, &sessionpb.CastRequest{Session: castSessionID, Member: "bella", DeclarationId: row.GetId(), Target: "skel-1"})
 	s.Require().NoError(err)
-	s.Contains(conditionRefsOf(t, h.charRepo, "bella"), refs.Conditions.TrueStrike().String())
+	s.Contains(conditionRefsOf(t, h.charRepo, "bella"), statusRef(refs.Conditions.TrueStrike().ID))
 	reopenClericHost(t, h, sdk.StaleTargetRefuse)
 	endTurn(bardCtx, "bella")
 	endTurn(allyCtx, "alice")
@@ -67,8 +67,8 @@ func (s *EffectsReleaseAdoptionSuite) TestLastMemberEndReasonSurvivesLiveAndCold
 		}
 		s.Equal(1, ended, "last-member consumption ends exactly one maintainer on both streams")
 	}
-	s.NotContains(conditionRefsOf(t, h.charRepo, "bella"), refs.Conditions.TrueStrike().String())
-	s.NotContains(conditionRefsOf(t, h.charRepo, "bella"), refs.Conditions.LinkedEffects().String())
+	s.NotContains(conditionRefsOf(t, h.charRepo, "bella"), statusRef(refs.Conditions.TrueStrike().ID))
+	s.NotContains(conditionRefsOf(t, h.charRepo, "bella"), statusRef(refs.Conditions.LinkedEffects().ID))
 	reopenClericHost(t, h, sdk.StaleTargetRefuse)
 	requireLiveIsStory(bardCtx, t, h, castSessionID, "bella", casterLive)
 	requireLiveIsStory(allyCtx, t, h, castSessionID, "alice", observerLive)

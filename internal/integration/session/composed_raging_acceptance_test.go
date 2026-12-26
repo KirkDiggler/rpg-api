@@ -1,15 +1,14 @@
 package session_test
 
 import (
-	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
 
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/conditions"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resources"
+	tkstatus "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 )
 
 type ComposedRagingAcceptanceSuite struct{ suite.Suite }
@@ -20,39 +19,27 @@ func TestComposedRagingAcceptanceSuite(t *testing.T) {
 
 func (s *ComposedRagingAcceptanceSuite) TestNativeActivationFirstBoundaryAndInformationReload() {
 	h, ctx := inAFightWith(s.T(), ragingBarbarian("alice", "player-alice"))
-	rageRef := refs.Conditions.Raging().String()
+	rageRef := statusRef(refs.Conditions.Raging().ID)
 	offer := activationsFor(ctx, s.T(), h, "alice")[refs.Features.Rage().String()]
 	s.Require().NotNil(offer)
 	_, err := h.handler.Activate(ctx, &sessionpb.ActivateRequest{
 		Session: "acceptance-run", Member: "alice", DeclarationId: offer.GetId(),
 	})
 	s.Require().NoError(err)
-	readStored := func() conditions.ComposedData {
+	readStored := func() tkstatus.Data {
 		sheet := storedSheetOf(s.T(), h.charRepo, "alice")
 		s.Equal(1, sheet.Resources[resources.RageCharges].Current, "reload does not refill or spend again")
-		for _, raw := range sheet.Conditions {
-			var envelope struct {
-				Ref string `json:"ref"`
-			}
-			s.Require().NoError(json.Unmarshal(raw, &envelope))
-			if envelope.Ref != rageRef {
+		for _, held := range sheet.Statuses {
+			if held.ID != refs.Conditions.Raging().ID {
 				continue
 			}
-			var saved conditions.ComposedData
-			s.Require().NoError(json.Unmarshal(raw, &saved))
-			s.Require().NotNil(saved.Runtime)
-			s.Require().NotNil(saved.Origin)
-			s.Equal("alice", saved.Origin.EntityID)
-			s.Equal(*refs.Features.Rage(), saved.Origin.Ref)
-			s.JSONEq(`{"damage_bonus":{"barbarian_level":true}}`, string(saved.Bindings))
-			return saved
+			s.Contains(held.With, "damage_bonus", "the giving's damage bonus is saved with the status")
+			return held
 		}
-		s.T().Fatal("native Raging was not persisted")
-		return conditions.ComposedData{}
+		s.T().Fatal("Raging was not persisted")
+		return tkstatus.Data{}
 	}
 	fresh := readStored()
-	s.Equal("fresh", fresh.Runtime.State)
-	s.Equal(float64(0), fresh.Runtime.Bag["turns_active"])
 
 	// The real handler reloads the sheet and carries each domain's answer.
 	panel, err := h.handler.Afford(ctx, &sessionpb.AffordRequest{Session: "acceptance-run", Member: "alice"})
@@ -77,10 +64,10 @@ func (s *ComposedRagingAcceptanceSuite) TestNativeActivationFirstBoundaryAndInfo
 		s.Equal("alice", row.GetSourceId(), "native class provenance survives the SDK and wire projection")
 		if row.GetState() == sessionpb.EffectState_EFFECT_STATE_APPLIES {
 			applies++
-			s.Equal("+2 damage", row.GetBenefit())
+			s.Equal("+2 to the damage it deals", row.GetBenefit(), "the rulebook's words: what it does and to what")
 		}
 	}
-	s.Len(ids, 4, "damage, resistance, saving throw and ability check remain distinct")
+	s.Len(ids, 3, "damage, resistance, and Strength checks and saves (one effect) remain distinct")
 	s.Equal(1, applies, "only outgoing damage applies to a Strength melee attack")
 
 	_, err = h.handler.EndTurn(ctx, &sessionpb.EndTurnRequest{
@@ -89,10 +76,8 @@ func (s *ComposedRagingAcceptanceSuite) TestNativeActivationFirstBoundaryAndInfo
 	})
 	s.Require().NoError(err)
 	after := readStored()
-	s.Equal("raging", after.Runtime.State)
-	s.Equal(float64(1), after.Runtime.Bag["turns_active"], "the first boundary must cause a Redis save")
+	s.Equal(fresh.Link, after.Link, "the same rage still holds after the first boundary")
 	_, err = h.handler.Afford(ctx, &sessionpb.AffordRequest{Session: "acceptance-run", Member: "alice"})
 	s.Require().NoError(err)
-	reloaded := readStored()
-	s.Equal(after.Runtime, reloaded.Runtime, "an information read cannot renew grace or advance progress")
+	s.Equal(after, readStored(), "an information read cannot renew grace or advance progress")
 }

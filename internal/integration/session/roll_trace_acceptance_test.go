@@ -5,9 +5,7 @@ package session_test
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -15,11 +13,11 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/abilities"
 	tkcharacter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/classes"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/conditions"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/proficiencies"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/races"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/shared"
+	tkstatus "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/weapons"
 
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
@@ -68,10 +66,6 @@ func (d *acceptanceSequenceDice) requireExhausted(t *testing.T) {
 
 func greatWeaponFighter(t *testing.T, id, playerID string) *tkcharacter.Data {
 	t.Helper()
-	gwf := &conditions.FightingStyleGreatWeaponFightingCondition{MemberID: id}
-	condition, err := gwf.ToJSON()
-	require.NoError(t, err)
-
 	return &tkcharacter.Data{
 		ID: id, PlayerID: playerID, Name: id, Level: 1,
 		ClassID: classes.Fighter, RaceID: races.Human,
@@ -85,7 +79,7 @@ func greatWeaponFighter(t *testing.T, id, playerID string) *tkcharacter.Data {
 			Type: shared.EquipmentTypeWeapon, ID: weapons.Greatsword, Quantity: 1,
 		}},
 		EquipmentSlots: tkcharacter.EquipmentSlots{tkcharacter.SlotMainHand: weapons.Greatsword},
-		Conditions:     []json.RawMessage{condition},
+		Statuses:       []tkstatus.Data{givenStatus(t, refs.Conditions.FightingStyleGreatWeaponFighting().ID, nil)},
 	}
 }
 
@@ -130,7 +124,7 @@ func requireGreatWeaponFightingAct(t *testing.T, act *storypb.Act) {
 	require.Equal(t, int32(0), reroll.GetDieIndex())
 	require.Equal(t, int32(1), reroll.GetBefore())
 	require.Equal(t, int32(4), reroll.GetAfter())
-	require.Equal(t, refs.Conditions.FightingStyleGreatWeaponFighting().String(), reroll.GetSourceRef())
+	require.Equal(t, statusRef(refs.Conditions.FightingStyleGreatWeaponFighting().ID), reroll.GetSourceRef())
 	require.Equal(t, "Great Weapon Fighting", reroll.GetSourceName())
 
 	ability := attack.GetDamageComponents()[1]
@@ -193,10 +187,10 @@ func TestAcceptance_GreatWeaponFightingRollTraceCrossesLiveAndStory(t *testing.T
 	require.NotNil(t, stored.ActionEconomy)
 	require.Zero(t, stored.ActionEconomy.ActionsRemaining, "the attack's action spend is persisted")
 	var gwf int
-	for _, c := range stored.Conditions {
-		if strings.Contains(string(c), "fighting_style_great_weapon_fighting") {
+	for _, held := range stored.Statuses {
+		if held.ID == refs.Conditions.FightingStyleGreatWeaponFighting().ID {
 			gwf++
 		}
 	}
-	require.Equal(t, 1, gwf, "the persisted GWF condition survives resolution, once")
+	require.Equal(t, 1, gwf, "the persisted GWF status survives resolution, once")
 }

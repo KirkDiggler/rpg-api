@@ -114,7 +114,7 @@ func (s *DivineFavorSuite) TestReplacementRemovesFavorAndLeveledActionIsBlocked(
 	s.Require().NoError(err)
 	after, err = h.charRepo.Get(ctx, characterrepo.GetInput{ID: id})
 	s.Require().NoError(err)
-	for _, condition := range after.Character.Data.Conditions {
-		s.NotContains(string(condition), "divine_favor")
+	for _, held := range after.Character.Data.Statuses {
+		s.NotEqual(refs.Conditions.DivineFavor().ID, held.ID)
 	}
 }

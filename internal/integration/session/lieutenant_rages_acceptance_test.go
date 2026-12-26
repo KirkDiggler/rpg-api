@@ -26,7 +26,7 @@ import (
 // is not asked to rage again while he rages. The fighter's slashing blow on him
 // is halved.
 
-const ragingRef = "dnd5e:conditions:raging"
+const ragingRef = "dnd5e:statuses:raging"
 
 // ragingComponent is the damage part a strike carries from the raging status.
 func ragingComponent(t *testing.T, strike *storypb.Act) *storypb.DamageComponent {

@@ -9,7 +9,6 @@ import (
 	"google.golang.org/grpc/status"
 
 	tkcharacter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/conditions"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
 	"github.com/KirkDiggler/rpg-toolkit/tools/spatial"
@@ -345,9 +344,9 @@ func TestAcceptance_TrueStrikeDeliversAConditionWithNoRoll(t *testing.T) {
 	applied := castActivationResults(acts, "condition-applied")
 	require.Len(t, applied, 1, "one condition delivered")
 	require.Equal(t, "bella", applied[0].GetTarget().GetId(), "the act says the caster received it")
-	require.Equal(t, refs.Conditions.TrueStrike().String(), applied[0].GetRef())
+	require.Equal(t, statusRef(refs.Conditions.TrueStrike().ID), applied[0].GetRef())
 	require.Contains(t, conditionRefsOf(t, h.charRepo, "bella"),
-		refs.Conditions.TrueStrike().String(),
+		statusRef(refs.Conditions.TrueStrike().ID),
 		"the caster holds the condition her own cantrip granted")
 
 	requireLiveIsStory(bardCtx, t, h, castSessionID, "bella", acts)
@@ -416,10 +415,8 @@ func TestAcceptance_ViciousMockeryRollsASaveAndDeliversDamage(t *testing.T) {
 		require.Equal(t, "skel-1", applied.GetTarget().GetId())
 		conditionsApplied[applied.GetRef()] = true
 	}
-	require.True(t, conditionsApplied[refs.Conditions.ViciousMockery().String()],
+	require.True(t, conditionsApplied[statusRef(refs.Conditions.ViciousMockery().ID)],
 		"the rider lands on the target beside the damage")
-	require.Equal(t, conditions.ViciousMockeryName, "Vicious Mockery",
-		"the condition's display name is the content's, and this pins the spelling the act carries")
 
 	requireLiveIsStory(bardCtx, t, h, castSessionID, "bella", acts)
 }

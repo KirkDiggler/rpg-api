@@ -30,6 +30,7 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/shared"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/skills"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 )
 
 type OrchestratorTestSuite struct {
@@ -87,6 +88,8 @@ func (s *OrchestratorTestSuite) SetupTest() {
 		// left nil — the capability is required precisely so that "nobody
 		// is told" is a choice somebody wrote down.
 		Equipment: &scriptedEquipment{t: s.T()},
+		// A finalized character is in no run: the rulebook's game.
+		StatusGames: fixedStatusGames{game: status.RulebookGame()},
 	}
 
 	var err error

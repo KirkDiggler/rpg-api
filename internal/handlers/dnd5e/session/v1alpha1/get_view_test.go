@@ -55,7 +55,7 @@ func TestGetView_HappyPath(t *testing.T) {
 	viewInput := &sdk.ViewInput{Session: "sess-1", Member: "char-1"}
 	mgr.EXPECT().View(gomock.Any(), viewInput).Return(
 		&sdk.ViewOutput{Sightings: []sdk.Sighting{{Subject: "goblin-1", Passage: sdk.PassageStandable}},
-			Areas: []sdk.SightArea{{ID: "area-1", Name: "Fog", Ref: "spell:fog", RadiusFeet: 15}}}, nil,
+			Areas: []sdk.SightArea{{ID: "area-1", Name: "Fog", Ref: "spell:fog", Cells: []spatial.Position{{X: 1, Y: 1}, {X: 2, Y: 1}}}}}, nil,
 	)
 
 	h := &Handler{manager: mgr, characters: anyMemberOwnedBy(ctrl, "alice")}
@@ -67,6 +67,10 @@ func TestGetView_HappyPath(t *testing.T) {
 	require.Len(t, resp.GetAreas(), 1)
 	require.Equal(t, "area-1", resp.GetAreas()[0].GetId())
 	require.Equal(t, "spell:fog", resp.GetAreas()[0].GetSourceRef())
+	// The area is its cells, which the wire cannot carry until protos part
+	// B; the API derives no center or radius from them.
+	require.Nil(t, resp.GetAreas()[0].GetCenter())
+	require.Zero(t, resp.GetAreas()[0].GetRadiusFeet())
 }
 
 func TestGetView_ManagerError_TranslatesViaErrorTable(t *testing.T) {

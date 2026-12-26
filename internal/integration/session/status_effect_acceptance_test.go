@@ -51,7 +51,8 @@ func rowsNamed(view *characterpb.GetCharacterDataResponse, name string) int {
 }
 
 // kitchenWithCookLines is the castle kitchen with the castle's own
-// `statuses:` section, read from the-mad-king.yaml, and lines (the YAML of an
+// `statuses:` section (less the one naming a castle region), read from
+// the-mad-king.yaml, and lines (the YAML of an
 // `options:` list, at its indent) on its first cook.
 func kitchenWithCookLines(t *testing.T, lines string) []byte {
 	t.Helper()
@@ -60,7 +61,15 @@ func kitchenWithCookLines(t *testing.T, lines string) []byte {
 	require.Positive(t, start, "the castle writes a statuses section")
 	end := bytes.Index(castle[start:], []byte("\nexits:\n"))
 	require.Positive(t, end, "the statuses section ends at exits")
-	statuses := castle[start+1 : start+end+1]
+	statuses := bytes.Clone(castle[start+1 : start+end+1])
+	// Less marched-to-the-cells: it relocates to the castle's region-cells,
+	// which the kitchen does not have, and the site check refuses a status
+	// naming a region the site lacks.
+	from := bytes.Index(statuses, []byte("\n  marched-to-the-cells:\n"))
+	require.Positive(t, from, "the castle writes marched-to-the-cells")
+	to := bytes.Index(statuses[from+1:], []byte("\n  warmed-up:\n"))
+	require.Positive(t, to, "marched-to-the-cells is followed by warmed-up")
+	statuses = append(statuses[:from], statuses[from+1+to:]...)
 
 	raw := dungeonstest.CastleKitchenYAML(t)
 	room := []byte("\nroom:\n")

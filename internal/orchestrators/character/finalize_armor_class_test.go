@@ -13,6 +13,7 @@ import (
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 	characterdraft "github.com/KirkDiggler/rpg-api/internal/repositories/character_draft"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 )
 
 // completeDraftFixture is a real complete dwarf fighter draft, captured from
@@ -81,7 +82,7 @@ func (s *OrchestratorTestSuite) TestFinalizeDraft_ReturnsTheFoldOfTheSavedSheet(
 	s.Require().NoError(err)
 	s.Require().NotNil(out.ArmorClass)
 	s.Require().NotNil(saved)
-	want, err := projectArmorClass(s.ctx, &projectArmorClassInput{Data: saved})
+	want, err := projectArmorClass(s.ctx, &projectArmorClassInput{Data: saved, Game: status.RulebookGame()})
 	s.Require().NoError(err)
 	s.Equal(want.ArmorClass.Total, out.ArmorClass.Total)
 	written, err := json.Marshal(saved)

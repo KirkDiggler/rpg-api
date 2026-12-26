@@ -11,7 +11,6 @@ import (
 	"github.com/KirkDiggler/rpg-api/internal/auth"
 	characterhandler "github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/v2/character"
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/conditions"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resources"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
@@ -36,8 +35,8 @@ func TestAcceptance_SanctuaryRecipientCooldown(t *testing.T) {
 			applied[condition.GetRef()] = true
 		}
 	}
-	require.True(t, applied[refs.Conditions.Sanctuary().String()])
-	require.True(t, applied[refs.Conditions.SanctuaryImmune().String()])
+	require.True(t, applied[statusRef(refs.Conditions.Sanctuary().ID)])
+	require.True(t, applied[statusRef(refs.Conditions.SanctuaryImmune().ID)])
 	reopenClericHost(t, h, sdk.StaleTargetRefuse)
 	requireLiveIsStory(ctx, t, h, castSessionID, id, live)
 	owner, err := characterhandler.New(&characterhandler.HandlerConfig{CharacterService: newAcceptanceCharacterService(t, h)})
@@ -79,15 +78,19 @@ func TestAcceptance_SanctuaryRecipientCooldown(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, before.Character.Data, after.Character.Data, "refusal must preserve payment and existing ward")
 	found = false
-	for _, blob := range after.Character.Data.Conditions {
-		condition, loadErr := conditions.LoadJSON(blob)
-		require.NoError(t, loadErr)
-		if cooldown, ok := condition.(*conditions.SanctuaryImmuneCondition); ok {
+	for _, held := range after.Character.Data.Statuses {
+		if held.ID == refs.Conditions.SanctuaryImmune().ID {
 			found = true
-			require.Equal(t, conditions.SanctuaryImmuneTurnEnds-1, cooldown.TurnEndsLeft)
+			// The rulebook's cooldown counts twenty of its holder's turn ends;
+			// one has passed.
+			require.Equal(t, sanctuaryCooldownTurnEnds-1, held.Have["turns"], "%+v", held)
 		}
 	}
 	require.True(t, found, "the recipient timer must persist across host reload")
 	_, err = h.handler.Cast(ctx, &sessionpb.CastRequest{Session: castSessionID, Member: id, DeclarationId: row.GetId(), Targets: []string{"alice"}})
 	require.NoError(t, err, "the refused recast must leave the bonus action and slot available")
 }
+
+// sanctuaryCooldownTurnEnds is the rulebook sanctuary_immune status's count of
+// its holder's turn ends.
+const sanctuaryCooldownTurnEnds = 20

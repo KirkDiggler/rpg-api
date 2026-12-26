@@ -26,8 +26,8 @@ import (
 func TestAcceptance_AMemberHoldingTwoDiceIsAskedAboutEachInTurn(t *testing.T) {
 	const (
 		run      = "gate-each-offer-run"
-		guidance = "dnd5e:conditions:guided"
-		inspired = "dnd5e:conditions:inspired"
+		guidance = "dnd5e:statuses:guided"
+		inspired = "dnd5e:statuses:inspired"
 	)
 	h := newAcceptanceHarness(t)
 	ctx := auth.WithPlayerID(context.Background(), staleAlicePlayer)

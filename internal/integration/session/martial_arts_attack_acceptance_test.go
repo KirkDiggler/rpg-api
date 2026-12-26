@@ -4,7 +4,6 @@
 package session_test
 
 import (
-	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -12,11 +11,11 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/abilities"
 	tkcharacter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/classes"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/conditions"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/proficiencies"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/races"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/shared"
+	tkstatus "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/weapons"
 
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
@@ -25,11 +24,6 @@ import (
 
 func quarterstaffMonkAcceptance(t *testing.T, id, playerID string) *tkcharacter.Data {
 	t.Helper()
-	martialArts, err := conditions.NewMartialArtsCondition(conditions.MartialArtsInput{
-		MemberID: id,
-	}).ToJSON()
-	require.NoError(t, err)
-
 	return &tkcharacter.Data{
 		ID: id, PlayerID: playerID, Name: id, Level: 1,
 		ClassID: classes.Monk, RaceID: races.Human,
@@ -45,7 +39,7 @@ func quarterstaffMonkAcceptance(t *testing.T, id, playerID string) *tkcharacter.
 		EquipmentSlots: tkcharacter.EquipmentSlots{
 			tkcharacter.SlotMainHand: weapons.Quarterstaff,
 		},
-		Conditions: []json.RawMessage{martialArts},
+		Statuses: []tkstatus.Data{givenStatus(t, refs.Conditions.MartialArts().ID, nil)},
 	}
 }
 

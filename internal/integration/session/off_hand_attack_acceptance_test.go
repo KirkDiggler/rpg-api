@@ -5,7 +5,6 @@ package session_test
 
 import (
 	"context"
-	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -14,12 +13,12 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/abilities"
 	tkcharacter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/classes"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/conditions"
 	tkdungeonspec "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter/dungeonspec"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/proficiencies"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/races"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/shared"
+	tkstatus "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/weapons"
 
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
@@ -64,10 +63,7 @@ func dualWieldingFighter(
 		},
 	}
 	if fightingStyle {
-		condition := conditions.NewFightingStyleTwoWeaponFightingCondition(id)
-		blob, err := condition.ToJSON()
-		require.NoError(t, err)
-		sheet.Conditions = []json.RawMessage{blob}
+		sheet.Statuses = []tkstatus.Data{givenStatus(t, refs.Conditions.FightingStyleTwoWeaponFighting().ID, nil)}
 	}
 	return sheet
 }
@@ -190,7 +186,7 @@ func TestAcceptance_OffHandAttackIsASecondServerDeclaration(t *testing.T) {
 				require.Equal(t, "Two-Weapon Fighting", feature.GetRoll().GetModifiers()[0].GetSource())
 				require.Equal(t, int32(3), feature.GetRoll().GetModifiers()[0].GetValue())
 				require.Empty(t, feature.GetRoll().GetDice(), "the restored modifier is flat")
-				twf := refs.Conditions.FightingStyleTwoWeaponFighting().String()
+				twf := statusRef(refs.Conditions.FightingStyleTwoWeaponFighting().ID)
 				require.Equal(t, twf, feature.GetRoll().GetModifiers()[0].GetSourceRef(),
 					"the modifier names its provider (rpg-project#643 D)")
 				require.Equal(t, twf, feature.GetSourceRef(), "the component names its provider (rpg-project#643 C)")

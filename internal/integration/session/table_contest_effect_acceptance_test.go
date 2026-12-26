@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/stretchr/testify/require"
+	characterorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/character"
+	tkstatus "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 
-	tkcharacter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/conditions"
+	"github.com/stretchr/testify/require"
 
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
@@ -27,24 +27,25 @@ func tipsyWithChanges(site string) string {
 		panic("the contest site no longer declares its status that way")
 	}
 
-	return strings.Replace(site, old, "    changes:\n      - disadvantage: saves\n    again: ignored\n"+old, 1)
+	return strings.Replace(site, old, "    changes:\n      - disadvantage: saves\n    again: refused\n"+old, 1)
 }
 
-// heldDetailOf is the detail the player's own character read says for a held status.
-func heldDetailOf(t *testing.T, s *cheatScene, member, name string) string {
+// heldRowOf is the row the player's own character read carries for a held
+// status: the game server's character read, which reads a seated character in
+// its run's world.
+func heldRowOf(t *testing.T, s *cheatScene, member, name string) tkstatus.StatusRow {
 	t.Helper()
-	loaded, err := tkcharacter.Load(context.Background(), storedSheetOf(t, s.h.charRepo, member))
+	out, err := newAcceptanceCharacterService(t, s.h).GetCharacter(context.Background(), &characterorch.GetCharacterInput{CharacterID: member})
 	require.NoError(t, err)
-	view, err := loaded.StatusView(&tkcharacter.StatusViewInput{})
-	require.NoError(t, err)
-	for _, c := range view.View.Conditions {
-		if c.Name == name {
-			return c.Detail
+	for _, row := range out.Statuses {
+		if row.Title == name {
+			require.Empty(t, row.Inert, "a status of the run's world plays in it")
+			return row
 		}
 	}
-	t.Fatalf("%s holds no %q", member, name)
+	t.Fatalf("%s holds no %q: %+v", member, name, out.Statuses)
 
-	return ""
+	return tkstatus.StatusRow{}
 }
 
 func TestContest_AStatusTheGameGivesKeepsItsChangesThroughTheGameServer(t *testing.T) {
@@ -54,8 +55,8 @@ func TestContest_AStatusTheGameGivesKeepsItsChangesThroughTheGameServer(t *testi
 
 	s.dice.queue(1)
 	s.move("alice", playReq(contestMoveName))
-	detail := heldDetailOf(t, s, "alice", "Tipsy (placeholder)")
-	require.NotEqual(t, conditions.MarkDetail, detail, "positive first: she holds it, and a status with changes is not a mark")
+	tipsy := heldRowOf(t, s, "alice", "Tipsy (placeholder)")
+	require.NotEmpty(t, tipsy.Does, "positive first: she holds it, and a status with changes says what it does")
 
 	// the next hand: bob and carol drink out the round, then alice is up again.
 	for s.read("alice").GetHand() != nil {

@@ -185,19 +185,19 @@ func TestTargetCandidateToProto_NilApproachStaysUnset(t *testing.T) {
 func TestTargetCandidateToProto_CarriesHeldEffects(t *testing.T) {
 	got := targetCandidateToProto(sdk.TargetCandidate{
 		Member: "goblin-2", Available: true,
-		Effects: []sdk.TargetEffect{
-			{ID: "effect-a", State: sdk.EffectApplies, Reason: "answer a"},
+		StatusRows: []sdk.StatusPreviewRow{
+			{ID: "effect-a", State: sdk.EffectApplies, Why: "answer a"},
 		},
-		HeldEffects: []sdk.EffectRow{
+		HeldStatusRows: []sdk.StatusPreviewRow{
 			{
-				ID: "held-b", Ref: "ref:b", Name: "name b", Description: "description b", SourceID: "caster-9",
-				State: sdk.EffectDepends, Reason: "reason b",
-				Participation: sdk.LaterChoice, Benefit: "benefit b",
+				ID: "held-b", Ref: "ref:b", Title: "name b", Detail: "description b", Giver: "caster-9",
+				State: sdk.EffectDepends, Why: "reason b",
+				Participation: sdk.LaterChoice, Does: "benefit b",
 			},
 			{
-				ID: "held-a", Ref: "ref:a", Name: "name a", Description: "description a",
-				State: sdk.EffectApplies, Reason: "reason a",
-				Participation: sdk.ContributesNow, Benefit: "benefit a",
+				ID: "held-a", Ref: "ref:a", Title: "name a", Detail: "description a",
+				State: sdk.EffectApplies, Why: "reason a",
+				Participation: sdk.ContributesNow, Does: "benefit a",
 			},
 		},
 	})
@@ -225,7 +225,7 @@ func TestTargetCandidateToProto_CarriesHeldEffects(t *testing.T) {
 func TestTargetCandidateToProto_HeldEffectsUnknownEnumsAreUnspecified(t *testing.T) {
 	got := targetCandidateToProto(sdk.TargetCandidate{
 		Member: "goblin-2",
-		HeldEffects: []sdk.EffectRow{
+		HeldStatusRows: []sdk.StatusPreviewRow{
 			{ID: "held-x", State: sdk.EffectState("bogus"), Participation: sdk.EffectParticipation("bogus")},
 		},
 	})
@@ -237,9 +237,9 @@ func TestTargetCandidateToProto_HeldEffectsUnknownEnumsAreUnspecified(t *testing
 func TestTargetCandidateToProto_CarriesTargetEffects(t *testing.T) {
 	got := targetCandidateToProto(sdk.TargetCandidate{
 		Member: "goblin-2", Available: true,
-		Effects: []sdk.TargetEffect{
-			{ID: "effect-b", State: sdk.EffectDepends, Reason: "reason b"},
-			{ID: "effect-a", State: sdk.EffectApplies, Reason: "reason a", Benefit: "benefit a"},
+		StatusRows: []sdk.StatusPreviewRow{
+			{ID: "effect-b", State: sdk.EffectDepends, Why: "reason b"},
+			{ID: "effect-a", State: sdk.EffectApplies, Why: "reason a", Does: "benefit a"},
 		},
 	})
 	require.Equal(t, []*sessionpb.TargetEffect{
@@ -252,7 +252,9 @@ func TestEffectStateToProto(t *testing.T) {
 	require.Equal(t, sessionpb.EffectState_EFFECT_STATE_APPLIES, effectStateToProto(sdk.EffectApplies))
 	require.Equal(t, sessionpb.EffectState_EFFECT_STATE_DOES_NOT_APPLY, effectStateToProto(sdk.EffectDoesNotApply))
 	require.Equal(t, sessionpb.EffectState_EFFECT_STATE_DEPENDS, effectStateToProto(sdk.EffectDepends))
-	require.Equal(t, sessionpb.EffectState_EFFECT_STATE_UNAVAILABLE, effectStateToProto(sdk.EffectUnavailable))
+	// Not bearing ("this action asks nothing of it") is not UNAVAILABLE
+	// (refused): it has no wire value until protos part B, so UNSPECIFIED.
+	require.Equal(t, sessionpb.EffectState_EFFECT_STATE_UNSPECIFIED, effectStateToProto(sdk.EffectNotBearing))
 }
 
 func TestEffectStateToProto_UnknownIsUnspecified(t *testing.T) {
@@ -263,6 +265,41 @@ func TestEffectStateToProto_UnknownIsUnspecified(t *testing.T) {
 func TestEffectParticipationToProto(t *testing.T) {
 	require.Equal(t, sessionpb.EffectParticipation_EFFECT_PARTICIPATION_CONTRIBUTES_NOW, effectParticipationToProto(sdk.ContributesNow))
 	require.Equal(t, sessionpb.EffectParticipation_EFFECT_PARTICIPATION_LATER_CHOICE, effectParticipationToProto(sdk.LaterChoice))
+	// No wire value until protos part B.
+	require.Equal(t, sessionpb.EffectParticipation_EFFECT_PARTICIPATION_UNSPECIFIED, effectParticipationToProto(sdk.ParticipationUnknown))
+}
+
+// TestStatusRowBenefit_JoinsDoesAndTo: the deprecated single benefit string
+// carries the toolkit's two halves, what a status does and what it is done
+// to, in the rulebook's words with no word added, and only the first when the
+// rulebook names nothing it is done to.
+func TestStatusRowBenefit_JoinsDoesAndTo(t *testing.T) {
+	require.Equal(t, "+1d4 to the attack roll", statusRowBenefit(sdk.StatusPreviewRow{Does: "+1d4", To: "to the attack roll"}))
+	require.Equal(t, "advantage on the save it asked for",
+		statusRowBenefit(sdk.StatusPreviewRow{Does: "advantage", To: "on the save it asked for"}))
+	require.Equal(t, "advantage", statusRowBenefit(sdk.StatusPreviewRow{Does: "advantage"}))
+	require.Empty(t, statusRowBenefit(sdk.StatusPreviewRow{}))
+}
+
+// TestTargetCandidateToProto_OthersRowsHaveNoOldHome: another member's rows
+// against this candidate have no deprecated field; until protos part B they
+// do not cross, and they are never folded into the candidate's own rows.
+func TestTargetCandidateToProto_OthersRowsHaveNoOldHome(t *testing.T) {
+	got := targetCandidateToProto(sdk.TargetCandidate{
+		Member:           "goblin-2",
+		OthersStatusRows: []sdk.StatusPreviewRow{{ID: "others-a", State: sdk.EffectApplies}},
+	})
+	require.Empty(t, got.GetEffects())
+	require.Empty(t, got.GetHeldEffects())
+}
+
+// TestShortfallReasonToProto_NotInThisWorldIsUnspecified: a thing whose status
+// this world lacks has no wire reason until protos part B; it goes out
+// UNSPECIFIED with the toolkit's sentence.
+func TestShortfallReasonToProto_NotInThisWorldIsUnspecified(t *testing.T) {
+	got := shortfallToProto(&sdk.Shortfall{Reason: sdk.ShortfallNotInThisWorld, Status: "warmed-up", Text: "this does nothing here"})
+	require.Equal(t, sessionpb.ShortfallReason_SHORTFALL_REASON_UNSPECIFIED, got.GetReason())
+	require.Equal(t, "this does nothing here", got.GetText())
 }
 
 func TestEffectParticipationToProto_UnknownIsUnspecified(t *testing.T) {
@@ -274,14 +311,14 @@ func TestDeclarationToProto_CarriesEffectRows(t *testing.T) {
 	out := mustDeclarationToProto(t, sdk.Declaration{
 		Verb: sdk.VerbAttack, Slot: sdk.SlotAction, Available: true, ID: "decl-attack-1",
 		TargetKind: sdk.TargetMember,
-		Effects: []sdk.EffectRow{
+		StatusRows: []sdk.StatusPreviewRow{
 			{
-				ID: "row-2", Ref: "ref-2", Name: "name 2", Description: "description 2", SourceID: "ring-17",
-				State: sdk.EffectDepends, Reason: "reason 2", Participation: sdk.ContributesNow,
+				ID: "row-2", Ref: "ref-2", Title: "name 2", Detail: "description 2", Giver: "ring-17",
+				State: sdk.EffectDepends, Why: "reason 2", Participation: sdk.ContributesNow,
 			},
 			{
-				ID: "row-1", Ref: "ref-1", Name: "name 1", Description: "description 1",
-				State: sdk.EffectApplies, Reason: "reason 1", Participation: sdk.LaterChoice, Benefit: "benefit 1",
+				ID: "row-1", Ref: "ref-1", Title: "name 1", Detail: "description 1",
+				State: sdk.EffectApplies, Why: "reason 1", Participation: sdk.LaterChoice, Does: "benefit 1",
 			},
 		},
 	})
@@ -308,7 +345,7 @@ func TestDeclarationToProto_FieldForField(t *testing.T) {
 		Attack:     &sdk.AttackRef{Ref: "dnd5e:weapons:longsword", Name: "Longsword", DamageType: sdk.DamageSlashing},
 		TargetKind: sdk.TargetMember,
 		Candidates: []sdk.TargetCandidate{
-			{Member: "goblin-1", Available: true, Effects: []sdk.TargetEffect{{ID: "row-1", State: sdk.EffectApplies, Benefit: "benefit"}}},
+			{Member: "goblin-1", Available: true, StatusRows: []sdk.StatusPreviewRow{{ID: "row-1", State: sdk.EffectApplies, Does: "benefit"}}},
 			{Member: "skeleton-1", Available: false, Why: &sdk.Shortfall{Reason: sdk.ShortfallTargetOutOfReach, Text: "target out of reach"}},
 		},
 		MinTargets: 1,
@@ -317,9 +354,9 @@ func TestDeclarationToProto_FieldForField(t *testing.T) {
 			{Currency: sdk.CurrencyAction, Needed: 1},
 			{Currency: sdk.CurrencyCharges, Needed: 1, Label: "1st-level Spell Slots"},
 		},
-		Effects: []sdk.EffectRow{{
-			ID: "row-1", Ref: "ref-1", Name: "name", Description: "description",
-			State: sdk.EffectDepends, Reason: "reason", Participation: sdk.ContributesNow,
+		StatusRows: []sdk.StatusPreviewRow{{
+			ID: "row-1", Ref: "ref-1", Title: "name", Detail: "description",
+			State: sdk.EffectDepends, Why: "reason", Participation: sdk.ContributesNow,
 		}},
 	})
 	require.Equal(t, sessionpb.Verb_VERB_ATTACK, out.GetVerb())
@@ -1699,8 +1736,8 @@ func TestDeclarationToProto_CarriesActionInformationFieldForField(t *testing.T) 
 		return sdk.Declaration{
 			Verb: sdk.VerbCast, Slot: sdk.SlotAction, Available: true, ID: "decl-info-1",
 			TargetKind: sdk.TargetMember,
-			Effects: []sdk.EffectRow{{
-				ID: "row-1", Ref: "ref-1", Name: "name 1", Description: "effect description",
+			StatusRows: []sdk.StatusPreviewRow{{
+				ID: "row-1", Ref: "ref-1", Title: "name 1", Detail: "effect description",
 				State: sdk.EffectApplies, Participation: sdk.ContributesNow,
 			}},
 		}

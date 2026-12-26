@@ -8,12 +8,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 
-	"github.com/KirkDiggler/rpg-toolkit/core"
 	coreResources "github.com/KirkDiggler/rpg-toolkit/core/resources"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/abilities"
 	tkcharacter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/classes"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/conditions"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/races"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resources"
@@ -31,7 +29,9 @@ import (
 // row: the feature she activates, and the condition the ally then holds.
 const (
 	inspirationRef = "dnd5e:features:bardic_inspiration"
-	inspiredRef    = "dnd5e:conditions:inspired"
+	inspiredRef    = "dnd5e:statuses:inspired"
+	// bardicInspirationTitle is the inspired status's title in the rulebook.
+	bardicInspirationTitle = "Bardic Inspiration"
 )
 
 // bardSessionID keeps these scenes off every other suite's session key.
@@ -49,7 +49,7 @@ func levelOneBard(id, playerID string, uses int) *tkcharacter.Data {
 	feature, err := json.Marshal(map[string]any{
 		"ref":   refs.Features.BardicInspiration(),
 		"id":    refs.Features.BardicInspiration().ID,
-		"name":  conditions.InspiredName,
+		"name":  bardicInspirationTitle,
 		"level": 1,
 	})
 	if err != nil {
@@ -154,23 +154,12 @@ func poolLeft(t *testing.T, repo characterrepo.Repository, id string) int {
 	return pool.Current
 }
 
-// holdsTheDie reads whether a stored sheet still carries a Bardic Inspiration
-// die.
-//
-// Decoded LENIENTLY, and not through conditionRefsOf beside it: a sheet
-// carries several conditions and they do not all spell their ref the same
-// way, so a strict decode of the whole list would fail on a neighbor rather
-// than answer the one question asked here.
+// holdsTheDie reads whether a stored sheet still holds a Bardic Inspiration
+// die (the inspired status).
 func holdsTheDie(t *testing.T, repo characterrepo.Repository, id string) bool {
 	t.Helper()
-	for _, raw := range storedSheetOf(t, repo, id).Conditions {
-		var peek struct {
-			Ref *core.Ref `json:"ref"`
-		}
-		if json.Unmarshal(raw, &peek) != nil || peek.Ref == nil {
-			continue
-		}
-		if peek.Ref.ID == refs.Conditions.Inspired().ID {
+	for _, held := range storedSheetOf(t, repo, id).Statuses {
+		if held.ID == refs.Conditions.Inspired().ID {
 			return true
 		}
 	}
@@ -302,7 +291,7 @@ func grantAndSwing(t *testing.T) *posedSwing {
 	require.Len(t, windows, 1, "one d20, one window")
 	require.Equal(t, "alice", windows[0].GetAudience().GetId(), "the audience is the roller and nobody else")
 	require.Equal(t, inspiredRef, windows[0].GetOffer().GetRef())
-	require.Equal(t, conditions.InspiredName, windows[0].GetOffer().GetName(),
+	require.Equal(t, bardicInspirationTitle, windows[0].GetOffer().GetName(),
 		"the server authors the label the dock's buttons are named for")
 	require.Equal(t, []int32{attack.GetRoll()}, windows[0].GetRoll().GetDice())
 	require.Equal(t, attack.GetTotal(), windows[0].GetRoll().GetTotal())
@@ -322,7 +311,7 @@ func grantAndSwing(t *testing.T) *posedSwing {
 	require.NotNil(t, reaction, "the roller must be offered the window she is being asked about")
 	require.True(t, reaction.GetAvailable())
 	require.Equal(t, inspiredRef, reaction.GetReaction().GetRef())
-	require.Equal(t, conditions.InspiredName, reaction.GetReaction().GetName())
+	require.Equal(t, bardicInspirationTitle, reaction.GetReaction().GetName())
 	require.Empty(t, reaction.GetCandidates(), "there is no step and nobody to aim at")
 	require.Equal(t, sessionpb.Slot_SLOT_NONE, reaction.GetSlot(), "answering costs no reaction")
 

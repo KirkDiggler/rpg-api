@@ -70,7 +70,7 @@ func TestAcceptance_TheMarchIsToldPieceByPiece(t *testing.T) {
 	require.NoError(t, err)
 	out := h.launchAtStart(t, run, dungeon.Spec, "alice", "bob")
 	require.Empty(t, out.Formed, "precondition: nobody fights")
-	before := len(storedSheetOf(t, h.charRepo, "alice").Conditions)
+	before := storedSheetOf(t, h.charRepo, "alice").Statuses
 
 	var bobLive []*storypb.Act
 	aliceLive := watchActs(aliceCtx, t, h, run, "alice", func() {
@@ -120,7 +120,7 @@ func TestAcceptance_TheMarchIsToldPieceByPiece(t *testing.T) {
 	}
 	require.Len(t, relocationsOf(bobLive, "alice"), 1, "bob is told of her move once")
 
-	require.Len(t, storedSheetOf(t, h.charRepo, "alice").Conditions, before, "the status holds nothing on her sheet")
+	require.Equal(t, before, storedSheetOf(t, h.charRepo, "alice").Statuses, "the status holds nothing on her sheet")
 }
 
 // TestAcceptance_AMisspelledRegionIsRefusedAtTheSave: the site with the

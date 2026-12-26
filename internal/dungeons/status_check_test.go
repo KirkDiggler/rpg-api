@@ -17,7 +17,7 @@ import (
 // status passes.
 
 // kitchenGivingAStatus is the author's kitchen (the castle kitchen under key)
-// with the castle's `statuses:` section, its one change word swapped for
+// with the castle's warmed-up status, its one change word swapped for
 // changeWord, and a plain line on the first cook that gives it.
 func (s *StoresSuite) kitchenGivingAStatus(key, changeWord string) []byte {
 	castle, err := os.ReadFile(filepath.Join(dungeonstest.ContentDir(s.T()), "the-mad-king.yaml"))
@@ -26,7 +26,15 @@ func (s *StoresSuite) kitchenGivingAStatus(key, changeWord string) []byte {
 	s.Require().Positive(start, "the castle writes a statuses section")
 	end := bytes.Index(castle[start:], []byte("\nexits:\n"))
 	s.Require().Positive(end, "the statuses section ends at exits")
-	statuses := bytes.Clone(castle[start+1 : start+end+1])
+	section := castle[start+1 : start+end+1]
+	// Only warmed-up: the section's other statuses name the castle's own
+	// regions (marched-to-the-cells relocates to region-cells), which the
+	// kitchen does not have and the site check refuses.
+	from := bytes.Index(section, []byte("\n  warmed-up:\n"))
+	s.Require().Positive(from, "the castle writes warmed-up")
+	to := bytes.Index(section[from+1:], []byte("\n  feasted:\n"))
+	s.Require().Positive(to, "warmed-up is followed by feasted")
+	statuses := append([]byte("statuses:"), section[from:from+1+to+1]...)
 	good := []byte("      - initiative: 1\n")
 	s.Require().Equal(1, bytes.Count(statuses, good), "precondition: the castle's warmed-up change is written once")
 	statuses = bytes.Replace(statuses, good, []byte("      - "+changeWord+": 1\n"), 1)

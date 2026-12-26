@@ -8,8 +8,8 @@ import (
 
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/conditions"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
+	tkstatus "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 )
 
 // The front gate's lines this test speaks (the-mad-king.yaml): `guest` is a
@@ -34,13 +34,8 @@ func giveGuidance(t *testing.T, h *acceptanceHarness, member string) {
 	ctx := context.Background()
 	stored, err := h.charRepo.Get(ctx, characterrepo.GetInput{ID: member})
 	require.NoError(t, err)
-	condition, err := conditions.NewGuidedCondition(conditions.NewGuidedConditionInput{
-		MemberID: member, SourceID: "cleric-1", SourceRef: refs.Spells.Guidance(),
-	})
-	require.NoError(t, err)
-	raw, err := condition.ToJSON()
-	require.NoError(t, err)
-	stored.Character.Data.Conditions = append(stored.Character.Data.Conditions, raw)
+	stored.Character.Data.Statuses = append(stored.Character.Data.Statuses,
+		givenStatus(t, refs.Conditions.Guided().ID, map[string]any{tkstatus.GiverHole: "cleric-1"}))
 	_, err = h.charRepo.Update(ctx, characterrepo.UpdateInput{Character: stored.Character})
 	require.NoError(t, err)
 }
@@ -54,9 +49,8 @@ func giveInspiration(t *testing.T, h *acceptanceHarness, member string) {
 	ctx := context.Background()
 	stored, err := h.charRepo.Get(ctx, characterrepo.GetInput{ID: member})
 	require.NoError(t, err)
-	raw, err := conditions.NewInspiredCondition(member, "bard-1", conditions.InspiredDie).ToJSON()
-	require.NoError(t, err)
-	stored.Character.Data.Conditions = append(stored.Character.Data.Conditions, raw)
+	stored.Character.Data.Statuses = append(stored.Character.Data.Statuses,
+		givenStatus(t, refs.Conditions.Inspired().ID, map[string]any{tkstatus.GiverHole: "bard-1", "die": "1d6"}))
 	_, err = h.charRepo.Update(ctx, characterrepo.UpdateInput{Character: stored.Character})
 	require.NoError(t, err)
 }
