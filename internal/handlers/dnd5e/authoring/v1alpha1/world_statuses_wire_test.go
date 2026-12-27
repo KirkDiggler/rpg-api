@@ -20,10 +20,13 @@ import (
 )
 
 const (
-	wsWorld   = "status-world"
-	wsAlice   = "alice"
-	wsBob     = "bob"
-	wsCastle  = "the-mad-king"
+	wsWorld = "status-world"
+	wsAlice = "alice"
+	wsBob   = "bob"
+	// wsSite is the suite's one shipped site: the castle kitchen under the
+	// default key, naming held (dungeonstest.KitchenNamingStatus), so the
+	// suite never compiles the whole castle.
+	wsSite    = dungeons.DefaultKey
 	wsHeld    = "held"
 	wsOwnID   = "sung-to"
 	wsOwnText = "# the bard's\nname: Sung to\nchanges:\n  - initiative: 1\nmaintenance:\n  - ends_on: run\nagain: refused\n"
@@ -32,23 +35,38 @@ const (
 var wsCastleFive = []string{"feasted", wsHeld, "marched-to-the-cells", "prayed", "warmed-up"}
 
 // WorldStatusesWireSuite drives the five world-status RPCs through the real
-// handler, orchestrator, registry (the shipped content) and a Redis list.
+// handler, orchestrator, registry (one small shipped site) and a Redis list.
 type WorldStatusesWireSuite struct {
 	suite.Suite
-	handler *authoringhandler.Handler
-	alice   context.Context
-	bob     context.Context
+	projector dungeons.AtlasProjector
+	shipped   *dungeons.FileRegistry
+	export    string
+	handler   *authoringhandler.Handler
+	alice     context.Context
+	bob       context.Context
 }
 
 func TestWorldStatusesWireSuite(t *testing.T) { suite.Run(t, new(WorldStatusesWireSuite)) }
 
+// SetupSuite boots the one small shipped store once; each test gets fresh
+// world stores over it.
+func (s *WorldStatusesWireSuite) SetupSuite() {
+	s.projector = dungeonstest.Projector(s.T())
+	var err error
+	s.shipped, err = dungeons.NewFileRegistry(dungeonstest.KitchenNamingStatusDir(s.T(), wsHeld), s.projector)
+	s.Require().NoError(err)
+	path, err := dungeonstest.CastleExportPath()
+	s.Require().NoError(err)
+	raw, err := os.ReadFile(path) //nolint:gosec // repository fixture
+	s.Require().NoError(err)
+	s.export = string(raw)
+}
+
 func (s *WorldStatusesWireSuite) SetupTest() {
 	statuses := dungeonstest.WorldStatuses(s.T())
-	shipped, err := dungeons.NewFileRegistry(dungeonstest.ContentDir(s.T()), dungeonstest.Projector(s.T()))
-	s.Require().NoError(err)
 	registry, err := dungeons.NewRegistry(&dungeons.RegistryConfig{
-		Shipped: shipped, World: dungeonstest.WorldStore(s.T()), Authoring: true,
-		Projector: dungeonstest.Projector(s.T()), WorldStatuses: statuses,
+		Shipped: s.shipped, World: dungeonstest.WorldStore(s.T()), Authoring: true,
+		Projector: s.projector, WorldStatuses: statuses,
 	})
 	s.Require().NoError(err)
 	aOrch, err := authoringorch.New(&authoringorch.Config{Dungeons: registry})
@@ -74,13 +92,7 @@ func (s *WorldStatusesWireSuite) requireCode(err error, want codes.Code) string 
 	return st.Message()
 }
 
-func (s *WorldStatusesWireSuite) castleExport() string {
-	path, err := dungeonstest.CastleExportPath()
-	s.Require().NoError(err)
-	raw, err := os.ReadFile(path) //nolint:gosec // repository fixture
-	s.Require().NoError(err)
-	return string(raw)
-}
+func (s *WorldStatusesWireSuite) castleExport() string { return s.export }
 
 // No trusted world is FailedPrecondition on every verb, writes and reads.
 func (s *WorldStatusesWireSuite) TestEveryVerbNeedsATrustedWorld() {
@@ -107,8 +119,8 @@ func (s *WorldStatusesWireSuite) TestAnIDOutsideTheGrammarIsInvalidArgument() {
 	s.requireCode(err, codes.InvalidArgument)
 }
 
-// The castle's export imports into an empty world; the list names the castle
-// for each; the export reads back as unchanged.
+// The castle's export imports into an empty world; the list says which site
+// names which; the export reads back as unchanged.
 func (s *WorldStatusesWireSuite) TestTheCastlesExportImportsListsAndExports() {
 	list, err := s.handler.ListWorldStatuses(s.alice, &authoringpb.ListWorldStatusesRequest{})
 	s.Require().NoError(err)
@@ -131,8 +143,12 @@ func (s *WorldStatusesWireSuite) TestTheCastlesExportImportsListsAndExports() {
 	s.Require().Len(list.GetStatuses(), 5)
 	for _, st := range list.GetStatuses() {
 		s.Equal(wsAlice, st.GetOwner())
-		s.Equal([]string{wsCastle}, st.GetNamedBy(), st.GetId())
 		s.NotEmpty(st.GetWords())
+		if st.GetId() == wsHeld {
+			s.Equal([]string{wsSite}, st.GetNamedBy())
+			continue
+		}
+		s.Empty(st.GetNamedBy(), st.GetId())
 	}
 	s.Equal("Marched to the cells", list.GetStatuses()[2].GetName())
 	s.Equal("name: Marched to the cells\nwhen_given:\n  - fade_out\n  - words: The guards march you to the cells.\n  - rounds: 5\n  - relocate\n  - fade_in\n",
@@ -199,7 +215,7 @@ func (s *WorldStatusesWireSuite) TestDeleteRefusesANamedStatusAndAnUnknownID() {
 	_, err := s.handler.ImportWorldStatuses(s.alice, &authoringpb.ImportWorldStatusesRequest{Text: s.castleExport()})
 	s.Require().NoError(err)
 	_, err = s.handler.DeleteWorldStatus(s.alice, &authoringpb.DeleteWorldStatusRequest{Id: wsHeld})
-	s.Contains(s.requireCode(err, codes.FailedPrecondition), wsCastle)
+	s.Contains(s.requireCode(err, codes.FailedPrecondition), wsSite)
 	_, err = s.handler.DeleteWorldStatus(s.alice, &authoringpb.DeleteWorldStatusRequest{Id: wsOwnID})
 	s.requireCode(err, codes.NotFound)
 

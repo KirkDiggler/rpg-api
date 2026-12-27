@@ -824,6 +824,14 @@ func StatusErrorFor(err error, viewer string) error {
 		// closed rather than ship a guessed or missing row, so no caller
 		// input causes it and none can fix it. Internal is the honest code.
 		errors.Is(err, sdk.ErrBadInformation),
+		// ErrStatusCannotAnswer (session v0.302.0) is a fault, not a refusal:
+		// a held status's answer depends on a fact the moment did not carry,
+		// and the rules refuse rather than read it as false. Nothing was
+		// heard, taken or changed, and the message names the holder, the
+		// status and the fact. Content or wiring is wrong; no caller input
+		// causes it and none can fix it. (The "may end" Afford row is its
+		// shown twin, not this error.)
+		errors.Is(err, sdk.ErrStatusCannotAnswer),
 		errors.Is(err, sdk.ErrInvalidSession),
 		errors.Is(err, sdk.ErrNilConfig),
 		errors.Is(err, sdk.ErrIncompleteConfig),

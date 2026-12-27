@@ -2014,3 +2014,30 @@ func TestAtlasToProto_MarksAFootprintDoorsCrossings(t *testing.T) {
 	require.Equal(t, "door-1", got.GetDoorways()[2].GetConnection())
 	require.False(t, got.GetDoorways()[2].GetCrossing())
 }
+
+// A "may end" row (session v0.302.0): a held status's ending depends on a fact
+// the moment does not carry, so the toolkit shows the row as depends, does
+// "may end", participation now, its why, and an id ending in
+// "(may end:<ending>)". It rides the existing depends path untouched: every
+// string is the toolkit's, in both the status-row and the deprecated forms.
+func TestStatusRows_AMayEndRowPassesThroughAsDepends(t *testing.T) {
+	row := sdk.StatusPreviewRow{
+		ID: "held(may end:relocated)", Holder: "hero-1", Ref: "dnd5e:statuses:held", Title: "Held",
+		Detail: "You cannot move by your own will.", State: sdk.EffectDepends, Does: "may end",
+		Participation: sdk.ContributesNow, Why: "it ends when you are moved, and this may move you",
+		FromKind: "giver", FromID: "guard-1", Giver: "guard-1",
+	}
+
+	require.Equal(t, []*sessionpb.StatusPreviewRow{{
+		Id: "held(may end:relocated)", Holder: "hero-1", Ref: "dnd5e:statuses:held", Title: "Held",
+		Detail: "You cannot move by your own will.", State: sessionpb.EffectState_EFFECT_STATE_DEPENDS,
+		Does: "may end", Participation: sessionpb.EffectParticipation_EFFECT_PARTICIPATION_CONTRIBUTES_NOW,
+		Why: "it ends when you are moved, and this may move you", FromKind: "giver", FromId: "guard-1", Giver: "guard-1",
+	}}, statusPreviewRowsToProto([]sdk.StatusPreviewRow{row}))
+	require.Equal(t, []*sessionpb.EffectRow{{
+		Id: "held(may end:relocated)", SourceId: "guard-1", Ref: "dnd5e:statuses:held", Name: "Held",
+		Description: "You cannot move by your own will.", State: sessionpb.EffectState_EFFECT_STATE_DEPENDS,
+		Reason:        "it ends when you are moved, and this may move you",
+		Participation: sessionpb.EffectParticipation_EFFECT_PARTICIPATION_CONTRIBUTES_NOW, Benefit: "may end",
+	}}, effectRowsToProto([]sdk.StatusPreviewRow{row}))
+}

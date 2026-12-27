@@ -396,8 +396,8 @@ type namedByOutput struct {
 
 // namedBy reads which sites the caller's world plays (its store, then the
 // shipped references it does not shadow) name which statuses, from each
-// site's compile. A site is compiled from its stored text with no world
-// check, so a site naming a status the list no longer has still reports it.
+// site's compile: a shipped site's from boot, a world's site compiled from
+// its stored text on each call (its cost grows with the world's sites).
 func (o *Orchestrator) namedBy(ctx context.Context, in *namedByInput) (*namedByOutput, error) {
 	summaries, err := o.sites.List(ctx, in.caller)
 	if err != nil {
@@ -405,6 +405,21 @@ func (o *Orchestrator) namedBy(ctx context.Context, in *namedByInput) (*namedByO
 	}
 	out := &namedByOutput{byID: map[string][]string{}}
 	for _, sum := range summaries {
+		if sum.Source == dungeons.SourceShipped {
+			// A shipped site was compiled once at boot; its entry is read,
+			// never compiled again.
+			entry, getErr := o.sites.Get(ctx, in.caller, sum.Key)
+			if getErr != nil || entry.Dungeon == nil || entry.Dungeon.Spec == nil {
+				out.unreadable = append(out.unreadable, sum.Key)
+				continue
+			}
+			for _, n := range entry.Dungeon.Spec.Statuses {
+				out.byID[n.ID] = append(out.byID[n.ID], sum.Key)
+			}
+			continue
+		}
+		// A world's site is compiled from its stored text with no world
+		// check, so one naming a status the list no longer has still says so.
 		src, srcErr := o.sites.Source(ctx, &dungeons.SourceInput{Caller: in.caller, Key: sum.Key})
 		if srcErr != nil {
 			out.unreadable = append(out.unreadable, sum.Key)

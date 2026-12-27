@@ -5,15 +5,18 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/KirkDiggler/rpg-api/internal/dungeons"
 	"github.com/KirkDiggler/rpg-api/internal/dungeons/dungeonstest"
 	"github.com/KirkDiggler/rpg-api/internal/orchestrators/worldstatus"
 	"github.com/KirkDiggler/rpg-api/internal/repositories/worldstatuses"
+	"github.com/KirkDiggler/rpg-api/internal/sessionworld"
 )
 
 const (
@@ -21,11 +24,14 @@ const (
 	otherWorld = "w2"
 	alice      = "alice"
 	bob        = "bob"
-	castleKey  = "the-mad-king"
-	marched    = "marched-to-the-cells"
-	held       = "held"
-	ownStatus  = "sung-to"
-	badStatus  = "luckier-by-far"
+	// siteKey is the suite's one shipped site: the castle kitchen under the
+	// default key, naming held (dungeonstest.KitchenNamingStatus), sized so
+	// the suite never compiles the whole castle.
+	siteKey   = dungeons.DefaultKey
+	marched   = "marched-to-the-cells"
+	held      = "held"
+	ownStatus = "sung-to"
+	badStatus = "luckier-by-far"
 )
 
 var (
@@ -40,22 +46,36 @@ var (
 
 type OrchestratorSuite struct {
 	suite.Suite
-	ctx      context.Context
-	statuses worldstatuses.Repository
-	orch     *worldstatus.Orchestrator
-	sites    dungeons.Registry
+	ctx       context.Context
+	projector dungeons.AtlasProjector
+	shipped   *dungeons.FileRegistry
+	export    []byte
+	statuses  worldstatuses.Repository
+	orch      *worldstatus.Orchestrator
+	sites     dungeons.Registry
 }
 
 func TestOrchestratorSuite(t *testing.T) { suite.Run(t, new(OrchestratorSuite)) }
 
+// SetupSuite boots the one small shipped store once; each test gets fresh
+// world stores over it.
+func (s *OrchestratorSuite) SetupSuite() {
+	s.projector = dungeonstest.Projector(s.T())
+	var err error
+	s.shipped, err = dungeons.NewFileRegistry(dungeonstest.KitchenNamingStatusDir(s.T(), held), s.projector)
+	s.Require().NoError(err)
+	path, err := dungeonstest.CastleExportPath()
+	s.Require().NoError(err)
+	s.export, err = os.ReadFile(path) //nolint:gosec // repository fixture
+	s.Require().NoError(err)
+}
+
 func (s *OrchestratorSuite) SetupTest() {
 	s.ctx = context.Background()
 	s.statuses = dungeonstest.WorldStatuses(s.T())
-	shipped, err := dungeons.NewFileRegistry(dungeonstest.ContentDir(s.T()), dungeonstest.Projector(s.T()))
-	s.Require().NoError(err)
 	sites, err := dungeons.NewRegistry(&dungeons.RegistryConfig{
-		Shipped: shipped, World: dungeonstest.WorldStore(s.T()), Authoring: true,
-		Projector: dungeonstest.Projector(s.T()), WorldStatuses: s.statuses,
+		Shipped: s.shipped, World: dungeonstest.WorldStore(s.T()), Authoring: true,
+		Projector: s.projector, WorldStatuses: s.statuses,
 	})
 	s.Require().NoError(err)
 	s.orch, err = worldstatus.New(&worldstatus.Config{Statuses: s.statuses, Sites: sites})
@@ -63,30 +83,26 @@ func (s *OrchestratorSuite) SetupTest() {
 	s.sites = sites
 }
 
-// A world plays the castle only once its list has the castle's statuses: a
-// copy of the castle saved in a brand-new world is refused, naming each, and
-// taken once the export is imported.
-func (s *OrchestratorSuite) TestTheCastleSavesInAWorldOnlyOnceItsExportIsImported() {
-	raw, err := os.ReadFile(filepath.Join(dungeonstest.ContentDir(s.T()), castleKey+".yaml"))
-	s.Require().NoError(err)
-	mine := dungeonstest.AsKey(s.T(), raw, castleKey, "my-castle")
+// A world plays a site naming a world status only once its list has it: a
+// copy saved in a brand-new world is refused, naming the status, and taken
+// once the castle's export is imported.
+func (s *OrchestratorSuite) TestASiteSavesInAWorldOnlyOnceItsStatusIsImported() {
+	mine := dungeonstest.AsKey(s.T(), dungeonstest.KitchenNamingStatus(s.T(), held), siteKey, "my-kitchen")
 
-	out, err := s.sites.Put(s.ctx, &dungeons.PutInput{Caller: asAlice, Key: "my-castle", YAML: mine, ValidateOnly: true})
+	out, err := s.sites.Put(s.ctx, &dungeons.PutInput{Caller: asAlice, Key: "my-kitchen", YAML: mine, ValidateOnly: true})
 	s.Require().NoError(err)
-	s.Require().Len(out.Errors, len(castleFive), "a brand-new world has none of the five")
-	s.Contains(fmt.Sprint(out.Errors), `there is no status "`+marched+`"`)
+	s.Require().Len(out.Errors, 1, "a brand-new world has no held")
+	s.Contains(fmt.Sprint(out.Errors), `there is no status "`+held+`"`)
 
 	s.importCastle(asAlice)
-	out, err = s.sites.Put(s.ctx, &dungeons.PutInput{Caller: asAlice, Key: "my-castle", YAML: mine, ValidateOnly: true})
+	out, err = s.sites.Put(s.ctx, &dungeons.PutInput{Caller: asAlice, Key: "my-kitchen", YAML: mine, ValidateOnly: true})
 	s.Require().NoError(err)
-	s.Empty(out.Errors, "imported, the world plays the castle")
+	s.Empty(out.Errors, "imported, the world plays it")
 }
 
 // castleExport is the castle's five as the repository ships their export.
 func (s *OrchestratorSuite) castleExport() []byte {
-	raw, err := os.ReadFile(filepath.Join(dungeonstest.ContentDir(s.T()), "..", "world-exports", "the-mad-king.statuses.yaml"))
-	s.Require().NoError(err)
-	return raw
+	return append([]byte(nil), s.export...)
 }
 
 func (s *OrchestratorSuite) importCastle(caller dungeons.Caller) *worldstatus.ImportOutput {
@@ -116,7 +132,7 @@ func (s *OrchestratorSuite) TestANewWorldHasNoStatuses() {
 }
 
 // The castle's export imports into a world: the five are added, owned by the
-// importer, each with its name, and the castle (a shipped site) names them.
+// importer, each with its name, and the shipped site names the one it names.
 func (s *OrchestratorSuite) TestTheCastlesExportImports() {
 	out := s.importCastle(asAlice)
 	s.Equal(castleFive, out.Added)
@@ -126,7 +142,11 @@ func (s *OrchestratorSuite) TestTheCastlesExportImports() {
 	s.Equal(castleFive, s.ids(list))
 	for _, st := range list {
 		s.Equal(alice, st.Owner)
-		s.Equal([]string{castleKey}, st.NamedBy, "%s is named by the castle", st.ID)
+		if st.ID == held {
+			s.Equal([]string{siteKey}, st.NamedBy, "the shipped site names held")
+			continue
+		}
+		s.Empty(st.NamedBy, "%s is named by no site here", st.ID)
 	}
 	s.Equal("Marched to the cells", list[2].Name)
 }
@@ -235,7 +255,7 @@ func (s *OrchestratorSuite) TestDeleteIsRefusedWhileASiteNamesIt() {
 	s.importCastle(asAlice)
 	_, err := s.orch.Delete(s.ctx, &worldstatus.DeleteInput{Caller: asAlice, ID: held})
 	s.Require().ErrorIs(err, worldstatus.ErrNamedBySites)
-	s.Contains(err.Error(), castleKey)
+	s.Contains(err.Error(), siteKey)
 	s.Contains(s.ids(s.list()), held, "nothing was deleted")
 }
 
@@ -342,3 +362,40 @@ func indent(words string) string {
 	}
 	return strings.Join(lines, "\n") + "\n"
 }
+
+// TestTheCastleNamesExactlyItsExport: the castle's export holds exactly the
+// world statuses the shipped castle names, so a world that imports it plays
+// the castle. The one test here that compiles the castle.
+func TestTheCastleNamesExactlyItsExport(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join(dungeonstest.ContentDir(t), "the-mad-king.yaml")) //nolint:gosec // repository fixture
+	require.NoError(t, err)
+	spec, err := sessionworld.Load(raw)
+	require.NoError(t, err)
+	named := map[string]bool{}
+	for _, n := range spec.Statuses {
+		named[n.ID] = true
+	}
+	ids := make([]string, 0, len(named))
+	for id := range named {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+
+	statuses := dungeonstest.WorldStatuses(t)
+	orch, err := worldstatus.New(&worldstatus.Config{Statuses: statuses, Sites: noSites{}})
+	require.NoError(t, err)
+	path, err := dungeonstest.CastleExportPath()
+	require.NoError(t, err)
+	export, err := os.ReadFile(path) //nolint:gosec // repository fixture
+	require.NoError(t, err)
+	out, err := orch.Import(context.Background(), &worldstatus.ImportInput{Caller: asAlice, Text: export, ValidateOnly: true})
+	require.NoError(t, err)
+	require.Empty(t, out.Errors)
+	require.Equal(t, ids, out.Added)
+	require.Equal(t, castleFive, ids)
+}
+
+// noSites is a content registry with no sites.
+type noSites struct{ dungeons.Registry }
+
+func (noSites) List(context.Context, dungeons.Caller) ([]dungeons.Summary, error) { return nil, nil }

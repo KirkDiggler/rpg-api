@@ -286,6 +286,9 @@ func sentinelCases() []sentinelCase {
 		// INTERNAL -- storage-side integrity problems, not a caller mistake.
 		{"ErrBadRepository", sdk.ErrBadRepository, codes.Internal},
 		{"ErrBadCost", sdk.ErrBadCost, codes.Internal},
+		// A held status that cannot answer is a fault (content or wiring),
+		// never a player refusal: nothing changed.
+		{"ErrStatusCannotAnswer", sdk.ErrStatusCannotAnswer, codes.Internal},
 		{"ErrBadCharacter", sdk.ErrBadCharacter, codes.Internal},
 		{"ErrBadNPC", sdk.ErrBadNPC, codes.Internal},
 		// ErrBadPackContents (Unpack, rpg-toolkit#1544): the named item IS a
