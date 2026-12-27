@@ -3,12 +3,16 @@
 # words, the text AuthoringService.ExportWorldStatuses writes and
 # ImportWorldStatuses reads. The castle (content/the-mad-king.yaml) names
 # these and writes none of their words; a world plays it once its list has
-# them. Import it into a world's list once:
+# them. An environment imports it with the seed tool, which embeds it:
+#
+#   go run ./cmd/sandboxseed -address localhost:8080 -fixture world-statuses
+#
+# and an author with:
 #
 #   make import-world-statuses FILE=world-exports/the-mad-king.statuses.yaml
 #
 # This directory is not content: the registry never loads it as a site, and
-# the server never reads it at boot.
+# the server never reads it (cmd/server's TestTheServerNeverReadsAWorldExport).
 statuses:
   # The walk to the cells (rpg-project#989): a fade, the words, five rounds,
   # and the cells. Where it sets its holder down is the giving's `place`.

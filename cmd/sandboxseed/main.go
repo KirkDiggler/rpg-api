@@ -3,7 +3,9 @@
 
 // sandboxseed resets the fixed toolkit-contributor sandbox characters through
 // the production CharacterService exposed by Envoy. It also supports a
-// dev-only repeatable weapon gallery fixture for UI inventory work.
+// dev-only repeatable weapon gallery fixture for UI inventory work, and the
+// world-statuses fixture, which imports a world-list export into the dev
+// world through the production AuthoringService.
 package main
 
 import (
@@ -14,16 +16,19 @@ import (
 	"io"
 	"log"
 	"os"
+	"strings"
 	"time"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	grpc_health_v1 "google.golang.org/grpc/health/grpc_health_v1"
 
+	authoringpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/authoring/v1alpha1"
 	dnd5ev1alpha1 "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/v1alpha1"
 	redisclient "github.com/KirkDiggler/rpg-api/internal/redis"
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 	"github.com/KirkDiggler/rpg-api/internal/sandboxseed"
+	worldexports "github.com/KirkDiggler/rpg-api/world-exports"
 )
 
 const (
@@ -37,13 +42,25 @@ const (
 	// default set: twelve characters on every `up` of every environment is a
 	// cost no other walk should pay.
 	fixtureLevelUpClasses = "level-up-classes"
+	// fixtureWorldStatuses imports a world-list export (by default the
+	// castle's five statuses, embedded in this tool) into the dev world
+	// through the production AuthoringService/ImportWorldStatuses. Selected
+	// explicitly and never part of the default set, so the character seed's
+	// skip-on-existing-data rule is untouched; it is idempotent, so an
+	// environment can run it on every bring-up. It needs no Redis.
+	fixtureWorldStatuses = "world-statuses"
+
+	fixtureNames = "default, weapon-gallery, level-up-classes, or world-statuses"
 )
 
 type config struct {
 	address      string
 	redisAddress string
 	fixture      string
-	health       bool
+	// file is the world-list export the world-statuses fixture imports;
+	// empty is the castle's, embedded in this tool.
+	file   string
+	health bool
 }
 
 type galleryStoreHandle interface {
@@ -59,6 +76,9 @@ type commandDeps struct {
 	seedClasses      func(context.Context, *sandboxseed.SeedLevelUpClassesInput) (*sandboxseed.SeedLevelUpClassesOutput, error)
 	openGalleryStore func(context.Context, string) (galleryStoreHandle, error)
 	checkHealth      func(context.Context, *grpc.ClientConn) error
+	worldStatuses    func(*grpc.ClientConn) sandboxseed.WorldStatusRPC
+	seedStatuses     func(context.Context, *sandboxseed.SeedWorldStatusesInput) (*sandboxseed.SeedWorldStatusesOutput, error)
+	readFile         func(string) ([]byte, error)
 	stdout           io.Writer
 }
 
@@ -92,6 +112,9 @@ func runWithDeps(args []string, deps commandDeps) error {
 
 	if config.health {
 		return deps.checkHealth(ctx, conn)
+	}
+	if config.fixture == fixtureWorldStatuses {
+		return seedWorldStatuses(ctx, &seedWorldStatusesInput{config: config, deps: deps, conn: conn})
 	}
 
 	client := deps.characterClient(conn)
@@ -159,6 +182,44 @@ func runWithDeps(args []string, deps commandDeps) error {
 	}
 }
 
+type seedWorldStatusesInput struct {
+	config *config
+	deps   commandDeps
+	conn   *grpc.ClientConn
+}
+
+// seedWorldStatuses reads the export (the -file path, or the embedded
+// castle's), imports it, and prints what was added and what was unchanged.
+// Refusals and transport failures are errors (a non-zero exit).
+func seedWorldStatuses(ctx context.Context, in *seedWorldStatusesInput) error {
+	text, name := worldexports.TheMadKing(), worldexports.TheMadKingFile+" (embedded)"
+	if in.config.file != "" {
+		read, err := in.deps.readFile(in.config.file)
+		if err != nil {
+			return fmt.Errorf("seed %s: read %s: %w", fixtureWorldStatuses, in.config.file, err)
+		}
+		text, name = read, in.config.file
+	}
+	out, err := in.deps.seedStatuses(ctx, &sandboxseed.SeedWorldStatusesInput{
+		Client: in.deps.worldStatuses(in.conn), Text: text,
+	})
+	if err != nil {
+		return fmt.Errorf("seed %s from %s: %w", fixtureWorldStatuses, name, err)
+	}
+	if _, err := fmt.Fprintf(
+		in.deps.stdout,
+		"sandboxseed: fixture=%s file=%s identity=%s added=[%s] unchanged=[%s]\n",
+		fixtureWorldStatuses,
+		name,
+		sandboxseed.WorldStatusesIdentity,
+		strings.Join(out.Added, " "),
+		strings.Join(out.Unchanged, " "),
+	); err != nil {
+		return fmt.Errorf("write seed result: %w", err)
+	}
+	return nil
+}
+
 func (d commandDeps) withDefaults() commandDeps {
 	if d.connect == nil {
 		d.connect = func(address string) (*grpc.ClientConn, error) {
@@ -185,6 +246,17 @@ func (d commandDeps) withDefaults() commandDeps {
 	if d.checkHealth == nil {
 		d.checkHealth = checkHealth
 	}
+	if d.worldStatuses == nil {
+		d.worldStatuses = func(conn *grpc.ClientConn) sandboxseed.WorldStatusRPC {
+			return authoringpb.NewAuthoringServiceClient(conn)
+		}
+	}
+	if d.seedStatuses == nil {
+		d.seedStatuses = sandboxseed.SeedWorldStatuses
+	}
+	if d.readFile == nil {
+		d.readFile = os.ReadFile
+	}
 	if d.stdout == nil {
 		d.stdout = os.Stdout
 	}
@@ -198,8 +270,9 @@ func parseConfig(args []string) (*config, error) {
 	result := &config{}
 	flags.StringVar(&result.address, "address", defaultAddress, "gRPC address for Envoy")
 	flags.StringVar(&result.redisAddress, "redis-address", defaultRedisAddress, "Redis address for repository-backed fixtures")
-	flags.StringVar(&result.fixture, "fixture", fixtureDefault,
-		"fixture to seed: default, weapon-gallery, or level-up-classes")
+	flags.StringVar(&result.fixture, "fixture", fixtureDefault, "fixture to seed: "+fixtureNames)
+	flags.StringVar(&result.file, "file", "",
+		"world-list export the world-statuses fixture imports (default: the castle's, embedded)")
 	flags.BoolVar(&result.health, "health", false, "check Envoy gRPC health only")
 	if err := flags.Parse(args); err != nil {
 		return nil, err
@@ -211,11 +284,15 @@ func parseConfig(args []string) (*config, error) {
 		return nil, errors.New("address is required")
 	}
 	switch result.fixture {
-	case fixtureDefault, fixtureWeaponGallery, fixtureLevelUpClasses:
+	case fixtureDefault, fixtureWeaponGallery, fixtureLevelUpClasses, fixtureWorldStatuses:
 	default:
-		return nil, errors.New("fixture must be default, weapon-gallery, or level-up-classes")
+		return nil, errors.New("fixture must be " + fixtureNames)
 	}
-	if !result.health && result.redisAddress == "" {
+	if result.file != "" && result.fixture != fixtureWorldStatuses {
+		return nil, fmt.Errorf("-file is read only by the %s fixture", fixtureWorldStatuses)
+	}
+	// The world-statuses fixture goes through the API alone.
+	if !result.health && result.fixture != fixtureWorldStatuses && result.redisAddress == "" {
 		return nil, errors.New("redis address is required to seed fixtures")
 	}
 	return result, nil

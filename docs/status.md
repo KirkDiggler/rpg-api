@@ -41,7 +41,10 @@ entry with `status.CheckWorld`. A status's words are kept as the author wrote
 them (YAML text, verbatim) beside the JSON the session reads. The game ships
 no statuses: the castle's five are an export,
 `world-exports/the-mad-king.statuses.yaml`, which the server never reads; a
-world plays the castle once it is imported (`make import-world-statuses`).
+world plays the castle once it is imported: an environment seeds it with
+`cmd/sandboxseed -fixture world-statuses` (the export embedded in the seed
+tool only, imported through the production RPC, idempotent), and an author
+uses `make import-world-statuses`.
 Shipped sites load at boot as belonging to no world yet
 (`sdk.CheckContentInput.NoWorldYet`): a status they name that the rulebook
 lacks is the launch's to refuse, against the launching world's list.

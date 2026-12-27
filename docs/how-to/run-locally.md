@@ -65,6 +65,31 @@ grpcurl -plaintext \
   dnd5e.api.lobby.v1alpha1.LobbyService/CreateLobby
 ```
 
+## A world's statuses (the castle needs five)
+
+The game ships no statuses (rpg-project#1932): a world's custom statuses are
+data in that world's list, filled by an import. A fresh world launches the
+castle only after its five statuses are imported. The server must run with
+`RPG_AUTHORING_ENABLED=1` (the world-status calls ride the AuthoringService).
+
+Seed an environment the way its characters are seeded, through the production
+`AuthoringService/ImportWorldStatuses` on the Envoy address:
+```bash
+go run ./cmd/sandboxseed -address localhost:8080 -fixture world-statuses
+```
+- The castle's export is embedded in the seed tool, so it runs from any
+  directory; `-file <path>` imports another export instead.
+- It imports as the dev player `dev-player` into the world the server
+  resolves for it (`RPG_DEV_WORLD_ID`, `test-world` by default); that player
+  owns what it adds.
+- It is idempotent: it prints `added=[...] unchanged=[...]`, and a second run
+  finds all five unchanged. A refusal in the answer (an id the world holds
+  with other words) or a transport failure exits non-zero, naming it.
+- It is not part of the `default` fixture and needs no `-redis-address`.
+
+An author's own CLI, with grpcurl and jq: `make import-world-statuses
+FILE=<export>`, `make list-world-statuses`, `make export-world-statuses`.
+
 ## Opt-in world-access testing
 
 Normal local play and the existing Discord deployment retain their authenticated
