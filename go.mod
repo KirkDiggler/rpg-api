@@ -3,7 +3,7 @@ module github.com/KirkDiggler/rpg-api
 go 1.27.0
 
 require (
-	github.com/KirkDiggler/rpg-api-protos/gen/go v0.0.0-20261226084325-6c78bc80549f
+	github.com/KirkDiggler/rpg-api-protos/gen/go v0.0.0-20261227005316-19c352423710
 	github.com/KirkDiggler/rpg-toolkit/core v0.12.2
 	github.com/KirkDiggler/rpg-toolkit/dice v0.3.3
 	github.com/KirkDiggler/rpg-toolkit/events v0.6.4
@@ -18,7 +18,7 @@ require (
 	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e v0.325.2-0.20261226100217-ca117a2c3390
 	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter v0.348.4-0.20261226093545-927a56f04efd
 	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resolution v0.115.3-0.20261226101025-233bd1fc7452
-	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session v0.301.2-0.20261226101922-5d69714280d8
+	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session v0.301.2-0.20261227005402-7eb7074e9e47
 	github.com/KirkDiggler/rpg-toolkit/tools/spatial v0.17.0
 	github.com/KirkDiggler/rpg-toolkit/world v0.4.3
 	github.com/alicebob/miniredis/v2 v2.35.0

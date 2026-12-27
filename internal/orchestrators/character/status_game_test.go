@@ -84,8 +84,9 @@ func (s *StatusGamesSuite) seatInWorld(world string) {
 // gatherFeasted puts feasted on world's list, the world-keyed store the
 // session is configured with.
 func (s *StatusGamesSuite) gatherFeasted(world string) {
-	_, err := s.worlds.AddMissing(s.ctx, &worldstatuses.AddMissingInput{
-		WorldID: world, Statuses: map[string]json.RawMessage{feastedID: json.RawMessage(feastedWords)},
+	_, err := s.worlds.Import(s.ctx, &worldstatuses.ImportInput{
+		WorldID: world, Owner: "test-author",
+		Entries: []worldstatuses.Entry{{ID: feastedID, Text: feastedWords, Words: json.RawMessage(feastedWords)}},
 	})
 	s.Require().NoError(err)
 }

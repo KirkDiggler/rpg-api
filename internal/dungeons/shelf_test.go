@@ -169,7 +169,7 @@ func joinShelf(t testing.TB, world worlddungeons.Repository, authoring bool) dun
 	t.Helper()
 
 	r, err := dungeons.NewRegistry(&dungeons.RegistryConfig{
-		WorldStatuses: dungeonstest.WorldStatuses(t),
+		WorldStatuses: dungeonstest.CastleImported(dungeonstest.WorldStatuses(t)),
 		Shipped:       shelf.store, World: world, Authoring: authoring, Projector: dungeonstest.Projector(t),
 	})
 	if err != nil {

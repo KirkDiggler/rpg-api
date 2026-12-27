@@ -2,19 +2,19 @@ package session_test
 
 import (
 	"context"
-	"encoding/json"
+	"fmt"
 	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"gopkg.in/yaml.v3"
 
 	"github.com/KirkDiggler/rpg-toolkit/core"
 	"github.com/KirkDiggler/rpg-toolkit/mind/behavior"
 	"github.com/KirkDiggler/rpg-toolkit/mind/machine"
 	tkencounter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter"
 
-	"github.com/KirkDiggler/rpg-api/internal/repositories/worldstatuses"
+	"github.com/KirkDiggler/rpg-api/internal/dungeons"
+	worldstatusorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/worldstatus"
 
 	tkdungeonspec "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter/dungeonspec"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
@@ -145,14 +145,22 @@ func (h *acceptanceHarness) launchErr(
 // the key of its list of statuses.
 const acceptanceWorld = "acceptance-world"
 
+// acceptanceAuthor is the player who imports the acceptance world's list.
+const acceptanceAuthor = "acceptance-author"
+
+// noSites is a content registry with no sites: an import reads none.
+type noSites struct{ dungeons.Registry }
+
+func (noSites) List(context.Context, dungeons.Caller) ([]dungeons.Summary, error) { return nil, nil }
+
 // acceptanceWorldFile is the acceptance world's own list: the statuses the
-// testdata sites name that the starter list does not have.
+// testdata sites name beyond the castle's export.
 const acceptanceWorldFile = "testdata/acceptance-world.yaml"
 
 // launchInWorld launches as the lobby does, in a world: the acceptance world
 // unless in names one. The world's own list is written first through the
-// server's write path (the starter list over the store, which checks each
-// new entry with status.CheckWorld); an entry already there is kept.
+// server's write path (the world-status import, which checks each new entry
+// with status.CheckWorld); an entry already there is kept.
 func (h *acceptanceHarness) launchInWorld(in *sdk.LaunchInput) (*sdk.LaunchOutput, error) {
 	if in.World == "" {
 		in.World = acceptanceWorld
@@ -167,36 +175,25 @@ func (h *acceptanceHarness) launchInWorld(in *sdk.LaunchInput) (*sdk.LaunchOutpu
 	return h.manager.Manager.Launch(context.Background(), in)
 }
 
-// listInWorld writes a list's text (a root `statuses:` mapping) into the
-// world's own list through the server's write path, which checks each new
-// entry; an entry already there is kept.
+// listInWorld imports a list's text (a root `statuses:` mapping) into the
+// world's list through the server's import, which checks each new entry
+// with status.CheckWorld; an entry already there with the same words is
+// kept, and one written otherwise refuses the import.
 func (h *acceptanceHarness) listInWorld(world string, raw []byte) error {
-	words, err := worldListWords(raw)
+	out, err := worldstatusorch.New(&worldstatusorch.Config{
+		Statuses: worldStatusesOn(h.redis), Sites: noSites{},
+	})
 	if err != nil {
 		return err
 	}
-	_, err = worldStatusesOn(h.redis).AddMissing(context.Background(), &worldstatuses.AddMissingInput{
-		WorldID: world, Statuses: words,
+	res, err := out.Import(context.Background(), &worldstatusorch.ImportInput{
+		Caller: dungeons.Caller{WorldID: world, PlayerID: acceptanceAuthor}, Text: raw,
 	})
-	return err
-}
-
-// worldListWords is a list's text, a root `statuses:` mapping, as the store
-// holds it: id to the status's words in JSON.
-func worldListWords(raw []byte) (map[string]json.RawMessage, error) {
-	var list struct {
-		Statuses map[string]any `yaml:"statuses"`
+	if err != nil {
+		return err
 	}
-	if err := yaml.Unmarshal(raw, &list); err != nil {
-		return nil, err
+	if len(res.Errors) > 0 {
+		return fmt.Errorf("the world's list refused: %v", res.Errors)
 	}
-	out := make(map[string]json.RawMessage, len(list.Statuses))
-	for id, words := range list.Statuses {
-		b, err := json.Marshal(words)
-		if err != nil {
-			return nil, err
-		}
-		out[id] = b
-	}
-	return out, nil
+	return nil
 }

@@ -277,16 +277,14 @@ func (ts *TestServer) wireServices(cfg *Config) error {
 	// character service equips through the session Manager's verbs, wired
 	// for real here so an integration test that equips something
 	// mid-encounter exercises the whole verb.
-	// Each world's list of statuses as the server reads it: the starter
-	// list plus the world's own entries, kept by world id.
+	// Each world's list of statuses, kept by world id, read as every world
+	// reads once it imported the castle's export (the dev stack's
+	// `make import-world-statuses`), so the harness plays the castle.
 	stored, err := worldstatuses.NewRedis(&worldstatuses.RedisConfig{Client: ts.redisClient})
 	if err != nil {
 		return fmt.Errorf("world status list: %w", err)
 	}
-	worldStatuses, err := worldstatuses.NewStarter(&worldstatuses.StarterConfig{Store: stored})
-	if err != nil {
-		return fmt.Errorf("world status list: %w", err)
-	}
+	worldStatuses := dungeonstest.CastleImported(stored)
 	sessOrch, err := sessionorch.New(sessionorch.Config{
 		Redis: ts.redisClient, Characters: charRepo, TTL: 24 * time.Hour, WorldStatuses: worldStatuses,
 		PresentationIDs: idgen.NewSequential("presentation"),

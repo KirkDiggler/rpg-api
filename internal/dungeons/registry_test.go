@@ -29,7 +29,7 @@ import (
 var shippedTomb = filepath.Join("testdata", "sites", "reference-tomb.yaml")
 
 // madKingKey/madKingFile are the shipped castle, a site that names world
-// statuses; madKingListed is one it names, on the game's starter list, and
+// statuses; madKingListed is one it names, in the castle's export, and
 // unlistedStatus is an id on no world's list.
 const (
 	madKingKey       = "the-mad-king"
@@ -66,7 +66,7 @@ func (s *RegistrySuite) SetupTest() {
 	s.tomb = dungeonstest.AsKey(s.T(), raw, "reference-tomb", dungeons.DefaultKey)
 	s.write(defaultFile, s.tomb)
 	s.world = dungeonstest.WorldStore(s.T())
-	s.statuses = dungeonstest.WorldStatuses(s.T())
+	s.statuses = dungeonstest.CastleImported(dungeonstest.WorldStatuses(s.T()))
 }
 
 func (s *RegistrySuite) write(name string, raw []byte) {
@@ -493,8 +493,7 @@ func (s *RegistrySuite) TestPut_ConcurrentPutsOnOneKeySerialise() {
 }
 
 // A site names a status and writes none of its words (rpg-project#1932),
-// so a save stores the site and leaves the world's list as it was: the
-// starter list and nothing else.
+// so a save stores the site and leaves the world's list as it was.
 func (s *RegistrySuite) TestPut_WritesNothingToTheWorldsList() {
 	r := s.library(true)
 	before, err := s.statuses.GetWorldStatuses(s.ctx, dungeonstest.Caller.WorldID)
@@ -509,7 +508,7 @@ func (s *RegistrySuite) TestPut_WritesNothingToTheWorldsList() {
 	s.Equal(before, after, "the save wrote nothing to the world's list")
 }
 
-// A site naming a status on the world's list (here the starter list's) is
+// A site naming a status on the world's list (here the castle's export) is
 // read and renamed in its world: those doors check it as the save did.
 func (s *RegistrySuite) TestGetAndRename_ASiteNamingWorldStatusesReadsInItsWorld() {
 	r := s.library(true)
@@ -558,6 +557,26 @@ func (s *RegistrySuite) TestGet_ReadsAgainstTheWorldsList() {
 	_, err = r.Get(s.ctx, dungeonstest.Caller, ownCastleKey)
 	s.Require().Error(err, "the world has no such status")
 	s.Contains(err.Error(), unlistedStatus)
+}
+
+// The shipped castle loads at boot with no world at all: a shipped site
+// belongs to no world until it is launched in one, so the statuses it names
+// that the rulebook lacks are the launch's to refuse, not boot's. Through
+// the library, a world whose list is empty still lists and reads it.
+func (s *RegistrySuite) TestBoot_TheShippedCastleLoadsWithNoWorld() {
+	shipped, err := dungeons.NewFileRegistry(dungeonstest.ContentDir(s.T()), dungeonstest.Projector(s.T()))
+	s.Require().NoError(err, "boot reads no world's list")
+	got, err := shipped.Get(s.ctx, madKingKey)
+	s.Require().NoError(err)
+	s.Contains(namedStatusIDs(got.Dungeon.Spec), madKingListed)
+
+	r, err := dungeons.NewRegistry(&dungeons.RegistryConfig{
+		WorldStatuses: dungeonstest.WorldStatuses(s.T()),
+		Shipped:       shipped, World: s.world, Authoring: true, Projector: dungeonstest.Projector(s.T()),
+	})
+	s.Require().NoError(err)
+	_, err = r.Get(s.ctx, dungeonstest.Caller, madKingKey)
+	s.Require().NoError(err, "an empty world reads the shipped castle; its launch is what asks the list")
 }
 
 // ownCastle is the shipped castle's file under ownCastleKey.

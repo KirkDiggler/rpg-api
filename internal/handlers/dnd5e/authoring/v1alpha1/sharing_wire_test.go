@@ -42,7 +42,7 @@ func sharingHandler(t *testing.T) (*authoringhandler.Handler, string) {
 	require.NoError(t, err)
 	orch, err := authoringorch.New(&authoringorch.Config{Dungeons: dungeonstest.Join(t, siteOnly, true)})
 	require.NoError(t, err)
-	h, err := authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: orch})
+	h, err := authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: orch, WorldStatuses: untouchedWorldStatuses(t)})
 	require.NoError(t, err)
 	return h, string(dungeonstest.AsKey(t, raw, sharingSiteKey, sharingSiteCopy))
 }

@@ -52,7 +52,8 @@ func rowsNamed(view *characterpb.GetCharacterDataResponse, name string) int {
 
 // kitchenWithCookLines is the castle kitchen with lines (the YAML of an
 // `options:` list, at its indent) on its first cook. The statuses they give
-// are the castle's, on the game's starter list: a site names a status and
+// are the castle's, its export imported into the world (the test double
+// dungeonstest.CastleImported): a site names a status and
 // writes none of its words (rpg-project#1932).
 func kitchenWithCookLines(t *testing.T, lines string) []byte {
 	t.Helper()

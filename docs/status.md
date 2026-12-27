@@ -28,20 +28,24 @@ reads it through `Config.WorldStatuses` and every launch names its world
 relocating status's region is the giving's `place:`, and session judges each
 id the site names against the rulebook and the world's list at save, read,
 rename and launch (`sdk.ErrNotOnWorldList`, INVALID_ARGUMENT). Nothing writes
-the list on a save or a launch. **The castle's five statuses live in a starter
-list that ships with the game — an assumption resting on an unanswered
-question** (where they live is the operator's call):
-`internal/repositories/worldstatuses/world-statuses.yaml`, embedded, checked
-entry by entry with `status.CheckWorld` at boot (a bad entry fails startup),
-and read LIVE as part of every world's list by one wrapper,
-`internal/repositories/worldstatuses/starter.go`: a session sees the starter
-list plus the world's own stored entries, nothing is copied into a world's
-store, and a world's own entry under a starter id is refused. Shipped sites
-load at boot against the starter list. The wrapper's `AddMissing` is the one
-write of a world's own entry and checks each new entry with
-`status.CheckWorld`; it has NO production caller today (no studio verb writes
-a world entry yet), so the starter list is the only source and the store
-waits for authoring. A broken entry given in play (`status.ErrBroken`) fails
+the list on a save or a launch. **A world's custom statuses are data staged in
+that world** and shared between worlds by export and import, as text: five
+AuthoringService RPCs (rpg-api-protos v0.1.323) over
+`internal/orchestrators/worldstatus` — `ListWorldStatuses` (each entry with
+its owner and the sites that name it), `PutWorldStatus` (owner-only),
+`DeleteWorldStatus` (refused while any site in the world or shipped names the
+id; a soft delete to `world:statuses:retired:<world>`), `ExportWorldStatuses`
+and `ImportWorldStatuses` (whole or nothing; an id already held with other
+words is refused and named, never overwritten). Every write checks each new
+entry with `status.CheckWorld`. A status's words are kept as the author wrote
+them (YAML text, verbatim) beside the JSON the session reads. The game ships
+no statuses: the castle's five are an export,
+`world-exports/the-mad-king.statuses.yaml`, which the server never reads; a
+world plays the castle once it is imported (`make import-world-statuses`).
+Shipped sites load at boot as belonging to no world yet
+(`sdk.CheckContentInput.NoWorldYet`): a status they name that the rulebook
+lacks is the launch's to refuse, against the launching world's list.
+A broken entry given in play (`status.ErrBroken`) fails
 the verb as FAILED_PRECONDITION, told apart from not-on-the-list.
 The wire's condition fields are filled from the toolkit's status rows, field
 for field, and since rpg-api-protos v0.1.322 (#489) also in the statuses' own

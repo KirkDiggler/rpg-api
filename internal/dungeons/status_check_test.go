@@ -17,7 +17,7 @@ import (
 
 // kitchenGivingAStatus is the author's kitchen (the default site under key)
 // with a plain line on the first cook that gives warmed-up, a status on the
-// game's starter list.
+// castle's export (imported in these tests, dungeonstest.CastleImported).
 func (s *StoresSuite) kitchenGivingAStatus(key string) []byte {
 	raw := s.file(key)
 	cook := []byte("      cook-1: {faction: kitchen}\n")

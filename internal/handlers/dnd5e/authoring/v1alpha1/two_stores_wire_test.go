@@ -97,7 +97,7 @@ func (s *TwoStoresWireSuite) SetupTest() {
 
 	aOrch, err := authoringorch.New(&authoringorch.Config{Dungeons: registry})
 	s.Require().NoError(err)
-	s.authoring, err = authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: aOrch})
+	s.authoring, err = authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: aOrch, WorldStatuses: untouchedWorldStatuses(s.T())})
 	s.Require().NoError(err)
 
 	broker := lobbyorch.NewBroker()

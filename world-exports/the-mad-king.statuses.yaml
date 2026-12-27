@@ -1,16 +1,14 @@
-# THE STARTER LIST: the world statuses that ship with the game.
+# The castle's five world statuses, as an export of a world's list
+# (rpg-project#1932): a root `statuses:` mapping each id to the status's
+# words, the text AuthoringService.ExportWorldStatuses writes and
+# ImportWorldStatuses reads. The castle (content/the-mad-king.yaml) names
+# these and writes none of their words; a world plays it once its list has
+# them. Import it into a world's list once:
 #
-# A site names a status and writes none of its words (rpg-project#1932); the
-# words live in the world's list. Every world's list, as a session reads it,
-# is this file's entries plus the world's own stored ones, read live like the
-# rulebook: a fix here reaches every world, and nothing is copied into a
-# world's store. A world may not write its own entry under an id this file
-# owns. Each entry is checked with status.CheckWorld at boot; a bad entry
-# fails startup.
+#   make import-world-statuses FILE=world-exports/the-mad-king.statuses.yaml
 #
-# This rests on an open question (where the castle's statuses live); it is
-# one file and one wrapper (internal/repositories/worldstatuses/starter.go)
-# so the answer changes one place.
+# This directory is not content: the registry never loads it as a site, and
+# the server never reads it at boot.
 statuses:
   # The walk to the cells (rpg-project#989): a fade, the words, five rounds,
   # and the cells. Where it sets its holder down is the giving's `place`.

@@ -149,7 +149,7 @@ func (r *storeRegistry) Get(ctx context.Context, caller Caller, key string) (*En
 	if err != nil {
 		return nil, fmt.Errorf("dungeon %q in world %q: %w", key, caller.WorldID, err)
 	}
-	entry, ferrs, err := compileEntry(ctx, r.projector, rec.YAML, list)
+	entry, ferrs, err := compileEntry(ctx, r.projector, rec.YAML, inWorld(list))
 	if err != nil {
 		return nil, fmt.Errorf("dungeon %q in world %q: %w", key, caller.WorldID, err)
 	}
@@ -239,7 +239,7 @@ func (r *storeRegistry) Put(ctx context.Context, in *PutInput) (*PutResult, erro
 	if err != nil {
 		return nil, fmt.Errorf("dungeon %q: %w", in.Key, err)
 	}
-	entry, ferrs, err := compileEntry(ctx, r.projector, raw, list)
+	entry, ferrs, err := compileEntry(ctx, r.projector, raw, inWorld(list))
 	if err != nil {
 		return nil, fmt.Errorf("dungeon %q: %w", in.Key, err)
 	}
@@ -430,7 +430,7 @@ func (r *storeRegistry) rewrite(ctx context.Context, old []byte, key, newKey str
 	if err != nil {
 		return nil, err
 	}
-	entry, ferrs, err := compileEntry(ctx, r.projector, next, world)
+	entry, ferrs, err := compileEntry(ctx, r.projector, next, inWorld(world))
 	if err != nil {
 		return nil, fmt.Errorf("renamed dungeon %q: %w", newKey, err)
 	}

@@ -138,10 +138,12 @@ func newStatusScene(t *testing.T, site string, members []string, changes ...stri
 		_, err = h.charRepo.Create(context.Background(), characterrepo.CreateInput{Character: &entities.Character{Data: sheet}})
 		require.NoError(t, err)
 	}
-	// The session's site plays in the world its author wrote beside it.
-	require.NoError(t, h.listInWorld(acceptanceWorld, statusWorldText(t, site)))
-	_, err = h.launchInWorld(&sdk.LaunchInput{
-		Session: statusRun, Dungeon: dungeon.Spec, DungeonKey: site, Party: members,
+	// The session's site plays in the world its author wrote beside it: a
+	// world of its own, since another site's world may write an id otherwise.
+	siteWorld := "status-world-" + site
+	require.NoError(t, h.listInWorld(siteWorld, statusWorldText(t, site)))
+	_, err = h.manager.Manager.Launch(context.Background(), &sdk.LaunchInput{
+		Session: statusRun, World: siteWorld, Dungeon: dungeon.Spec, DungeonKey: site, Party: members,
 	})
 	require.NoError(t, err)
 	return &statusScene{t: t, h: h, dice: dice}

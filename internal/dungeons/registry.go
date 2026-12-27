@@ -46,7 +46,6 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter/dungeonspec/readback"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 
-	"github.com/KirkDiggler/rpg-api/internal/repositories/worldstatuses"
 	"github.com/KirkDiggler/rpg-api/internal/sessionworld"
 )
 
@@ -362,11 +361,6 @@ func NewFileRegistry(dir string, projector AtlasProjector) (*FileRegistry, error
 	if err != nil {
 		return nil, fmt.Errorf("dungeons: read content directory %s: %w", dir, err)
 	}
-	starter, err := worldstatuses.LoadStarter(&worldstatuses.LoadStarterInput{})
-	if err != nil {
-		return nil, fmt.Errorf("dungeons: %w", err)
-	}
-
 	r := &FileRegistry{
 		dir:       dir,
 		projector: projector,
@@ -383,9 +377,11 @@ func NewFileRegistry(dir string, projector AtlasProjector) (*FileRegistry, error
 		if err != nil {
 			return nil, fmt.Errorf("dungeons: read %s: %w", path, err)
 		}
-		// A shipped file plays in any world, so it is checked against what
-		// every world's list has: the starter list.
-		entry, ferrs, err := compileEntry(context.Background(), projector, raw, starter.Statuses)
+		// A shipped file belongs to no world until a launch puts it in one:
+		// it is checked as no world yet, and a status it names that the
+		// rulebook lacks is the launch's to refuse (against the launching
+		// world's list), never boot's.
+		entry, ferrs, err := compileEntry(context.Background(), projector, raw, noWorldYet)
 		if err != nil {
 			return nil, fmt.Errorf("dungeons: %s: %w", path, err)
 		}
@@ -496,12 +492,31 @@ func writeAtomic(dir, key string, raw []byte) error {
 	return nil
 }
 
+// checkedAgainst is what the content check reads a site against: a world's
+// list of statuses, or no world yet (a shipped site at boot, which belongs to
+// no world until it is launched in one).
+type checkedAgainst struct {
+	// statuses is the world's list; nil with noWorldYet false checks against
+	// the rulebook alone (a status the rulebook lacks is refused).
+	statuses map[string]json.RawMessage
+	// noWorldYet leaves every check of a status the rulebook lacks to the
+	// launch (session CheckContentInput.NoWorldYet).
+	noWorldYet bool
+}
+
+// noWorldYet is the check a shipped site loads under at boot.
+var noWorldYet = checkedAgainst{noWorldYet: true}
+
+// inWorld is the check a site in a world is saved and read under: against
+// that world's list.
+func inWorld(statuses map[string]json.RawMessage) checkedAgainst {
+	return checkedAgainst{statuses: statuses}
+}
+
 // compileEntry compiles raw into an Entry. A file that is not a dungeon comes
 // back as FieldErrors (nil entry, nil error); anything else is an error.
-// world is the world's list of statuses the content check reads the site's
-// against (a status written otherwise than the list is refused); nil checks
-// against the rulebook alone.
-func compileEntry(ctx context.Context, projector AtlasProjector, raw []byte, world map[string]json.RawMessage) (*Entry, []FieldError, error) {
+// world is what the content check reads the site's statuses against.
+func compileEntry(ctx context.Context, projector AtlasProjector, raw []byte, world checkedAgainst) (*Entry, []FieldError, error) {
 	d, err := sessionworld.Compile(raw)
 	if err != nil {
 		if errors.Is(err, tkdungeonspec.ErrBadSpec) {
@@ -562,11 +577,11 @@ func compileEntry(ctx context.Context, projector AtlasProjector, raw []byte, wor
 //
 // A stat block's own `lets` is not asked about here: a save refuses one when it
 // builds the stat block, at the stat block (rpg-project#1230).
-func contentRefusals(spec *tkdungeonspec.Compiled, raw []byte, world map[string]json.RawMessage) ([]FieldError, error) {
+func contentRefusals(spec *tkdungeonspec.Compiled, raw []byte, world checkedAgainst) ([]FieldError, error) {
 	if spec == nil {
 		return nil, nil
 	}
-	checked, err := sdk.CheckContent(&sdk.CheckContentInput{Dungeon: spec, World: world})
+	checked, err := sdk.CheckContent(&sdk.CheckContentInput{Dungeon: spec, World: world.statuses, NoWorldYet: world.noWorldYet})
 	if err != nil {
 		return nil, fmt.Errorf("check content: %w", err)
 	}

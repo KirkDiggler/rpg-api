@@ -42,21 +42,6 @@ func (m *MockRepository) EXPECT() *MockRepositoryMockRecorder {
 	return m.recorder
 }
 
-// AddMissing mocks base method.
-func (m *MockRepository) AddMissing(ctx context.Context, in *worldstatuses.AddMissingInput) (*worldstatuses.AddMissingOutput, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "AddMissing", ctx, in)
-	ret0, _ := ret[0].(*worldstatuses.AddMissingOutput)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// AddMissing indicates an expected call of AddMissing.
-func (mr *MockRepositoryMockRecorder) AddMissing(ctx, in any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddMissing", reflect.TypeOf((*MockRepository)(nil).AddMissing), ctx, in)
-}
-
 // GetWorldStatuses mocks base method.
 func (m *MockRepository) GetWorldStatuses(ctx context.Context, world string) (map[string]json.RawMessage, error) {
 	m.ctrl.T.Helper()
@@ -70,4 +55,64 @@ func (m *MockRepository) GetWorldStatuses(ctx context.Context, world string) (ma
 func (mr *MockRepositoryMockRecorder) GetWorldStatuses(ctx, world any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetWorldStatuses", reflect.TypeOf((*MockRepository)(nil).GetWorldStatuses), ctx, world)
+}
+
+// Import mocks base method.
+func (m *MockRepository) Import(ctx context.Context, in *worldstatuses.ImportInput) (*worldstatuses.ImportOutput, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Import", ctx, in)
+	ret0, _ := ret[0].(*worldstatuses.ImportOutput)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Import indicates an expected call of Import.
+func (mr *MockRepositoryMockRecorder) Import(ctx, in any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Import", reflect.TypeOf((*MockRepository)(nil).Import), ctx, in)
+}
+
+// List mocks base method.
+func (m *MockRepository) List(ctx context.Context, in *worldstatuses.ListInput) (*worldstatuses.ListOutput, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "List", ctx, in)
+	ret0, _ := ret[0].(*worldstatuses.ListOutput)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// List indicates an expected call of List.
+func (mr *MockRepositoryMockRecorder) List(ctx, in any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockRepository)(nil).List), ctx, in)
+}
+
+// Put mocks base method.
+func (m *MockRepository) Put(ctx context.Context, in *worldstatuses.PutInput) (*worldstatuses.PutOutput, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Put", ctx, in)
+	ret0, _ := ret[0].(*worldstatuses.PutOutput)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Put indicates an expected call of Put.
+func (mr *MockRepositoryMockRecorder) Put(ctx, in any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Put", reflect.TypeOf((*MockRepository)(nil).Put), ctx, in)
+}
+
+// Retire mocks base method.
+func (m *MockRepository) Retire(ctx context.Context, in *worldstatuses.RetireInput) (*worldstatuses.RetireOutput, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Retire", ctx, in)
+	ret0, _ := ret[0].(*worldstatuses.RetireOutput)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Retire indicates an expected call of Retire.
+func (mr *MockRepositoryMockRecorder) Retire(ctx, in any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Retire", reflect.TypeOf((*MockRepository)(nil).Retire), ctx, in)
 }
