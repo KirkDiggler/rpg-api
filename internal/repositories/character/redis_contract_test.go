@@ -15,6 +15,7 @@ import (
 	coreResources "github.com/KirkDiggler/rpg-toolkit/core/resources"
 	tkcharacter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/customization"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 
 	"github.com/KirkDiggler/rpg-api/internal/apierr"
 	"github.com/KirkDiggler/rpg-api/internal/entities"
@@ -51,7 +52,7 @@ func populatedCharacter() *entities.Character {
 		HitPoints: 7, MaxHitPoints: 23,
 		EquipmentSlots: tkcharacter.EquipmentSlots{tkcharacter.SlotMainHand: "item-a"},
 		Resources:      map[coreResources.ResourceKey]tkcharacter.RecoverableResourceData{"opaque-pool": {Current: 2, Maximum: 5}},
-		Conditions:     []json.RawMessage{json.RawMessage(`{"opaque":"payload","count":2}`)},
+		Statuses:       []status.Data{{ID: "opaque", Have: map[string]int{"count": 2}}},
 		ActionEconomy:  &tkcharacter.ActionEconomyData{TurnNumber: 4, ActionsRemaining: 0, ReactionsRemaining: 1, MovementRemaining: 15},
 		Appearance:     &customization.Appearance{Hair: &customization.HairCustomization{ColorSRGB: &zero}},
 	}}
@@ -86,7 +87,7 @@ func (s *CharacterRedisContractSuite) TestPopulatedRoundTrip_DetachedReadsAndNoE
 	in.Data.Resources["opaque-pool"] = tkcharacter.RecoverableResourceData{Current: 99}
 	got.Character.Data.EquipmentSlots[tkcharacter.SlotMainHand] = "not-saved"
 	*got.Character.Data.Appearance.Hair.ColorSRGB = 123
-	got.Character.Data.Conditions[0][2] = 'x'
+	got.Character.Data.Statuses[0].Have["count"] = 99
 	s.server.FastForward(365 * 24 * time.Hour)
 	s.Equal(populatedCharacter(), s.get("char-a").Character)
 	s.Zero(s.server.TTL("character:char-a"))

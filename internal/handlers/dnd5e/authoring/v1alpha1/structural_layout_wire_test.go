@@ -27,7 +27,7 @@ func (s *StructuralLayoutWireSuite) TestRealRegistryAndSDKCarryAuthoredLayoutToT
 	registry := dungeonstest.Join(s.T(), dungeonstest.ShippedStore(s.T()), true)
 	orch, err := authoringorch.New(&authoringorch.Config{Dungeons: registry})
 	s.Require().NoError(err)
-	handler, err := authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: orch})
+	handler, err := authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: orch, WorldStatuses: untouchedWorldStatuses(s.T())})
 	s.Require().NoError(err)
 	k := 5 / math.Sqrt(3)
 	for _, validateOnly := range []bool{true, false} {

@@ -11,6 +11,57 @@ This is a living doc. Edit it in the same PR that invalidates a line. Don't let 
 
 ## Active work
 
+**Statuses flip, R1 part A (draft PR #1417, `feat/statuses-flip`)**: the five
+toolkit modules are pinned at their release tags (`mechanics/effects`
+v0.10.0, `rulebooks/dnd5e` v0.326.0, `encounter` v0.349.0, `resolution`
+v0.116.0, `session` v0.302.0; protos `gen/go` at v0.1.323's generated commit,
+it has no tag), where
+`rulebooks/dnd5e/conditions` and `effects` are gone and a sheet holds
+`Statuses []status.Data`. Every out-of-session character read asks
+`character.StatusGames` (`internal/orchestrators/character/status_game.go`)
+for the game: the session's door `Manager.WorldOf` answers the character's
+world list (empty with no run), and `status.RulebookGame().WithWorld` makes
+the game, in which a world status with no list is inert. The sheet is read
+with `ReadStatusesIn(game)` then `HeldStatusView`. The world list is the
+world's, kept by world id with no expiry in
+`internal/repositories/worldstatuses` (one Redis hash per world); the session
+reads it through `Config.WorldStatuses` and every launch names its world
+(`LaunchInput.World`). A site names a status and writes none of its words
+(rpg-project#1932): the compiler refuses a root `statuses:` section, a
+relocating status's region is the giving's `place:`, and session judges each
+id the site names against the rulebook and the world's list at save, read,
+rename and launch (`sdk.ErrNotOnWorldList`, INVALID_ARGUMENT). Nothing writes
+the list on a save or a launch. **A world's custom statuses are data staged in
+that world** and shared between worlds by export and import, as text: five
+AuthoringService RPCs (rpg-api-protos v0.1.323) over
+`internal/orchestrators/worldstatus` — `ListWorldStatuses` (each entry with
+its owner and the sites that name it), `PutWorldStatus` (owner-only),
+`DeleteWorldStatus` (refused while any site in the world or shipped names the
+id; a soft delete to `world:statuses:retired:<world>`), `ExportWorldStatuses`
+and `ImportWorldStatuses` (whole or nothing; an id already held with other
+words is refused and named, never overwritten). Every write checks each new
+entry with `status.CheckWorld`. A status's words are kept as the author wrote
+them (YAML text, verbatim) beside the JSON the session reads. The game ships
+no statuses: the castle's five are an export,
+`world-exports/the-mad-king.statuses.yaml`, which the server never reads; a
+world plays the castle once it is imported: an environment seeds it with
+`cmd/sandboxseed -fixture world-statuses` (the export embedded in the seed
+tool only, imported through the production RPC, idempotent), and an author
+uses `make import-world-statuses`.
+Shipped sites load at boot as belonging to no world yet
+(`sdk.CheckContentInput.NoWorldYet`): a status they name that the rulebook
+lacks is the launch's to refuse, against the launching world's list.
+A broken entry given in play (`status.ErrBroken`) fails
+the verb as FAILED_PRECONDITION, told apart from not-on-the-list.
+The wire's condition fields are filled from the toolkit's status rows, field
+for field, and since rpg-api-protos v0.1.322 (#489) also in the statuses' own
+shape: roll parts and reactions carry `origin_kind`/`origin_id`, condition
+messages carry `have`, declarations and candidates carry `StatusPreviewRow`s,
+the join carries `StatusRow`s, areas carry `cells`, and noticing carries
+`Dimmed`. Each is copied from the session, never derived. Open for the web:
+the act result kind crosses as `status-given`; the web matches
+`condition-applied` today.
+
 **The act stream, session v1alpha2 (rpg-project#630)** — `StoryService`
 (`StreamEvents`, `GetStory`) in `internal/handlers/dnd5e/session/v1alpha2/`
 serves one member's acts, folded by the session SDK from that member's own

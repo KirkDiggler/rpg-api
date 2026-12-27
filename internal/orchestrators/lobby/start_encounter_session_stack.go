@@ -139,6 +139,9 @@ func (o *Orchestrator) StartEncounter(ctx context.Context, in *StartEncounterInp
 	}
 	encID := o.encounterIDGen.Generate()
 
+	// The run plays in the host's world: each status the site names is
+	// judged by the launch against that world's list and the rulebook.
+
 	// ONE CALL PLACES THE WHOLE BOARD (rpg-project#542, R7). Launch is one
 	// load-act-save under the session's guard and each party character's
 	// guard: it refuses before anything is written when the party outnumbers
@@ -157,6 +160,7 @@ func (o *Orchestrator) StartEncounter(ctx context.Context, in *StartEncounterInp
 		DungeonKey: key,
 		Dungeon:    dungeon.Spec,
 		Party:      party,
+		World:      in.WorldID,
 	}); err != nil {
 		if errors.Is(err, sdk.ErrSeatedElsewhere) {
 			// A precondition, not a fault: surface it as its own sentinel

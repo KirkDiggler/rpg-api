@@ -49,7 +49,7 @@ func (s *HandlerSuite) SetupTest() {
 
 	orch, err := authoringorch.New(&authoringorch.Config{Dungeons: s.registry})
 	s.Require().NoError(err)
-	h, err := authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: orch})
+	h, err := authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: orch, WorldStatuses: untouchedWorldStatuses(s.T())})
 	s.Require().NoError(err)
 	s.handler = h
 }

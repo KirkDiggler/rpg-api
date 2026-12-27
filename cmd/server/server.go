@@ -54,6 +54,7 @@ import (
 	lobbyorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/lobby"
 	sessionorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/session"
 	sessionpresentationorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/sessionpresentation"
+	worldstatusorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/worldstatus"
 	"github.com/KirkDiggler/rpg-api/internal/pkg/clock"
 	"github.com/KirkDiggler/rpg-api/internal/pkg/idgen"
 	"github.com/KirkDiggler/rpg-api/internal/redis"
@@ -64,6 +65,7 @@ import (
 	sessionpresentationrepo "github.com/KirkDiggler/rpg-api/internal/repositories/sessionpresentation"
 	worldrepo "github.com/KirkDiggler/rpg-api/internal/repositories/world"
 	"github.com/KirkDiggler/rpg-api/internal/repositories/worlddungeons"
+	"github.com/KirkDiggler/rpg-api/internal/repositories/worldstatuses"
 )
 
 // lobbyTTL is long enough for any single playtest session, short enough
@@ -285,21 +287,16 @@ func runServer(_ *cobra.Command, _ []string) error {
 	if err != nil {
 		return err
 	}
-	sessionOrch, err := sessionorch.New(sessionorch.Config{
-		Sites:             sites,
-		RecordCapture:     recordCapture,
-		StaleTargetPolicy: sdk.StaleTargetPolicy(os.Getenv(envStaleTargetPolicy)),
-		Redis:             redisClient,
-		Characters:        charRepo,
-		TTL:               24 * time.Hour,
+	worldStatuses, sessionOrch, err := newSessionStack(&sessionStackInput{
+		redis: redisClient, sites: sites, recordCapture: recordCapture, characters: charRepo,
 	})
 	if err != nil {
-		return fmt.Errorf("session orchestrator: %w", err)
+		return err
 	}
 	lobbyRepo := lobbyrepo.NewRedis(redisClient, lobbyTTL)
 
 	// Initialize services
-	characterService, err := character.New(&character.Config{
+	characterService, err := newCharacterService(&character.Config{
 		DraftRepo:        draftRepo,
 		CharacterRepo:    charRepo,
 		DiceService:      diceService,
@@ -308,7 +305,7 @@ func runServer(_ *cobra.Command, _ []string) error {
 		// Equipping is the SDK's verb: the character's seat decides whether
 		// it touches a run, and the verb tells watchers itself.
 		Equipment: sessionOrch.Manager,
-	})
+	}, sessionOrch.Manager)
 	if err != nil {
 		return fmt.Errorf("failed to create character service: %w", err)
 	}
@@ -461,10 +458,11 @@ func runServer(_ *cobra.Command, _ []string) error {
 		return fmt.Errorf("world dungeon store: %w", err)
 	}
 	registry, err := dungeons.NewRegistry(&dungeons.RegistryConfig{
-		Shipped:   shippedStore,
-		World:     worldDungeons,
-		Authoring: authoringEnabled,
-		Projector: projector,
+		Shipped:       shippedStore,
+		World:         worldDungeons,
+		Authoring:     authoringEnabled,
+		Projector:     projector,
+		WorldStatuses: worldStatuses,
 	})
 	if err != nil {
 		return fmt.Errorf("content registry: %w", err)
@@ -527,21 +525,15 @@ func runServer(_ *cobra.Command, _ []string) error {
 	// client with the gate off sees Unimplemented -- its way of telling
 	// "authoring is off" from "server unreachable" (the proto's own words).
 	// GetDungeon rides the same service, so with the gate off the builder's
-	// probe fails and the Home button stays hidden.
+	// probe fails and the Home button stays hidden. The five world-status
+	// RPCs ride the same service, so their reads (List, Export) are gated
+	// with it as GetDungeon is, not only their writes.
 	if authoringEnabled {
-		authoringOrch, err := authoringorch.New(&authoringorch.Config{Dungeons: registry})
-		if err != nil {
-			return fmt.Errorf("authoring orchestrator: %w", err)
+		if err := registerAuthoringService(srv, &authoringRegistration{
+			registry: registry, worldStatuses: worldStatuses, health: healthServer,
+		}); err != nil {
+			return err
 		}
-		authoringHandlerImpl, err := authoringhandler.New(&authoringhandler.HandlerConfig{
-			Orchestrator: authoringOrch,
-		})
-		if err != nil {
-			return fmt.Errorf("authoring handler: %w", err)
-		}
-		authoringv1alpha1pb.RegisterAuthoringServiceServer(srv, authoringHandlerImpl)
-		healthServer.SetServingStatus("dnd5e.api.authoring.v1alpha1.AuthoringService", grpc_health_v1.HealthCheckResponse_SERVING)
-		log.Println("AuthoringService registered (RPG_AUTHORING_ENABLED=1)")
 	}
 
 	reflection.Register(srv)
@@ -773,4 +765,81 @@ func (p registryProjector) AtlasOf(
 	ctx context.Context, key string, dungeon *tkdungeonspec.Compiled,
 ) (*sdk.Atlas, error) {
 	return p.m.AtlasOf(ctx, &sdk.AtlasOfInput{Dungeon: dungeon, DungeonKey: key})
+}
+
+// newCharacterService is the character service, reading every sheet outside a
+// verb in the game of the world its character's run plays in, as the session
+// answers it (character.NewStatusGames over Manager.WorldOf).
+func newCharacterService(cfg *character.Config, worlds character.Worlds) (*character.Orchestrator, error) {
+	games, err := character.NewStatusGames(&character.StatusGamesConfig{Worlds: worlds})
+	if err != nil {
+		return nil, fmt.Errorf("character status games: %w", err)
+	}
+	cfg.StatusGames = games
+	return character.New(cfg)
+}
+
+// sessionStackInput is what the session stack is built over.
+type sessionStackInput struct {
+	redis         redis.Client
+	sites         *sessionorch.Sites
+	recordCapture sdk.RecordStream
+	characters    characterrepo.Repository
+}
+
+// authoringRegistration is what the AuthoringService is built from.
+type authoringRegistration struct {
+	registry      dungeons.Registry
+	worldStatuses worldstatuses.Repository
+	health        *health.Server
+}
+
+// registerAuthoringService builds the AuthoringService over the content
+// registry and the worlds' lists of statuses and registers it on srv.
+func registerAuthoringService(srv *grpc.Server, in *authoringRegistration) error {
+	authoringOrch, err := authoringorch.New(&authoringorch.Config{Dungeons: in.registry})
+	if err != nil {
+		return fmt.Errorf("authoring orchestrator: %w", err)
+	}
+	// The world's list of statuses (rpg-project#1932): custom statuses are
+	// data a builder stages in a world and shares by export.
+	worldStatusOrch, err := worldstatusorch.New(&worldstatusorch.Config{Statuses: in.worldStatuses, Sites: in.registry})
+	if err != nil {
+		return fmt.Errorf("world status orchestrator: %w", err)
+	}
+	authoringHandlerImpl, err := authoringhandler.New(&authoringhandler.HandlerConfig{
+		Orchestrator:  authoringOrch,
+		WorldStatuses: worldStatusOrch,
+	})
+	if err != nil {
+		return fmt.Errorf("authoring handler: %w", err)
+	}
+	authoringv1alpha1pb.RegisterAuthoringServiceServer(srv, authoringHandlerImpl)
+	in.health.SetServingStatus("dnd5e.api.authoring.v1alpha1.AuthoringService", grpc_health_v1.HealthCheckResponse_SERVING)
+	log.Println("AuthoringService registered (RPG_AUTHORING_ENABLED=1)")
+	return nil
+}
+
+// newSessionStack builds each world's list of statuses, kept by world id
+// with no expiry and staged there by the world's builders, and the session
+// orchestrator over it. Either one refusing its config is an error naming
+// which.
+func newSessionStack(in *sessionStackInput) (worldstatuses.Repository, *sessionorch.Orchestrator, error) {
+	worldStatuses, err := worldstatuses.NewRedis(&worldstatuses.RedisConfig{Client: in.redis})
+	if err != nil {
+		return nil, nil, fmt.Errorf("world status list: %w", err)
+	}
+	sessionOrch, err := sessionorch.New(sessionorch.Config{
+		Sites:             in.sites,
+		WorldStatuses:     worldStatuses,
+		RecordCapture:     in.recordCapture,
+		StaleTargetPolicy: sdk.StaleTargetPolicy(os.Getenv(envStaleTargetPolicy)),
+		Redis:             in.redis,
+		Characters:        in.characters,
+		TTL:               24 * time.Hour,
+	})
+	if err != nil {
+		return nil, nil, fmt.Errorf("session orchestrator: %w", err)
+	}
+	return worldStatuses, sessionOrch, nil
 }

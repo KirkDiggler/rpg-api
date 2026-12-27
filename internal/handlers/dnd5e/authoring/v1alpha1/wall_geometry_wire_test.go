@@ -36,7 +36,7 @@ func (s *WallGeometryWireSuite) SetupTest() {
 	registry := dungeonstest.Join(s.T(), dungeonstest.ShippedStore(s.T()), true)
 	orch, err := authoringorch.New(&authoringorch.Config{Dungeons: registry})
 	s.Require().NoError(err)
-	h, err := authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: orch})
+	h, err := authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: orch, WorldStatuses: untouchedWorldStatuses(s.T())})
 	s.Require().NoError(err)
 	s.handler = h
 }

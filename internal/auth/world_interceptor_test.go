@@ -51,7 +51,7 @@ func TestWorldInterceptorStrictGuildSelector(t *testing.T) {
 	}
 }
 
-// dungeonWorldMethods are the seven dungeon methods whose store is per world
+// dungeonWorldMethods are the methods whose store is per world: the seven dungeon methods
 // (rpg-project#585).
 var dungeonWorldMethods = []string{
 	"/dnd5e.api.authoring.v1alpha1.AuthoringService/PutDungeon",
@@ -61,6 +61,12 @@ var dungeonWorldMethods = []string{
 	"/dnd5e.api.authoring.v1alpha1.AuthoringService/RenameDungeon",
 	"/dnd5e.api.lobby.v1alpha1.LobbyService/ListDungeons",
 	"/dnd5e.api.lobby.v1alpha1.LobbyService/StartEncounter",
+	// A world's list of statuses is per world too (rpg-project#1932).
+	"/dnd5e.api.authoring.v1alpha1.AuthoringService/ListWorldStatuses",
+	"/dnd5e.api.authoring.v1alpha1.AuthoringService/PutWorldStatus",
+	"/dnd5e.api.authoring.v1alpha1.AuthoringService/DeleteWorldStatus",
+	"/dnd5e.api.authoring.v1alpha1.AuthoringService/ExportWorldStatuses",
+	"/dnd5e.api.authoring.v1alpha1.AuthoringService/ImportWorldStatuses",
 }
 
 func TestWorldInterceptorAppliesOnlyToWorldScopedUnaryMethods(t *testing.T) {

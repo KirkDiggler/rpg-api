@@ -67,7 +67,7 @@ func (s *GroundAcceptanceSuite) TestNativeGroundIsCapturedAndSurvivesFreshHostRe
 	s.Require().NoError(err)
 	s.Equal(stone, later.Spec.Field.Regions[0].Ground.BaseRef)
 	compiled.Spec.Field.Regions[0].Ground.BaseRef = stone
-	orch, err := sessionorch.New(sessionorch.Config{Redis: h.redis, Characters: h.charRepo, TTL: 24 * time.Hour,
+	orch, err := sessionorch.New(sessionorch.Config{Redis: h.redis, WorldStatuses: worldStatusesOn(h.redis), Characters: h.charRepo, TTL: 24 * time.Hour,
 		Dice: testDice{}, PresentationIDs: idgen.NewSequential("ground-reload")})
 	s.Require().NoError(err)
 	fresh, err := sessionhandler.New(&sessionhandler.HandlerConfig{Manager: orch.Manager, Characters: h.charRepo, Preferences: orch.Preferences})

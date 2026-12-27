@@ -86,7 +86,7 @@ func newEffectScene(t *testing.T, sheets []*tkcharacter.Data, changes ...string)
 		require.NoError(t, err)
 		party = append(party, sheet.ID)
 	}
-	_, err = h.manager.Manager.Launch(context.Background(), &sdk.LaunchInput{
+	_, err = h.launchInWorld(&sdk.LaunchInput{
 		Session: effectRun, Dungeon: dungeon.Spec, DungeonKey: effectSite, Party: party,
 	})
 	require.NoError(t, err)

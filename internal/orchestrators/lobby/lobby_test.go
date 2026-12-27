@@ -8,6 +8,8 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
+	toolkitchar "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
+
 	"github.com/KirkDiggler/rpg-api/internal/apierr"
 	dungeonsmock "github.com/KirkDiggler/rpg-api/internal/dungeons/mock"
 	"github.com/KirkDiggler/rpg-api/internal/entities"
@@ -17,7 +19,6 @@ import (
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 	charactermock "github.com/KirkDiggler/rpg-api/internal/repositories/character/mock"
 	lobbyrepo "github.com/KirkDiggler/rpg-api/internal/repositories/lobby"
-	toolkitchar "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
 )
 
 // lobbyFixture is the shared setup and helper set every lobby-orchestrator

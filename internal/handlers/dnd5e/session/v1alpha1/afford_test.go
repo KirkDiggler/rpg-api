@@ -38,14 +38,14 @@ func TestAfford_HappyPath_ProjectsNestedDeclaration(t *testing.T) {
 				Attack:     &sdk.AttackRef{Ref: "dnd5e:weapons:longsword", Name: "Longsword", DamageType: sdk.DamageSlashing},
 				TargetKind: sdk.TargetMember,
 				Candidates: []sdk.TargetCandidate{
-					{Member: "goblin-1", Available: true, Effects: []sdk.TargetEffect{
-						{ID: "row-1", State: sdk.EffectApplies, Reason: "target reason", Benefit: "benefit"},
+					{Member: "goblin-1", Available: true, StatusRows: []sdk.StatusPreviewRow{
+						{ID: "row-1", State: sdk.EffectApplies, Why: "target reason", Does: "benefit"},
 					}},
 					{Member: "skeleton-1", Available: false, Why: &sdk.Shortfall{Reason: sdk.ShortfallTargetOutOfReach, Text: "target out of reach"}},
 				},
-				Effects: []sdk.EffectRow{{
-					ID: "row-1", Ref: "ref-1", Name: "name", Description: "description",
-					State: sdk.EffectDepends, Reason: "reason", Participation: sdk.ContributesNow,
+				StatusRows: []sdk.StatusPreviewRow{{
+					ID: "row-1", Ref: "ref-1", Title: "name", Detail: "description",
+					State: sdk.EffectDepends, Why: "reason", Participation: sdk.ContributesNow,
 				}},
 			},
 		},

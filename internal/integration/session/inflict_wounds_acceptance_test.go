@@ -5,13 +5,14 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
-	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
-	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resources"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
+
+	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
+	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
+	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 )
 
 type InflictWoundsSuite struct{ suite.Suite }
@@ -58,7 +59,7 @@ func (s *InflictWoundsSuite) TestNativePaidAttackAndReplay() {
 					s.Nil(result.GetSave(), "Inflict Wounds makes an attack, not a saving throw")
 				}
 				for _, result := range act.GetActivate().GetResults() {
-					s.NotEqual("condition-applied", result.GetKind())
+					s.NotEqual(statusGivenKind, result.GetKind())
 					s.NotEqual("damage-applied", result.GetKind(), "the attack is the sole damage account")
 				}
 			}

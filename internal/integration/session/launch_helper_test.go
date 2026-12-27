@@ -2,6 +2,8 @@ package session_test
 
 import (
 	"context"
+	"fmt"
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -10,6 +12,9 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/mind/behavior"
 	"github.com/KirkDiggler/rpg-toolkit/mind/machine"
 	tkencounter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter"
+
+	"github.com/KirkDiggler/rpg-api/internal/dungeons"
+	worldstatusorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/worldstatus"
 
 	tkdungeonspec "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter/dungeonspec"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
@@ -78,7 +83,7 @@ func launchInput(run string, dungeon *tkdungeonspec.Compiled, party []partySeat)
 		ids = append(ids, p.ID)
 	}
 
-	return &sdk.LaunchInput{Session: run, Dungeon: &out, Party: ids}
+	return &sdk.LaunchInput{Session: run, Dungeon: &out, Party: ids, World: acceptanceWorld}
 }
 
 // launch starts the run the way the lobby does: one Launch of the compiled
@@ -95,7 +100,7 @@ func (h *acceptanceHarness) launch(
 ) *sdk.LaunchOutput {
 	t.Helper()
 
-	out, err := h.manager.Manager.Launch(context.Background(), launchInput(run, dungeon, party))
+	out, err := h.launchInWorld(launchInput(run, dungeon, party))
 	require.NoError(t, err, "launching %s", run)
 
 	return out
@@ -118,7 +123,7 @@ func (h *acceptanceHarness) launchAtStart(
 ) *sdk.LaunchOutput {
 	t.Helper()
 
-	out, err := h.manager.Manager.Launch(context.Background(), &sdk.LaunchInput{
+	out, err := h.launchInWorld(&sdk.LaunchInput{
 		Session: run, Dungeon: dungeon, Party: party,
 	})
 	require.NoError(t, err, "launching %s", run)
@@ -133,5 +138,62 @@ func (h *acceptanceHarness) launchErr(
 ) (*sdk.LaunchOutput, error) {
 	t.Helper()
 
-	return h.manager.Manager.Launch(context.Background(), launchInput(run, dungeon, party))
+	return h.launchInWorld(launchInput(run, dungeon, party))
+}
+
+// acceptanceWorld is the world every launched run in these suites plays in:
+// the key of its list of statuses.
+const acceptanceWorld = "acceptance-world"
+
+// acceptanceAuthor is the player who imports the acceptance world's list.
+const acceptanceAuthor = "acceptance-author"
+
+// noSites is a content registry with no sites: an import reads none.
+type noSites struct{ dungeons.Registry }
+
+func (noSites) List(context.Context, dungeons.Caller) ([]dungeons.Summary, error) { return nil, nil }
+
+// acceptanceWorldFile is the acceptance world's own list: the statuses the
+// testdata sites name beyond the castle's export.
+const acceptanceWorldFile = "testdata/acceptance-world.yaml"
+
+// launchInWorld launches as the lobby does, in a world: the acceptance world
+// unless in names one. The world's own list is written first through the
+// server's write path (the world-status import, which checks each new entry
+// with status.CheckWorld); an entry already there is kept.
+func (h *acceptanceHarness) launchInWorld(in *sdk.LaunchInput) (*sdk.LaunchOutput, error) {
+	if in.World == "" {
+		in.World = acceptanceWorld
+	}
+	raw, err := os.ReadFile(acceptanceWorldFile)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.listInWorld(in.World, raw); err != nil {
+		return nil, err
+	}
+	return h.manager.Manager.Launch(context.Background(), in)
+}
+
+// listInWorld imports a list's text (a root `statuses:` mapping) into the
+// world's list through the server's import, which checks each new entry
+// with status.CheckWorld; an entry already there with the same words is
+// kept, and one written otherwise refuses the import.
+func (h *acceptanceHarness) listInWorld(world string, raw []byte) error {
+	out, err := worldstatusorch.New(&worldstatusorch.Config{
+		Statuses: worldStatusesOn(h.redis), Sites: noSites{},
+	})
+	if err != nil {
+		return err
+	}
+	res, err := out.Import(context.Background(), &worldstatusorch.ImportInput{
+		Caller: dungeons.Caller{WorldID: world, PlayerID: acceptanceAuthor}, Text: raw,
+	})
+	if err != nil {
+		return err
+	}
+	if len(res.Errors) > 0 {
+		return fmt.Errorf("the world's list refused: %v", res.Errors)
+	}
+	return nil
 }

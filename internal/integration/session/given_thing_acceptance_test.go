@@ -70,7 +70,7 @@ func newGivenScene(t *testing.T) *givenScene {
 	}
 	// Launched under its site key, as the lobby launches a served site: a
 	// given item is stamped with the key and the site's version.
-	_, err = h.manager.Manager.Launch(context.Background(), &sdk.LaunchInput{
+	_, err = h.launchInWorld(&sdk.LaunchInput{
 		Session: givenRun, Dungeon: dungeon.Spec, DungeonKey: givenSite, Party: []string{"alice", "bob"},
 	})
 	require.NoError(t, err)
@@ -209,7 +209,7 @@ func TestAcceptance_ABadCoinUnitRefusesTheLaunchWithAReadableRefusal(t *testing.
 	})
 	require.NoError(t, err)
 
-	_, err = h.manager.Manager.Launch(context.Background(), &sdk.LaunchInput{
+	_, err = h.launchInWorld(&sdk.LaunchInput{
 		Session: givenRun, Dungeon: dungeon.Spec, DungeonKey: givenSite, Party: []string{"alice"},
 	})
 	require.Error(t, err, "the launch is refused")

@@ -55,7 +55,7 @@ func TestGetView_HappyPath(t *testing.T) {
 	viewInput := &sdk.ViewInput{Session: "sess-1", Member: "char-1"}
 	mgr.EXPECT().View(gomock.Any(), viewInput).Return(
 		&sdk.ViewOutput{Sightings: []sdk.Sighting{{Subject: "goblin-1", Passage: sdk.PassageStandable}},
-			Areas: []sdk.SightArea{{ID: "area-1", Name: "Fog", Ref: "spell:fog", RadiusFeet: 15}}}, nil,
+			Areas: []sdk.SightArea{{ID: "area-1", Name: "Fog", Ref: "spell:fog", Cells: []spatial.Position{{X: 1, Y: 1}, {X: 2, Y: 1}}}}}, nil,
 	)
 
 	h := &Handler{manager: mgr, characters: anyMemberOwnedBy(ctrl, "alice")}
@@ -67,6 +67,13 @@ func TestGetView_HappyPath(t *testing.T) {
 	require.Len(t, resp.GetAreas(), 1)
 	require.Equal(t, "area-1", resp.GetAreas()[0].GetId())
 	require.Equal(t, "spell:fog", resp.GetAreas()[0].GetSourceRef())
+	// The area is its cells, in the session's order; the API derives no
+	// center or radius from them.
+	require.Len(t, resp.GetAreas()[0].GetCells(), 2)
+	require.InDelta(t, 1, resp.GetAreas()[0].GetCells()[0].GetX(), 0)
+	require.InDelta(t, 2, resp.GetAreas()[0].GetCells()[1].GetX(), 0)
+	require.Nil(t, resp.GetAreas()[0].GetCenter())
+	require.Zero(t, resp.GetAreas()[0].GetRadiusFeet())
 }
 
 func TestGetView_ManagerError_TranslatesViaErrorTable(t *testing.T) {

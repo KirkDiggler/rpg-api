@@ -17,10 +17,11 @@ import (
 // Wait (a round passes). The helpers are status_over_the_wire_acceptance_test.go's.
 
 const (
-	runsOutSite  = "a-status-that-runs-out-walk"
-	quickTonic   = "Bull's strength · Quick tonic"
-	maxWaits     = 12 // a bound on the loop, not a count the test pins
-	roundsPassed = "rounds_passed"
+	runsOutSite = "a-status-that-runs-out-walk"
+	quickTonic  = "Bull's strength · Quick tonic"
+	maxWaits    = 12 // a bound on the loop, not a count the test pins
+	// statusExpired is the reason the toolkit gives a status whose rounds ran out.
+	statusExpired = "expired"
 )
 
 // A quick tonic's status (two rounds) runs out as rounds pass: the member's
@@ -56,7 +57,7 @@ func TestAcceptance_AStatusThatRunsOutIsToldOnceWithRoundsPassed(t *testing.T) {
 	t.Logf("condition-removed entries: %v", entries)
 	require.Len(t, entries, 1, "exactly one condition-removed entry")
 	require.Equal(t, bullStrength, entries[0].GetName())
-	require.Equal(t, roundsPassed, entries[0].GetReason())
+	require.Equal(t, statusExpired, entries[0].GetReason())
 	// Absence, after the same reader (s.held, by name) returned the row above.
 	require.Empty(t, s.held("alice", bullStrength), "the status is no longer held")
 }

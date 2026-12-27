@@ -86,7 +86,8 @@ func contestSite(site string) string {
 	}
 	start := strings.Index(site, "games:\n  ladys-favor:")
 	end := strings.Index(site, "gameTables:")
-	site = site[:start] + "statuses:\n  tipsy:\n    name: Tipsy (placeholder)\n    maintenance: [ { ends_on: rest } ]\n" + contestGame + site[end:]
+	// tipsy is the acceptance world's (testdata/acceptance-world.yaml).
+	site = site[:start] + contestGame + site[end:]
 	replace(`{npc: off-duty-gambler-1, purse: "3 gp"}`, `{npc: off-duty-gambler-1, purse: "1 cp"}`)
 	replace(`{npc: off-duty-gambler-2, purse: "3 gp"}`, `{npc: off-duty-gambler-2, purse: "1 cp"}`)
 

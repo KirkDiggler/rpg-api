@@ -81,7 +81,7 @@ func (s *TwoStoresWireSuite) SetupTest() {
 	chars, err := characterrepo.NewRedis(&characterrepo.RedisConfig{Client: client})
 	s.Require().NoError(err)
 	sessOrch, err := sessionorch.New(sessionorch.Config{
-		Redis: client, Characters: chars, TTL: time.Hour, PresentationIDs: idgen.NewSequential("presentation"),
+		Redis: client, WorldStatuses: worldStatusesOn(client), Characters: chars, TTL: time.Hour, PresentationIDs: idgen.NewSequential("presentation"),
 	})
 	s.Require().NoError(err)
 	projector := dungeonstest.ProjectorFor(sessOrch.Manager)
@@ -90,13 +90,14 @@ func (s *TwoStoresWireSuite) SetupTest() {
 	s.Require().NoError(err)
 	s.world = world
 	registry, err := dungeons.NewRegistry(&dungeons.RegistryConfig{
-		Shipped: s.shipped, World: world, Authoring: true, Projector: projector,
+		WorldStatuses: worldStatusesOn(client),
+		Shipped:       s.shipped, World: world, Authoring: true, Projector: projector,
 	})
 	s.Require().NoError(err)
 
 	aOrch, err := authoringorch.New(&authoringorch.Config{Dungeons: registry})
 	s.Require().NoError(err)
-	s.authoring, err = authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: aOrch})
+	s.authoring, err = authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: aOrch, WorldStatuses: untouchedWorldStatuses(s.T())})
 	s.Require().NoError(err)
 
 	broker := lobbyorch.NewBroker()

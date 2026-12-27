@@ -2,7 +2,6 @@ package characterintegration
 
 import (
 	"context"
-	"encoding/json"
 	"testing"
 	"time"
 
@@ -18,8 +17,8 @@ import (
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 	tkcharacter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/classes"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/conditions"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/races"
+	tkstatus "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 )
 
 // TestOwnershipGates_AForeignUnprojectableSheetAnswersLikeAMissingOne pins
@@ -43,17 +42,15 @@ func TestOwnershipGates_AForeignUnprojectableSheetAnswersLikeAMissingOne(t *test
 	defer server.Close()
 	require.NoError(t, server.FlushRedis(ctx))
 
-	// An Inspired die with no granting bard: it parses, and the resolution
-	// door refuses to attach it.
+	// An inspiration held with no die: it is stored, and the resolution
+	// door refuses to load it.
 	const foreignID = "char-foreign-unprojectable"
-	inspired, err := (&conditions.InspiredCondition{MemberID: foreignID}).ToJSON()
-	require.NoError(t, err)
 	_, err = server.CharacterRepo.Create(ctx, characterrepo.CreateInput{Character: &entities.Character{
 		Data: &tkcharacter.Data{
 			ID: foreignID, PlayerID: "oracle-foreign", Name: "Foreign", Level: 1,
 			ClassID: classes.Fighter, RaceID: races.Human,
 			EquipmentSlots: tkcharacter.EquipmentSlots{},
-			Conditions:     []json.RawMessage{inspired},
+			Statuses:       []tkstatus.Data{{ID: "inspired"}},
 		},
 	}})
 	require.NoError(t, err)

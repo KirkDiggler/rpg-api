@@ -14,11 +14,7 @@ import (
 	goredis "github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/KirkDiggler/rpg-api/internal/testsupport/levelfixture"
-	"github.com/KirkDiggler/rpg-toolkit/core"
 	coreResources "github.com/KirkDiggler/rpg-toolkit/core/resources"
-	genericeffects "github.com/KirkDiggler/rpg-toolkit/mechanics/effects"
-	"github.com/KirkDiggler/rpg-toolkit/mechanics/effects/machine"
 	"github.com/KirkDiggler/rpg-toolkit/npc"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/abilities"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/ammunition"
@@ -26,12 +22,10 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/backgrounds"
 	tkcharacter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/classes"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/conditions"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/currency"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/customization"
 	tkencounter "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/equipment"
-	dndevents "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/events"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/features"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/npcs"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/packs"
@@ -41,8 +35,11 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/saves"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/shared"
+	tkstatus "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/weapons"
 	"github.com/KirkDiggler/rpg-toolkit/tools/spatial"
+
+	"github.com/KirkDiggler/rpg-api/internal/testsupport/levelfixture"
 
 	"github.com/KirkDiggler/rpg-api/internal/dungeons"
 	"github.com/KirkDiggler/rpg-api/internal/entities"
@@ -84,7 +81,7 @@ func (s *SessionStackSuite) SetupTest() {
 	s.charRepo = charRepo
 
 	sessOrch, err := sessionorch.New(sessionorch.Config{
-		Redis: client, Characters: charRepo, TTL: 24 * time.Hour,
+		Redis: client, WorldStatuses: worldStatusesOn(client), Characters: charRepo, TTL: 24 * time.Hour,
 		PresentationIDs: idgen.NewSequential("presentation"),
 	})
 	s.Require().NoError(err)
@@ -819,19 +816,12 @@ func (s *SessionStackSuite) TestStartEncounter_FirstAdmissionPersistsCompleteLon
 		Current: 1, Maximum: 1, ResetType: coreResources.ResetShortRest,
 	}, gotFighter.Resources[dnd5eResources.SecondWind], "the shared Second Wind pool hears the normal rest")
 
-	var defense conditions.FightingStyleDefenseData
-	s.Require().NoError(json.Unmarshal(
-		effectWithRef(s.T(), gotFighter.Conditions, refs.Conditions.FightingStyleDefense()), &defense))
-	s.Equal("char-p1", defense.MemberID, "the retained passive survives")
-	var opportunity conditions.OpportunityAttackConditionData
-	s.Require().NoError(json.Unmarshal(
-		effectWithRef(s.T(), gotFighter.Conditions, refs.Conditions.OpportunityAttack()), &opportunity))
+	fighterHolds := heldStatusIDs(gotFighter.Statuses)
+	s.Contains(fighterHolds, statusFightingStyleDefense, "the retained passive survives")
 	// The reaction's meter is the character's action economy, cleared
-	// above; the condition carries no meter of its own any more
-	// (rpg-project#437). What survives the rest is the seat.
-	s.Equal("char-p1", opportunity.MemberID, "the retained reaction survives, still seated on its holder")
-	s.Nil(effectWithRefOrNil(gotFighter.Conditions, refs.Conditions.Prone()),
-		"the temporary condition removes itself")
+	// above; the status carries no meter of its own (rpg-project#437).
+	s.Contains(fighterHolds, statusOpportunityAttack, "the retained reaction survives")
+	s.NotContains(fighterHolds, statusProne, "the temporary status ends on the rest")
 	s.Equal(backgrounds.Soldier, gotFighter.BackgroundID)
 	s.Equal(fighter.Data.CreatedAt, gotFighter.CreatedAt)
 	s.Equal(fighterAppearance, fighterRecord.Character.Data.Appearance)
@@ -849,12 +839,9 @@ func (s *SessionStackSuite) TestStartEncounter_FirstAdmissionPersistsCompleteLon
 		Current: 2, Maximum: 2, ResetType: coreResources.ResetLongRest,
 	}, gotBarbarian.Resources[dnd5eResources.RageCharges], "spent Rage charges refill")
 
-	var unarmoredDefense conditions.UnarmoredDefenseData
-	s.Require().NoError(json.Unmarshal(
-		effectWithRef(s.T(), gotBarbarian.Conditions, refs.Conditions.UnarmoredDefense()), &unarmoredDefense))
-	s.Equal("char-p2", unarmoredDefense.MemberID, "the Barbarian passive survives")
-	s.Nil(effectWithRefOrNil(gotBarbarian.Conditions, refs.Conditions.Raging()),
-		"Raging ends on the normal long rest")
+	barbarianHolds := heldStatusIDs(gotBarbarian.Statuses)
+	s.Contains(barbarianHolds, statusUnarmoredDefense, "the Barbarian passive survives")
+	s.NotContains(barbarianHolds, statusRaging, "Raging ends on the normal long rest")
 	s.Equal(backgrounds.Outlander, gotBarbarian.BackgroundID)
 	s.Equal(barbarian.Data.CreatedAt, gotBarbarian.CreatedAt)
 	s.Equal(barbarianAppearance, barbarianRecord.Character.Data.Appearance)
@@ -865,14 +852,6 @@ func (s *SessionStackSuite) spentFighter(id, playerID string) (*entities.Charact
 		Ref: refs.Features.SecondWind(), ID: id + "-second-wind", Name: "Second Wind",
 		CharacterID: id,
 	})
-	s.Require().NoError(err)
-	defense, err := json.Marshal(conditions.FightingStyleDefenseData{
-		Ref: refs.Conditions.FightingStyleDefense(), MemberID: id,
-	})
-	s.Require().NoError(err)
-	opportunity, err := conditions.NewOpportunityAttackCondition(id).ToJSON()
-	s.Require().NoError(err)
-	prone, err := conditions.NewProneCondition(id).ToJSON()
 	s.Require().NoError(err)
 
 	createdAt := time.Date(2026, time.August, 14, 9, 30, 0, 0, time.UTC)
@@ -903,30 +882,18 @@ func (s *SessionStackSuite) spentFighter(id, playerID string) (*entities.Charact
 			dnd5eResources.SpellSlotLevel1: {Current: 0, Maximum: 3, ResetType: coreResources.ResetLongRest},
 			dnd5eResources.SecondWind:      {Current: 0, Maximum: 1, ResetType: coreResources.ResetShortRest},
 		},
-		Features:   []json.RawMessage{secondWind},
-		Conditions: []json.RawMessage{defense, opportunity, prone},
+		Features: []json.RawMessage{secondWind},
+		Statuses: []tkstatus.Data{
+			s.giveStatus(statusFightingStyleDefense, nil),
+			s.giveStatus(statusOpportunityAttack, nil),
+			s.giveStatus(statusProne, nil),
+		},
 		CreatedAt:  createdAt,
 		Appearance: appearance,
 	}}, appearance
 }
 
 func (s *SessionStackSuite) spentBarbarian(id, playerID string) (*entities.Character, *customization.Appearance) {
-	unarmoredDefense, err := json.Marshal(conditions.UnarmoredDefenseData{
-		Ref: refs.Conditions.UnarmoredDefense(), Type: string(conditions.UnarmoredDefenseBarbarian),
-		MemberID: id, Source: refs.Classes.Barbarian().String(),
-	})
-	s.Require().NoError(err)
-	raging, err := json.Marshal(conditions.ComposedData{
-		Ref: *refs.Conditions.Raging(), MemberID: id,
-		Origin:   &dndevents.ConditionOrigin{Ref: *refs.Features.Rage(), EntityID: id},
-		Bindings: json.RawMessage(`{"damage_bonus":{"barbarian_level":true}}`),
-		Runtime: &genericeffects.Snapshot{State: "raging", Bag: machine.Bag{
-			machine.KeySawTurnEnd: true, machine.KeyTurnsActive: 2, machine.KeyRoundActivated: 1,
-			"was_hit_this_turn": false, "did_attack_this_turn": false,
-		}},
-	})
-	s.Require().NoError(err)
-
 	createdAt := time.Date(2026, time.August, 15, 10, 45, 0, 0, time.UTC)
 	color := uint32(0x24150D)
 	roughness := float32(0.8)
@@ -952,31 +919,39 @@ func (s *SessionStackSuite) spentBarbarian(id, playerID string) (*entities.Chara
 			dnd5eResources.HitDice:     {Current: 1, Maximum: 4, ResetType: coreResources.ResetLongRest},
 			dnd5eResources.RageCharges: {Current: 0, Maximum: 2, ResetType: coreResources.ResetLongRest},
 		},
-		Conditions: []json.RawMessage{unarmoredDefense, raging},
+		Statuses: []tkstatus.Data{
+			s.giveStatus(statusUnarmoredDefense, map[string]any{"mod": "con_mod", "with_shield": "yes"}),
+			s.giveStatus(statusRaging, map[string]any{"damage_bonus": 2}),
+		},
 		CreatedAt:  createdAt,
 		Appearance: appearance,
 	}}, appearance
 }
 
-func effectWithRef(t *testing.T, blobs []json.RawMessage, want *core.Ref) json.RawMessage {
-	t.Helper()
-	if got := effectWithRefOrNil(blobs, want); got != nil {
-		return got
-	}
-	t.Fatalf("effect %s not found", want.String())
-	return nil
+// The rulebook status ids the rest fixtures hold.
+const (
+	statusFightingStyleDefense = "fighting_style_defense"
+	statusOpportunityAttack    = "opportunity_attack"
+	statusProne                = "prone"
+	statusUnarmoredDefense     = "unarmored_defense"
+	statusRaging               = "raging"
+)
+
+// giveStatus is a rulebook status given with with, as it is saved.
+func (s *SessionStackSuite) giveStatus(id string, with map[string]any) tkstatus.Data {
+	given, err := tkstatus.RulebookGame().Give(&tkstatus.GiveInput{ID: id, With: with})
+	s.Require().NoError(err)
+	data, err := tkstatus.ToData(given.Status)
+	s.Require().NoError(err)
+	return data
 }
 
-func effectWithRefOrNil(blobs []json.RawMessage, want *core.Ref) json.RawMessage {
-	for _, raw := range blobs {
-		var envelope struct {
-			Ref core.Ref `json:"ref"`
-		}
-		if json.Unmarshal(raw, &envelope) == nil && envelope.Ref.Equals(want) {
-			return raw
-		}
+func heldStatusIDs(held []tkstatus.Data) []string {
+	ids := make([]string, 0, len(held))
+	for _, d := range held {
+		ids = append(ids, d.ID)
 	}
-	return nil
+	return ids
 }
 
 // TestStartEncounter_ASpawnedMonsterCarriesTheRecordItWasGiven is the
@@ -1039,7 +1014,7 @@ func (s *SessionStackSuite) lootTheAuthoredCaptain(authored string) *sdk.Atlas {
 	s.Require().Empty(res.Errors, "the heirloom fixture must compile: %v", res.Errors)
 
 	sessOrch, err := sessionorch.New(sessionorch.Config{
-		Redis: s.redisClient, Characters: s.charRepo, TTL: 24 * time.Hour,
+		Redis: s.redisClient, WorldStatuses: worldStatusesOn(s.redisClient), Characters: s.charRepo, TTL: 24 * time.Hour,
 		PresentationIDs: idgen.NewSequential("presentation"), Dice: alwaysTheLowestFace{},
 	})
 	s.Require().NoError(err)

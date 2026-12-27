@@ -195,3 +195,30 @@ docker-build: ## Build Docker image
 docker-run: ## Run Docker container
 	@echo "==> Running Docker container..."
 	@docker run -p 50051:50051 rpg-api:latest
+
+# A world's list of statuses (rpg-project#1932), over a running server's
+# AuthoringService (RPG_AUTHORING_ENABLED=1) with dev auth: the world is the
+# one the server resolves for PLAYER (RPG_DEV_WORLD_ID, "test-world" by
+# default). ADDR is the server's native gRPC address; a dev-env stack serves
+# it through envoy on its web port (8080 for `dev`). Needs grpcurl and jq.
+WORLD_STATUSES_ADDR ?= localhost:8080
+WORLD_STATUSES_PLAYER ?= dev-player
+WORLD_STATUSES_FILE ?= world-exports/the-mad-king.statuses.yaml
+WORLD_STATUSES_RPC = grpcurl -plaintext -H "Authorization: Dev $(WORLD_STATUSES_PLAYER)"
+
+.PHONY: import-world-statuses
+import-world-statuses: ## Import a world-list file into the dev world (FILE=..., VALIDATE_ONLY=1 to check only)
+	@jq -Rs --argjson validate $(if $(VALIDATE_ONLY),true,false) '{text: ., validate_only: $$validate}' \
+		$(or $(FILE),$(WORLD_STATUSES_FILE)) | \
+		$(WORLD_STATUSES_RPC) -d @ $(WORLD_STATUSES_ADDR) \
+		dnd5e.api.authoring.v1alpha1.AuthoringService/ImportWorldStatuses
+
+.PHONY: list-world-statuses
+list-world-statuses: ## List the dev world's statuses
+	@$(WORLD_STATUSES_RPC) $(WORLD_STATUSES_ADDR) dnd5e.api.authoring.v1alpha1.AuthoringService/ListWorldStatuses
+
+.PHONY: export-world-statuses
+export-world-statuses: ## Print the dev world's list as world-list text (IDS="a b" for part of it)
+	@jq -n --arg ids "$(IDS)" '{ids: ($$ids | split(" ") | map(select(length > 0)))}' | \
+		$(WORLD_STATUSES_RPC) -d @ $(WORLD_STATUSES_ADDR) \
+		dnd5e.api.authoring.v1alpha1.AuthoringService/ExportWorldStatuses | jq -r .text

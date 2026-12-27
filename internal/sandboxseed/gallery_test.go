@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -30,6 +32,7 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/saves"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/shared"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/skills"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 )
 
 func TestSeedWeaponGallery_CreatesMissingGalleryCharacterThenNormalizesRepositoryInventory(t *testing.T) {
@@ -368,7 +371,9 @@ func TestCloneEntityTestHelperDeepCopiesRepresentativeState(t *testing.T) {
 	clone.Data.EquipmentSlots[tkcharacter.SlotOffHand] = "torch"
 	clone.Data.Resources[coreResources.ResourceKey("hit-dice")] = tkcharacter.RecoverableResourceData{Current: 0, Maximum: 2, ResetType: coreResources.ResetShortRest}
 	clone.Data.Features[0] = json.RawMessage(`{"id":"action-surge"}`)
-	clone.Data.Conditions[0] = json.RawMessage(`{"id":"dodging"}`)
+	clone.Data.Statuses[0].ID = "dodging"
+	clone.Data.Statuses[0].Have["uses"] = 0
+	clone.Data.Statuses[0].Marks[0] = "changed"
 	clone.Data.ActionEconomy.TurnNumber = 9
 	clone.Data.ActionEconomy.Granted[tkcharacter.GrantedAttacks] = 0
 	clone.Data.DeathSaveState.Failures = 3
@@ -389,7 +394,7 @@ func TestCloneEntityTestHelperDeepCopiesRepresentativeState(t *testing.T) {
 	require.Equal(t, "shield", original.Data.EquipmentSlots[tkcharacter.SlotOffHand])
 	require.Equal(t, tkcharacter.RecoverableResourceData{Current: 1, Maximum: 2, ResetType: coreResources.ResetLongRest}, original.Data.Resources[coreResources.ResourceKey("hit-dice")])
 	require.Equal(t, json.RawMessage(`{"id":"second-wind"}`), original.Data.Features[0])
-	require.Equal(t, json.RawMessage(`{"id":"fighting-style-protection"}`), original.Data.Conditions[0])
+	require.Equal(t, status.Data{ID: "fighting_style_protection", Have: map[string]int{"uses": 1}, Marks: []string{"once protect"}}, original.Data.Statuses[0])
 	require.Equal(t, 3, original.Data.ActionEconomy.TurnNumber)
 	require.Equal(t, 1, original.Data.ActionEconomy.Granted[tkcharacter.GrantedAttacks])
 	require.Equal(t, 2, original.Data.DeathSaveState.Failures)
@@ -667,8 +672,8 @@ func galleryCharacter(id string, inventory []tkcharacter.InventoryItemData) *ent
 				coreResources.ResourceKey("hit-dice"): {Current: 1, Maximum: 2, ResetType: coreResources.ResetLongRest},
 			},
 			Features: []json.RawMessage{json.RawMessage(`{"id":"second-wind"}`)},
-			Conditions: []json.RawMessage{
-				json.RawMessage(`{"id":"fighting-style-protection"}`),
+			Statuses: []status.Data{
+				{ID: "fighting_style_protection", Have: map[string]int{"uses": 1}, Marks: []string{"once protect"}},
 			},
 			ActionEconomy: &tkcharacter.ActionEconomyData{
 				TurnNumber:            3,
@@ -751,10 +756,13 @@ func cloneEntity(in *entities.Character) *entities.Character {
 				data.Features[i] = append(json.RawMessage(nil), feature...)
 			}
 		}
-		if in.Data.Conditions != nil {
-			data.Conditions = make([]json.RawMessage, len(in.Data.Conditions))
-			for i, condition := range in.Data.Conditions {
-				data.Conditions[i] = append(json.RawMessage(nil), condition...)
+		if in.Data.Statuses != nil {
+			data.Statuses = make([]status.Data, len(in.Data.Statuses))
+			for i, held := range in.Data.Statuses {
+				held.With = maps.Clone(held.With)
+				held.Have = maps.Clone(held.Have)
+				held.Marks = slices.Clone(held.Marks)
+				data.Statuses[i] = held
 			}
 		}
 		if in.Data.ActionEconomy != nil {
@@ -1019,12 +1027,27 @@ func TestSeed_RefusesAClericThatFinalizedWithoutGuidance(t *testing.T) {
 	require.ErrorContains(t, err, "without Guidance")
 }
 
-// projectStoredCharacter answers the way the real server does: the armour
-// class folded through the resolution door, then the PRODUCTION converter.
+// projectStoredCharacter answers the way the real server does for a seeded
+// character, which no run holds: read in the rulebook's game, the armour class
+// folded through the resolution door and the held rows read by the loaded
+// sheet over the same game (ReadStatusesIn, then HeldStatusView), then the
+// PRODUCTION converter.
 func projectStoredCharacter(ctx context.Context, data *tkcharacter.Data) (*dnd5ev1alpha1.Character, error) {
-	folded, err := resolution.ProjectCharacter(ctx, &resolution.ProjectCharacterInput{Character: data})
+	game := status.RulebookGame()
+	folded, err := resolution.ProjectCharacter(ctx, &resolution.ProjectCharacterInput{Character: data, Game: game})
 	if err != nil {
 		return nil, err
 	}
-	return charconv.ConvertCharacterDataToProto(&charconv.CharacterProtoInput{Data: data, ArmorClass: folded.ArmorClass})
+	char, err := tkcharacter.Load(ctx, data)
+	if err != nil {
+		return nil, err
+	}
+	char.ReadStatusesIn(game)
+	held, err := char.HeldStatusView(&tkcharacter.HeldStatusViewInput{})
+	if err != nil {
+		return nil, err
+	}
+	return charconv.ConvertCharacterDataToProto(&charconv.CharacterProtoInput{
+		Data: data, ArmorClass: folded.ArmorClass, Statuses: held.Statuses,
+	})
 }

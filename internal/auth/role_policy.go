@@ -21,7 +21,8 @@ func GameMethodPermission(method string) (Permissions, bool) {
 	case "dnd5e.api.authoring.v1alpha1.AuthoringService":
 		switch name {
 		case "PutDungeon", "GetDungeon", "ListDungeons", "DeleteDungeon", "RenameDungeon", "ListScenarios", "ListWeapons",
-			"GetMachineWords", "GetStatusWords", "SayStatus", "GetItemWords":
+			"GetMachineWords", "GetStatusWords", "SayStatus", "GetItemWords",
+			"ListWorldStatuses", "PutWorldStatus", "DeleteWorldStatus", "ExportWorldStatuses", "ImportWorldStatuses":
 			return PermissionBuild, true
 		}
 	case "api.v1alpha1.DiceService":

@@ -6,6 +6,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
+	"io/fs"
 	"net"
 	"testing"
 
@@ -18,6 +20,7 @@ import (
 	"github.com/KirkDiggler/rpg-api/internal/entities"
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 	"github.com/KirkDiggler/rpg-api/internal/sandboxseed"
+	worldexports "github.com/KirkDiggler/rpg-api/world-exports"
 )
 
 func TestParseConfig_DefaultsToEnvoyAddressAndDefaultFixture(t *testing.T) {
@@ -31,7 +34,7 @@ func TestParseConfig_DefaultsToEnvoyAddressAndDefaultFixture(t *testing.T) {
 
 func TestParseConfig_RejectsUnknownFixture(t *testing.T) {
 	_, err := parseConfig([]string{"--fixture", "wave-2-monk"})
-	require.ErrorContains(t, err, "fixture must be default, weapon-gallery, or level-up-classes")
+	require.ErrorContains(t, err, "fixture must be default, weapon-gallery, level-up-classes, or world-statuses")
 }
 
 func TestParseConfig_AcceptsTheLevelUpClassesFixture(t *testing.T) {
@@ -52,6 +55,113 @@ func TestParseConfig_EveryFixtureRequiresRedisAddressUnlessHealthOnly(t *testing
 		require.NoError(t, err, "fixture %s", fixture)
 		require.True(t, config.health)
 	}
+}
+
+// The world-statuses fixture goes through the API alone: no Redis address is
+// needed, and -file belongs to it only.
+func TestParseConfig_WorldStatusesNeedsNoRedisAndOwnsTheFileFlag(t *testing.T) {
+	config, err := parseConfig([]string{"-fixture", fixtureWorldStatuses, "-redis-address", ""})
+	require.NoError(t, err)
+	require.Equal(t, fixtureWorldStatuses, config.fixture)
+	require.Empty(t, config.file, "empty is the embedded castle export")
+
+	config, err = parseConfig([]string{"-fixture", fixtureWorldStatuses, "-file", "other.statuses.yaml"})
+	require.NoError(t, err)
+	require.Equal(t, "other.statuses.yaml", config.file)
+
+	_, err = parseConfig([]string{"-file", "other.statuses.yaml"})
+	require.ErrorContains(t, err, "-file is read only by the world-statuses fixture")
+}
+
+// worldStatusDeps is the world-statuses fixture over a fake seed: it never
+// opens Redis, and it keeps the text it was asked to import.
+func worldStatusDeps(t *testing.T, stdout *bytes.Buffer, seed func(*sandboxseed.SeedWorldStatusesInput) (*sandboxseed.SeedWorldStatusesOutput, error)) commandDeps {
+	t.Helper()
+	return commandDeps{
+		connect:       func(string) (*grpc.ClientConn, error) { return nil, nil },
+		worldStatuses: func(*grpc.ClientConn) sandboxseed.WorldStatusRPC { return nil },
+		openGalleryStore: func(context.Context, string) (galleryStoreHandle, error) {
+			t.Fatal("the world-statuses fixture must not open Redis")
+			return nil, nil
+		},
+		seedStatuses: func(_ context.Context, in *sandboxseed.SeedWorldStatusesInput) (*sandboxseed.SeedWorldStatusesOutput, error) {
+			return seed(in)
+		},
+		stdout: stdout,
+	}
+}
+
+func TestRunWithDeps_WorldStatusesImportsTheEmbeddedCastleAndPrintsWhatItAdded(t *testing.T) {
+	var stdout bytes.Buffer
+	var imported []byte
+	deps := worldStatusDeps(t, &stdout, func(in *sandboxseed.SeedWorldStatusesInput) (*sandboxseed.SeedWorldStatusesOutput, error) {
+		imported = in.Text
+		return &sandboxseed.SeedWorldStatusesOutput{Added: []string{"feasted", "held"}}, nil
+	})
+
+	require.NoError(t, runWithDeps([]string{"-fixture", fixtureWorldStatuses}, deps))
+	require.Equal(t, worldexports.TheMadKing(), imported)
+	require.Contains(t, stdout.String(), "fixture=world-statuses")
+	require.Contains(t, stdout.String(), "identity="+sandboxseed.WorldStatusesIdentity)
+	require.Contains(t, stdout.String(), "added=[feasted held] unchanged=[]")
+}
+
+func TestRunWithDeps_WorldStatusesRerunPrintsUnchanged(t *testing.T) {
+	var stdout bytes.Buffer
+	deps := worldStatusDeps(t, &stdout, func(*sandboxseed.SeedWorldStatusesInput) (*sandboxseed.SeedWorldStatusesOutput, error) {
+		return &sandboxseed.SeedWorldStatusesOutput{Unchanged: []string{"feasted", "held"}}, nil
+	})
+
+	require.NoError(t, runWithDeps([]string{"-fixture", fixtureWorldStatuses}, deps))
+	require.Contains(t, stdout.String(), "added=[] unchanged=[feasted held]")
+}
+
+func TestRunWithDeps_WorldStatusesReadsTheFileFlag(t *testing.T) {
+	var stdout bytes.Buffer
+	var imported []byte
+	deps := worldStatusDeps(t, &stdout, func(in *sandboxseed.SeedWorldStatusesInput) (*sandboxseed.SeedWorldStatusesOutput, error) {
+		imported = in.Text
+		return &sandboxseed.SeedWorldStatusesOutput{Added: []string{"held"}}, nil
+	})
+	deps.readFile = func(path string) ([]byte, error) {
+		require.Equal(t, "mine.statuses.yaml", path)
+		return []byte("statuses: {}\n"), nil
+	}
+
+	require.NoError(t, runWithDeps([]string{"-fixture", fixtureWorldStatuses, "-file", "mine.statuses.yaml"}, deps))
+	require.Equal(t, "statuses: {}\n", string(imported))
+	require.Contains(t, stdout.String(), "file=mine.statuses.yaml")
+}
+
+// A refusal or a transport failure is an error (a non-zero exit) naming it,
+// and nothing is printed as seeded.
+func TestRunWithDeps_WorldStatusesRefusalOrTransportFailureFails(t *testing.T) {
+	for _, failure := range []error{
+		errors.New(`the world's list refused the import: statuses.held: written otherwise`),
+		errors.New("dev-player ImportWorldStatuses: rpc error: code = Unavailable"),
+	} {
+		var stdout bytes.Buffer
+		deps := worldStatusDeps(t, &stdout, func(*sandboxseed.SeedWorldStatusesInput) (*sandboxseed.SeedWorldStatusesOutput, error) {
+			return nil, failure
+		})
+
+		err := runWithDeps([]string{"-fixture", fixtureWorldStatuses}, deps)
+		require.ErrorIs(t, err, failure)
+		require.ErrorContains(t, err, "seed world-statuses")
+		require.Empty(t, stdout.String())
+	}
+}
+
+func TestRunWithDeps_WorldStatusesMissingFileFailsBeforeAnyImport(t *testing.T) {
+	var stdout bytes.Buffer
+	deps := worldStatusDeps(t, &stdout, func(*sandboxseed.SeedWorldStatusesInput) (*sandboxseed.SeedWorldStatusesOutput, error) {
+		t.Fatal("a missing file imports nothing")
+		return nil, nil
+	})
+
+	err := runWithDeps([]string{"-fixture", fixtureWorldStatuses, "-file", t.TempDir() + "/absent.statuses.yaml"}, deps)
+	require.ErrorIs(t, err, fs.ErrNotExist)
+	require.ErrorContains(t, err, "absent.statuses.yaml")
 }
 
 func TestRunWithDeps_GalleryWiresRedisBackedStoreWithoutNetworkInUnitTest(t *testing.T) {

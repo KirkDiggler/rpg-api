@@ -23,6 +23,7 @@ import (
 	recordhandler "github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/session/v1alpha2"
 	authoringorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/authoring"
 	lobbyorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/lobby"
+	worldstatusorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/worldstatus"
 	"github.com/KirkDiggler/rpg-api/internal/pkg/idgen"
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 	lobbyrepo "github.com/KirkDiggler/rpg-api/internal/repositories/lobby"
@@ -70,13 +71,16 @@ func (s *ContentHashSuite) SetupSuite() {
 	s.Require().NoError(err)
 	s.world = dungeonstest.WorldStore(s.T())
 	registry, err := dungeons.NewRegistry(&dungeons.RegistryConfig{
-		Shipped: shipped, World: s.world, Authoring: true, Projector: projector,
+		WorldStatuses: worldStatusesOn(s.h.redis),
+		Shipped:       shipped, World: s.world, Authoring: true, Projector: projector,
 	})
 	s.Require().NoError(err)
 
 	aOrch, err := authoringorch.New(&authoringorch.Config{Dungeons: registry})
 	s.Require().NoError(err)
-	s.authoring, err = authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: aOrch})
+	wsOrch, err := worldstatusorch.New(&worldstatusorch.Config{Statuses: worldStatusesOn(s.h.redis), Sites: registry})
+	s.Require().NoError(err)
+	s.authoring, err = authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: aOrch, WorldStatuses: wsOrch})
 	s.Require().NoError(err)
 
 	s.lobbies = lobbyrepo.NewInMemory()

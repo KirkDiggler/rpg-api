@@ -39,7 +39,7 @@ func BenchmarkReadBack_Castle(b *testing.B) {
 	if err != nil {
 		b.Fatal(err)
 	}
-	h, err := authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: orch})
+	h, err := authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: orch, WorldStatuses: untouchedWorldStatuses(b)})
 	if err != nil {
 		b.Fatal(err)
 	}

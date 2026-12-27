@@ -222,7 +222,7 @@ func (s *SessionStackSuite) TestStartEncounter_SingleRoomGeometrySurvivesReloadA
 	// field and the same key. This is the reload half, through the SDK's own
 	// persisted-record load, not a cached answer.
 	fresh, err := sessionorch.New(sessionorch.Config{
-		Redis: s.redisClient, Characters: s.charRepo, TTL: 24 * time.Hour,
+		Redis: s.redisClient, WorldStatuses: worldStatusesOn(s.redisClient), Characters: s.charRepo, TTL: 24 * time.Hour,
 		PresentationIDs: idgen.NewSequential("presentation"),
 	})
 	s.Require().NoError(err)

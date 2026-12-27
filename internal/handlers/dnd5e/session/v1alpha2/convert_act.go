@@ -239,7 +239,7 @@ var stateKindToProto = map[sdk.StateKind]sessionpb.StateKind{
 	sdk.StateDowned:             sessionpb.StateKind_STATE_KIND_DOWNED,
 	sdk.StateStance:             sessionpb.StateKind_STATE_KIND_STANCE,
 	sdk.StateConcentrationEnded: sessionpb.StateKind_STATE_KIND_CONCENTRATION_ENDED,
-	sdk.StateConditionRemoved:   sessionpb.StateKind_STATE_KIND_CONDITION_REMOVED,
+	sdk.StateStatusEnded:        sessionpb.StateKind_STATE_KIND_CONDITION_REMOVED,
 	sdk.StateExperience:         sessionpb.StateKind_STATE_KIND_EXPERIENCE,
 	sdk.StateMachine:            sessionpb.StateKind_STATE_KIND_MACHINE,
 }
@@ -511,6 +511,7 @@ func rollToProto(r *sdk.Roll) (*sessionpb.Roll, error) {
 		}
 		out.Influences = append(out.Influences, &sessionpb.RollInfluence{
 			Kind: kind, SourceRef: in.SourceRef, SourceId: in.SourceID, Name: in.Name, SourceLabel: in.SourceLabel,
+			OriginKind: in.OriginKind, OriginId: in.OriginID,
 		})
 	}
 	for _, t := range r.Terms {
@@ -537,6 +538,8 @@ func termToProto(t sdk.RollDiceTerm) *sessionpb.RollDiceTerm {
 		SourceName:  t.SourceName,
 		SourceId:    t.SourceID,
 		SourceLabel: t.SourceLabel,
+		OriginKind:  t.OriginKind,
+		OriginId:    t.OriginID,
 		Rolled:      int32s(t.Rolled),
 		KeptIndices: int32s(t.KeptIndices),
 		Rerolls:     rerollsToProto(t.Rerolls),
@@ -548,6 +551,7 @@ func modifierToProto(m sdk.RollModifier) *sessionpb.RollModifier {
 	return &sessionpb.RollModifier{
 		Source: m.Source, Value: int32(m.Value), //nolint:gosec // a modifier fits int32
 		SourceRef: m.SourceRef, SourceId: m.SourceID, SourceLabel: m.SourceLabel,
+		OriginKind: m.OriginKind, OriginId: m.OriginID,
 	}
 }
 
@@ -572,12 +576,14 @@ func traceTermToProto(rc sdk.RollComponent) *sessionpb.RollDiceTerm {
 	term := sdk.RollDiceTerm{
 		Count: len(kept), DieSize: d.DieSize, Faces: kept, Subtract: rc.SubtractDice,
 		SourceRef: rc.Source.Ref, SourceName: rc.Source.Name, SourceID: rc.Source.SourceID, SourceLabel: rc.Source.Label,
+		OriginKind: rc.Source.OriginKind, OriginID: rc.Source.OriginID,
 		Rolled: d.OriginalRolls, KeptIndices: d.KeptIndices,
 	}
 	for _, r := range d.Rerolls {
 		term.Rerolls = append(term.Rerolls, sdk.RollReroll{
 			DieIndex: r.DieIndex, Before: r.Before, After: r.After,
 			SourceRef: r.Source.Ref, SourceName: r.Source.Name, SourceID: r.Source.SourceID, SourceLabel: r.Source.Label,
+			OriginKind: r.Source.OriginKind, OriginID: r.Source.OriginID,
 		})
 	}
 	return termToProto(term)
@@ -588,6 +594,7 @@ func traceTermToProto(rc sdk.RollComponent) *sessionpb.RollDiceTerm {
 func sourceModifierToProto(src sdk.RollSource, value int) *sessionpb.RollModifier {
 	return modifierToProto(sdk.RollModifier{
 		Source: src.Name, Value: value, SourceRef: src.Ref, SourceID: src.SourceID, SourceLabel: src.Label,
+		OriginKind: src.OriginKind, OriginID: src.OriginID,
 	})
 }
 
@@ -603,6 +610,7 @@ func rerollsToProto(rerolls []sdk.RollReroll) []*sessionpb.RollReroll {
 			Before:    int32(r.Before),   //nolint:gosec // a face fits int32
 			After:     int32(r.After),    //nolint:gosec // a face fits int32
 			SourceRef: r.SourceRef, SourceName: r.SourceName, SourceId: r.SourceID, SourceLabel: r.SourceLabel,
+			OriginKind: r.OriginKind, OriginId: r.OriginID,
 		})
 	}
 	return out
@@ -694,7 +702,19 @@ func reactionRefToProto(r *sdk.ReactionRef) *sessionpb.ReactionRef {
 	if r == nil {
 		return nil
 	}
-	return &sessionpb.ReactionRef{Ref: r.Ref, Name: r.Name}
+	return &sessionpb.ReactionRef{Ref: r.Ref, Name: r.Name, OriginKind: r.OriginKind, OriginId: r.OriginID}
+}
+
+// dimmedToProto mirrors what made a noticing harder; nil (nothing dimmed it)
+// stays unset.
+func dimmedToProto(d *sdk.Dimmed) *sessionpb.Dimmed {
+	if d == nil {
+		return nil
+	}
+	return &sessionpb.Dimmed{
+		Source: d.Source, Disadvantage: d.Disadvantage,
+		PassiveShift: int32(d.PassiveShift), //nolint:gosec // a passive shift fits int32
+	}
 }
 
 func spellRefToProto(r sdk.SpellRef) *sessionpb.SpellRef {
@@ -743,6 +763,7 @@ func attackToProto(b sdk.AttackAct) (*sessionpb.AttackAct, error) {
 		}
 		dc := &sessionpb.DamageComponent{
 			Source: c.Source, SourceRef: damageSourceRef(c), DamageType: t, Roll: damageRollToProto(c),
+			OriginKind: c.Roll.Source.OriginKind, OriginId: c.Roll.Source.OriginID,
 		}
 		if c.Multiplier != nil {
 			m := *c.Multiplier
@@ -786,7 +807,7 @@ func activateToProto(b sdk.ActivateAct) (*sessionpb.ActivateAct, error) {
 			return nil, err
 		}
 		res := &sessionpb.ActivationResult{
-			Kind: r.Kind, Target: p.one(r.Target), Ref: r.Ref, Name: r.Name, SourceId: r.SourceID,
+			Kind: r.Kind, Target: p.one(r.Target), Ref: r.Ref, Name: r.Name, SourceId: r.Giver,
 			Amount: int32(r.Amount), Requested: int32(r.Requested), //nolint:gosec // hit points fit int32
 			Before: int32(r.Before), After: int32(r.After), //nolint:gosec // hit points fit int32
 			Roll: p.roll(r.Roll), DamageType: resultDamage, Detail: r.Detail, Description: r.Description,
@@ -1056,7 +1077,7 @@ func stayToProto(b sdk.StayAct) (*sessionpb.StayAct, error) {
 
 func sneakToProto(b sdk.SneakAct) (*sessionpb.SneakAct, error) {
 	var p parties
-	out := &sessionpb.SneakAct{By: p.one(b.By), Watcher: p.one(b.Watcher), Roll: p.roll(b.Roll)}
+	out := &sessionpb.SneakAct{By: p.one(b.By), Watcher: p.one(b.Watcher), Roll: p.roll(b.Roll), Dimmed: dimmedToProto(b.Dimmed)}
 	return out, p.err
 }
 
@@ -1114,8 +1135,8 @@ func stateToProto(b sdk.StateChange) (*sessionpb.StateChange, error) {
 	if c := b.Concentration; c != nil {
 		out.Concentration = &sessionpb.ConcentrationEnded{Spell: spellRefToProto(c.Spell), Reason: c.Reason}
 	}
-	if c := b.Condition; c != nil {
-		out.Condition = &sessionpb.ConditionLifted{Ref: c.Ref, Name: c.Name, SourceId: c.SourceID, Reason: c.Reason}
+	if c := b.Status; c != nil {
+		out.Condition = &sessionpb.ConditionLifted{Ref: c.Ref, Name: c.Name, SourceId: c.Giver, Reason: c.Reason}
 	}
 	for _, g := range b.Experience {
 		out.Experience = append(out.Experience, &sessionpb.ExperienceGrant{
@@ -1142,7 +1163,7 @@ func perceptionToProto(b sdk.Perception) (*sessionpb.Perception, error) {
 		out.Heard = &sessionpb.Sound{Kind: h.Kind, Cell: positionToProto(h.Cell), Hops: int32(h.Hops)} //nolint:gosec // hops fit int32
 	}
 	if d := b.Discovery; d != nil {
-		out.Discovery = &sessionpb.DiscoveryCheck{Ability: d.Ability, Roll: p.roll(d.Roll)}
+		out.Discovery = &sessionpb.DiscoveryCheck{Ability: d.Ability, Roll: p.roll(d.Roll), Dimmed: dimmedToProto(d.Dimmed)}
 	}
 	if r := b.Revealed; r != nil {
 		out.Revealed = &sessionpb.SecretRevealed{

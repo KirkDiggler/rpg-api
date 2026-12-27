@@ -20,6 +20,7 @@ import (
 	"github.com/KirkDiggler/rpg-api/internal/auth"
 	"github.com/KirkDiggler/rpg-api/internal/dungeons"
 	authoringorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/authoring"
+	"github.com/KirkDiggler/rpg-api/internal/orchestrators/worldstatus"
 	"github.com/KirkDiggler/rpg-api/internal/worldcontext"
 )
 
@@ -28,13 +29,18 @@ type HandlerConfig struct {
 	// Orchestrator is the authoring orchestrator this handler delegates to.
 	// Required.
 	Orchestrator *authoringorch.Orchestrator
+	// WorldStatuses is the world's list of statuses as its builders see it
+	// (rpg-project#1932): the five world-status RPCs delegate to it.
+	// Required.
+	WorldStatuses *worldstatus.Orchestrator
 }
 
 // Handler implements dnd5e.api.authoring.v1alpha1.AuthoringServiceServer.
 type Handler struct {
 	authoringpb.UnimplementedAuthoringServiceServer
 
-	orch *authoringorch.Orchestrator
+	orch          *authoringorch.Orchestrator
+	worldStatuses *worldstatus.Orchestrator
 }
 
 // New constructs a Handler. Returns an error (never a nil Handler) on a
@@ -47,7 +53,11 @@ func New(cfg *HandlerConfig) (*Handler, error) {
 		return nil, errors.New("authoring handler: HandlerConfig.Orchestrator is required")
 	}
 
-	return &Handler{orch: cfg.Orchestrator}, nil
+	if cfg.WorldStatuses == nil {
+		return nil, errors.New("authoring handler: HandlerConfig.WorldStatuses is required")
+	}
+
+	return &Handler{orch: cfg.Orchestrator, worldStatuses: cfg.WorldStatuses}, nil
 }
 
 // keyRequiredMessage is the InvalidArgument refusal for an empty key.
