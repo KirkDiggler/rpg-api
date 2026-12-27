@@ -2,10 +2,14 @@ package authoringv1alpha1_test
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"os"
 	"testing"
 
+	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
+	"go.uber.org/mock/gomock"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -13,9 +17,12 @@ import (
 	"github.com/KirkDiggler/rpg-api/internal/auth"
 	"github.com/KirkDiggler/rpg-api/internal/dungeons"
 	"github.com/KirkDiggler/rpg-api/internal/dungeons/dungeonstest"
+	dungeonsmock "github.com/KirkDiggler/rpg-api/internal/dungeons/mock"
 	authoringhandler "github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/authoring/v1alpha1"
 	authoringorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/authoring"
 	"github.com/KirkDiggler/rpg-api/internal/orchestrators/worldstatus"
+	"github.com/KirkDiggler/rpg-api/internal/repositories/worldstatuses"
+	worldstatusesmock "github.com/KirkDiggler/rpg-api/internal/repositories/worldstatuses/mock"
 	"github.com/KirkDiggler/rpg-api/internal/worldcontext"
 )
 
@@ -151,8 +158,10 @@ func (s *WorldStatusesWireSuite) TestTheCastlesExportImportsListsAndExports() {
 		s.Empty(st.GetNamedBy(), st.GetId())
 	}
 	s.Equal("Marched to the cells", list.GetStatuses()[2].GetName())
-	s.Equal("name: Marched to the cells\nwhen_given:\n  - fade_out\n  - words: The guards march you to the cells.\n  - rounds: 5\n  - relocate\n  - fade_in\n",
-		list.GetStatuses()[2].GetWords(), "cut from the export as written; the comment above the next id is the next id's")
+	s.Equal("# The walk to the cells (rpg-project#989): a fade, the words, five rounds,\n"+
+		"# and the cells. Where it sets its holder down is the giving's `place`.\n"+
+		"name: Marched to the cells\nwhen_given:\n  - fade_out\n  - words: The guards march you to the cells.\n  - rounds: 5\n  - relocate\n  - fade_in\n",
+		list.GetStatuses()[2].GetWords(), "cut from the export as written, with the comment block above its id")
 
 	exported, err := s.handler.ExportWorldStatuses(s.bob, &authoringpb.ExportWorldStatusesRequest{})
 	s.Require().NoError(err)
@@ -226,4 +235,38 @@ func (s *WorldStatusesWireSuite) TestDeleteRefusesANamedStatusAndAnUnknownID() {
 	list, err := s.handler.ListWorldStatuses(s.alice, &authoringpb.ListWorldStatusesRequest{})
 	s.Require().NoError(err)
 	s.Len(list.GetStatuses(), 5)
+}
+
+// A validate-only put answers the status as it would be listed and writes
+// nothing.
+func (s *WorldStatusesWireSuite) TestAValidateOnlyPutWritesNothing() {
+	out, err := s.handler.PutWorldStatus(s.alice, &authoringpb.PutWorldStatusRequest{Id: wsOwnID, Words: wsOwnText, ValidateOnly: true})
+	s.Require().NoError(err)
+	s.Empty(out.GetErrors())
+	s.Equal(wsOwnText, out.GetStatus().GetWords())
+	list, err := s.handler.ListWorldStatuses(s.alice, &authoringpb.ListWorldStatusesRequest{})
+	s.Require().NoError(err)
+	s.Empty(list.GetStatuses(), "validate-only writes nothing")
+}
+
+// An import that loses a race in the store (another write landed an id with
+// other words between the check and the write) is Aborted: the caller asks
+// again and hears the refusal.
+func TestImportWorldStatuses_ALostRaceIsAborted(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	statuses := worldstatusesmock.NewMockRepository(ctrl)
+	statuses.EXPECT().GetWorldStatuses(gomock.Any(), wsWorld).Return(map[string]json.RawMessage{}, nil)
+	statuses.EXPECT().Import(gomock.Any(), gomock.Any()).
+		Return(nil, fmt.Errorf("status %q: %w", wsOwnID, worldstatuses.ErrWrittenOtherwise))
+	wsOrch, err := worldstatus.New(&worldstatus.Config{Statuses: statuses, Sites: dungeonsmock.NewMockRegistry(ctrl)})
+	require.NoError(t, err)
+	aOrch, err := authoringorch.New(&authoringorch.Config{Dungeons: dungeonsmock.NewMockRegistry(ctrl)})
+	require.NoError(t, err)
+	h, err := authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: aOrch, WorldStatuses: wsOrch})
+	require.NoError(t, err)
+
+	_, err = h.ImportWorldStatuses(inWorld(wsAlice), &authoringpb.ImportWorldStatusesRequest{
+		Text: "statuses:\n  " + wsOwnID + ":\n    name: Sung to\n    changes:\n      - initiative: 1\n    maintenance:\n      - ends_on: run\n    again: refused\n",
+	})
+	require.Equal(t, codes.Aborted, status.Code(err), "%v", err)
 }

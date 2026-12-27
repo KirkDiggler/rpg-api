@@ -12,7 +12,10 @@ This is a living doc. Edit it in the same PR that invalidates a line. Don't let 
 ## Active work
 
 **Statuses flip, R1 part A (draft PR #1417, `feat/statuses-flip`)**: the five
-toolkit modules are pinned at pre-release pseudo-versions where
+toolkit modules are pinned at their release tags (`mechanics/effects`
+v0.10.0, `rulebooks/dnd5e` v0.326.0, `encounter` v0.349.0, `resolution`
+v0.116.0, `session` v0.302.0; protos `gen/go` at v0.1.323's generated commit,
+it has no tag), where
 `rulebooks/dnd5e/conditions` and `effects` are gone and a sheet holds
 `Statuses []status.Data`. Every out-of-session character read asks
 `character.StatusGames` (`internal/orchestrators/character/status_game.go`)

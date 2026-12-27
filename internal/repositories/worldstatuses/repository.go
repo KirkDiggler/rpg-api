@@ -30,8 +30,11 @@ var ErrOwnedByOther = errors.New("world status is owned by another player")
 var ErrWrittenOtherwise = errors.New("the world already has a status by that name, written otherwise")
 
 // Entry is one status on a world's list: its id, the player who owns it, its
-// words as the author wrote them (Text, verbatim YAML, never rewritten),
-// and the same words as JSON (Words), the form the session reads.
+// words as YAML text (Text: as the author wrote them, with the comment block
+// above the id, whenever that text reads back on its own as the same words;
+// otherwise the words written as YAML -- the orchestrator decides, the store
+// keeps what it is given), and the same words as JSON (Words), the form the
+// session reads.
 type Entry struct {
 	ID    string
 	Owner string

@@ -114,7 +114,7 @@ func (h *Handler) ImportWorldStatuses(
 }
 
 // worldStatusToProto is one list entry on the wire; its words are the
-// author's YAML text, verbatim.
+// entry's stored YAML text (the author's, as readList and Put keep it).
 func worldStatusToProto(st *worldstatus.Status) *authoringpb.WorldStatus {
 	return &authoringpb.WorldStatus{
 		Id: st.ID, Name: st.Name, Words: st.Words, Owner: st.Owner, NamedBy: st.NamedBy,

@@ -787,10 +787,6 @@ type sessionStackInput struct {
 	characters    characterrepo.Repository
 }
 
-// newSessionStack builds each world's list of statuses, kept by world id
-// with no expiry and staged there by the world's builders, and the session
-// orchestrator over it. Either one refusing its config is an error naming
-// which.
 // authoringRegistration is what the AuthoringService is built from.
 type authoringRegistration struct {
 	registry      dungeons.Registry
@@ -824,6 +820,10 @@ func registerAuthoringService(srv *grpc.Server, in *authoringRegistration) error
 	return nil
 }
 
+// newSessionStack builds each world's list of statuses, kept by world id
+// with no expiry and staged there by the world's builders, and the session
+// orchestrator over it. Either one refusing its config is an error naming
+// which.
 func newSessionStack(in *sessionStackInput) (worldstatuses.Repository, *sessionorch.Orchestrator, error) {
 	worldStatuses, err := worldstatuses.NewRedis(&worldstatuses.RedisConfig{Client: in.redis})
 	if err != nil {

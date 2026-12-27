@@ -2,6 +2,7 @@ package worldstatus_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -11,10 +12,12 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
+	"gopkg.in/yaml.v3"
 
 	"github.com/KirkDiggler/rpg-api/internal/dungeons"
 	"github.com/KirkDiggler/rpg-api/internal/dungeons/dungeonstest"
 	"github.com/KirkDiggler/rpg-api/internal/orchestrators/worldstatus"
+	"github.com/KirkDiggler/rpg-api/internal/repositories/worlddungeons"
 	"github.com/KirkDiggler/rpg-api/internal/repositories/worldstatuses"
 	"github.com/KirkDiggler/rpg-api/internal/sessionworld"
 )
@@ -51,6 +54,7 @@ type OrchestratorSuite struct {
 	shipped   *dungeons.FileRegistry
 	export    []byte
 	statuses  worldstatuses.Repository
+	world     worlddungeons.Repository
 	orch      *worldstatus.Orchestrator
 	sites     dungeons.Registry
 }
@@ -73,8 +77,9 @@ func (s *OrchestratorSuite) SetupSuite() {
 func (s *OrchestratorSuite) SetupTest() {
 	s.ctx = context.Background()
 	s.statuses = dungeonstest.WorldStatuses(s.T())
+	s.world = dungeonstest.WorldStore(s.T())
 	sites, err := dungeons.NewRegistry(&dungeons.RegistryConfig{
-		Shipped: s.shipped, World: dungeonstest.WorldStore(s.T()), Authoring: true,
+		Shipped: s.shipped, World: s.world, Authoring: true,
 		Projector: s.projector, WorldStatuses: s.statuses,
 	})
 	s.Require().NoError(err)
@@ -320,7 +325,10 @@ func (s *OrchestratorSuite) TestTheAuthorsTextComesBackAsWritten() {
 
 	exported, err := s.orch.Export(s.ctx, &worldstatus.ExportInput{Caller: asAlice})
 	s.Require().NoError(err)
-	s.Equal("statuses:\n  "+ownStatus+":\n"+indent(written), string(exported.Text))
+	// The words' leading comment is written above the id, where an import
+	// reads it back as the entry's own.
+	wordsBody := strings.TrimPrefix(written, "# sung by the bard\n")
+	s.Equal("statuses:\n  # sung by the bard\n  "+ownStatus+":\n"+indent(wordsBody), string(exported.Text))
 
 	text := "statuses:\n  # the bard's\n  " + ownStatus + ":\n" + indent(written) + "\n  # the next one\n  " + held + ":\n" +
 		"      name: Held\n      changes:\n        - cannot: [move]   # flow kept\n      maintenance:\n        - ends_on: run\n      again: refused\n"
@@ -330,13 +338,35 @@ func (s *OrchestratorSuite) TestTheAuthorsTextComesBackAsWritten() {
 	listed, err := s.orch.List(s.ctx, &worldstatus.ListInput{Caller: dungeons.Caller{WorldID: otherWorld, PlayerID: bob}})
 	s.Require().NoError(err)
 	s.Require().Len(listed.Statuses, 2)
-	s.Equal("name: Held\nchanges:\n  - cannot: [move]   # flow kept\nmaintenance:\n  - ends_on: run\nagain: refused\n",
-		listed.Statuses[0].Words, "cut verbatim and dedented")
-	s.Equal(written, listed.Statuses[1].Words, "the next id's comment is its own, not this entry's")
+	s.Equal("# the next one\nname: Held\nchanges:\n  - cannot: [move]   # flow kept\nmaintenance:\n  - ends_on: run\nagain: refused\n",
+		listed.Statuses[0].Words, "cut verbatim and dedented, with the comment block above its id")
+	s.Equal("# the bard's\n"+written, listed.Statuses[1].Words, "the comment above an id is that entry's, not the one before")
+
+	again, err := s.orch.Export(s.ctx, &worldstatus.ExportInput{Caller: dungeons.Caller{WorldID: otherWorld, PlayerID: bob}})
+	s.Require().NoError(err)
+	s.Equal("statuses:\n  # the next one\n  "+held+":\n    name: Held\n    changes:\n      - cannot: [move]   # flow kept\n"+
+		"    maintenance:\n      - ends_on: run\n    again: refused\n  # the bard's\n  # sung by the bard\n  "+ownStatus+":\n"+indent(wordsBody),
+		string(again.Text), "each comment block exports above its id")
 }
 
-// An id a request names outside [a-z0-9-] is refused before anything is read.
+// An id outside [a-z0-9-] is refused: a request's before anything is read,
+// an imported entry's at its path, saying the grammar, so nothing is staged
+// that Put, Delete and Export cannot name.
 func (s *OrchestratorSuite) TestAnIDOutsideTheGrammarIsRefused() {
+	for _, id := range []string{"sung_to", "Bull_Strength"} {
+		text := "statuses:\n  " + id + ":\n" + indent(ownWords)
+		out, err := s.orch.Import(s.ctx, &worldstatus.ImportInput{Caller: asAlice, Text: []byte(text)})
+		s.Require().NoError(err, "a refusal is an answer")
+		s.Require().Len(out.Errors, 1, id)
+		s.Equal("statuses."+id, out.Errors[0].Path)
+		s.Contains(out.Errors[0].Message, "lowercase letters, digits and hyphens ([a-z0-9-]+)")
+		s.Empty(out.Added, "an id never staged is not one it would add")
+		s.Empty(s.list(), "nothing was written")
+	}
+	out, err := s.orch.Import(s.ctx, &worldstatus.ImportInput{Caller: asAlice, Text: []byte("statuses:\n  sung_to:\n" + indent(ownWords))})
+	s.Require().NoError(err)
+	s.Contains(out.Errors[0].Message, `such as "sung-to"`, "an author who wrote snake_case reads the id to write")
+
 	for _, id := range []string{"", "Sung-To", "sung_to", "sung to"} {
 		_, err := s.orch.Put(s.ctx, &worldstatus.PutInput{Caller: asAlice, ID: id, Words: []byte(ownWords)})
 		s.Require().ErrorIs(err, worldstatus.ErrInvalidID, id)
@@ -345,6 +375,144 @@ func (s *OrchestratorSuite) TestAnIDOutsideTheGrammarIsRefused() {
 		_, err = s.orch.Export(s.ctx, &worldstatus.ExportInput{Caller: asAlice, IDs: []string{id}})
 		s.Require().ErrorIs(err, worldstatus.ErrInvalidID, id)
 	}
+}
+
+// Each shape whose text under its id is not a status on its own (a flow
+// mapping across lines, an anchor on the id's line, a merge of another
+// entry's anchor, a flow list of entries) imports as its words written as
+// YAML, and its world's export imports into another world unchanged.
+func (s *OrchestratorSuite) TestTextThatDoesNotStandAloneIsStoredAsItsWords() {
+	words := "name: Sung to\nchanges:\n  - initiative: 1\nmaintenance:\n  - ends_on: run\nagain: refused\n"
+	for name, text := range map[string]string{
+		"a flow mapping across lines": "statuses:\n  sung-to: {\n    name: Sung to,\n    changes: [{initiative: 1}],\n" +
+			"    maintenance: [{ends_on: run}],\n    again: refused\n  }\n",
+		"an anchor on the id's line": "statuses:\n  sung-to: &base\n" + indent(words),
+		"a merge of another entry's anchor": "statuses:\n  base: &base\n" + indent(words) +
+			"  sung-to:\n    <<: *base\n    name: Sung to again\n",
+		"a flow list of entries": "statuses: {sung-to: {name: Sung to, changes: [{initiative: 1}], maintenance: [{ends_on: run}], again: refused}}\n",
+	} {
+		first := dungeons.Caller{WorldID: "w-" + strings.ReplaceAll(name, " ", "-"), PlayerID: alice}
+		imported, err := s.orch.Import(s.ctx, &worldstatus.ImportInput{Caller: first, Text: []byte(text)})
+		s.Require().NoError(err, name)
+		s.Require().Empty(imported.Errors, name)
+		s.Contains(imported.Added, ownStatus, name)
+		listed, err := s.orch.List(s.ctx, &worldstatus.ListInput{Caller: first})
+		s.Require().NoError(err, name)
+		for _, st := range listed.Statuses {
+			var alone any
+			s.Require().NoError(yaml.Unmarshal([]byte(st.Words), &alone), "%s: %s stands alone", name, st.ID)
+			s.Require().IsType(map[string]any{}, alone, "%s: %s", name, st.ID)
+		}
+
+		exported, err := s.orch.Export(s.ctx, &worldstatus.ExportInput{Caller: first})
+		s.Require().NoError(err, name)
+		second := dungeons.Caller{WorldID: first.WorldID + "-2", PlayerID: bob}
+		again, err := s.orch.Import(s.ctx, &worldstatus.ImportInput{Caller: second, Text: exported.Text})
+		s.Require().NoError(err, name)
+		s.Require().Empty(again.Errors, "%s: the export imports\n%s", name, exported.Text)
+		s.Equal(imported.Added, again.Added, name)
+		back, err := s.orch.Import(s.ctx, &worldstatus.ImportInput{Caller: first, Text: exported.Text})
+		s.Require().NoError(err, name)
+		s.Empty(back.Errors, name)
+		s.Equal(imported.Added, back.Unchanged, "%s: the export is the same words", name)
+	}
+}
+
+// Put stores its text as written, so text that would not read back as the
+// same words under its id in an export (a second YAML document) is refused,
+// and nothing is written.
+func (s *OrchestratorSuite) TestPutRefusesTextThatWouldNotExport() {
+	for _, text := range []string{
+		ownWords + "---\nname: Another\n",
+		"---\n" + ownWords,
+	} {
+		out, err := s.orch.Put(s.ctx, &worldstatus.PutInput{Caller: asAlice, ID: ownStatus, Words: []byte(text)})
+		s.Require().NoError(err, "a refusal is an answer")
+		s.Require().Len(out.Errors, 1, text)
+		s.Equal(worldstatus.ErrNotAlone.Error(), out.Errors[0].Message, text)
+		s.Empty(s.list(), "nothing was written")
+	}
+}
+
+// The castle's export keeps every comment under `statuses:` through an
+// import and an export (the file's header, above `statuses:`, is no
+// entry's): each block above an id travels with that entry, and the export
+// writes the entries in id order.
+func (s *OrchestratorSuite) TestTheCastlesCommentsSurviveARoundTrip() {
+	s.importCastle(asAlice)
+	exported, err := s.orch.Export(s.ctx, &worldstatus.ExportInput{Caller: asAlice})
+	s.Require().NoError(err)
+	body := s.castleExport()[strings.Index(string(s.castleExport()), "\nstatuses:\n"):]
+	s.ElementsMatch(commentLines(string(body)), commentLines(string(exported.Text)), "every comment under `statuses:`, in id order")
+	s.NotEmpty(commentLines(string(body)))
+}
+
+// commentLines is each comment line of text, trimmed, in order.
+func commentLines(text string) []string {
+	var out []string
+	for _, line := range strings.Split(text, "\n") {
+		if t := strings.TrimSpace(line); strings.HasPrefix(t, "#") {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+// An id named twice in an export request is exported once.
+func (s *OrchestratorSuite) TestAnExportNamesEachIDOnce() {
+	s.importCastle(asAlice)
+	out, err := s.orch.Export(s.ctx, &worldstatus.ExportInput{Caller: asAlice, IDs: []string{held, held}})
+	s.Require().NoError(err)
+	s.Equal(1, strings.Count(string(out.Text), "  "+held+":\n"))
+	again, err := s.orch.Import(s.ctx, &worldstatus.ImportInput{Caller: dungeons.Caller{WorldID: otherWorld, PlayerID: bob}, Text: out.Text})
+	s.Require().NoError(err)
+	s.Empty(again.Errors)
+}
+
+// Delete fails closed: while a site in the world cannot be read it might name
+// the status, so the delete is refused, naming the site.
+func (s *OrchestratorSuite) TestDeleteIsRefusedWhileASiteCannotBeRead() {
+	_, err := s.world.Put(s.ctx, &worlddungeons.PutInput{
+		WorldID: world, Owner: alice, Key: "broken", Name: "Broken", YAML: []byte(": : not a site\n"),
+	})
+	s.Require().NoError(err)
+	_, err = s.orch.Put(s.ctx, &worldstatus.PutInput{Caller: asAlice, ID: ownStatus, Words: []byte(ownWords)})
+	s.Require().NoError(err)
+
+	_, err = s.orch.Delete(s.ctx, &worldstatus.DeleteInput{Caller: asAlice, ID: ownStatus})
+	s.Require().ErrorIs(err, worldstatus.ErrNamedBySites)
+	s.Contains(err.Error(), "may be named by broken, which could not be read")
+	s.Equal([]string{ownStatus}, s.ids(s.list()), "nothing was deleted")
+}
+
+// Import answers what the store's transaction did: an entry another write
+// landed with the same words after the import's read is unchanged, not
+// added, and stays the other writer's.
+func (s *OrchestratorSuite) TestImportAnswersWhatTheStoreDid() {
+	_, err := s.orch.Put(s.ctx, &worldstatus.PutInput{Caller: asBob, ID: ownStatus, Words: []byte(ownWords)})
+	s.Require().NoError(err)
+	racing, err := worldstatus.New(&worldstatus.Config{Statuses: readBefore{Repository: s.statuses, hide: ownStatus}, Sites: s.sites})
+	s.Require().NoError(err)
+
+	out, err := racing.Import(s.ctx, &worldstatus.ImportInput{Caller: asAlice, Text: []byte("statuses:\n  " + ownStatus + ":\n" + indent(ownWords))})
+	s.Require().NoError(err)
+	s.Empty(out.Errors)
+	s.Empty(out.Added, "the store added nothing")
+	s.Equal([]string{ownStatus}, out.Unchanged)
+	s.Equal(bob, s.list()[0].Owner, "the first writer keeps it")
+}
+
+// readBefore is the list as an import read it before another write landed
+// hide: its reads leave hide out; its writes reach the real store.
+type readBefore struct {
+	worldstatuses.Repository
+	hide string
+}
+
+func (r readBefore) GetWorldStatuses(ctx context.Context, worldID string) (map[string]json.RawMessage, error) {
+	list, err := r.Repository.GetWorldStatuses(ctx, worldID)
+	delete(list, r.hide)
+	return list, err
 }
 
 func (s *OrchestratorSuite) TestNewRefusesAMissingDependency() {

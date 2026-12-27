@@ -41,8 +41,15 @@ const wordsPath = ""
 // entry may have.
 var idPattern = regexp.MustCompile(`^[a-z0-9-]+$`)
 
-// ErrInvalidID reports a requested status id outside [a-z0-9-].
-var ErrInvalidID = errors.New("a status id must match [a-z0-9-]+")
+// ErrInvalidID reports a status id outside [a-z0-9-], a request's or an
+// imported entry's: one grammar for every id the verbs address, so nothing
+// is staged that Put, Delete and Export cannot name.
+var ErrInvalidID = errors.New("a status id is lowercase letters, digits and hyphens ([a-z0-9-]+)")
+
+// ErrNotAlone refuses put words that, written under their id as an export
+// writes them, do not read back as the same words (a second document, a
+// document marker): the text is stored as written, so it must export too.
+var ErrNotAlone = errors.New("these words do not read back the same when written under their id; write them as one YAML mapping")
 
 // ErrNotFound reports an id not on the world's list.
 var ErrNotFound = errors.New("no status by that name in this world")
@@ -136,7 +143,8 @@ func (o *Orchestrator) List(ctx context.Context, in *ListInput) (*ListOutput, er
 }
 
 // PutInput is one entry to write: its id and its words as the author wrote
-// them (YAML text, kept verbatim).
+// them (YAML text, kept as written; text that would not read back as the
+// same words under its id in an export is refused, ErrNotAlone).
 type PutInput struct {
 	Caller       dungeons.Caller
 	ID           string
@@ -165,6 +173,11 @@ func (o *Orchestrator) Put(ctx context.Context, in *PutInput) (*PutOutput, error
 	words, err := wordsOf(in.Words)
 	if err != nil {
 		return &PutOutput{Errors: []dungeons.FieldError{{Path: wordsPath, Message: err.Error()}}}, nil
+	}
+	if !standsAlone(in.ID, string(in.Words), words) {
+		// The text is stored as written, so it must also export as written:
+		// written under its id, it must read back as these words.
+		return &PutOutput{Errors: []dungeons.FieldError{{Path: wordsPath, Message: ErrNotAlone.Error()}}}, nil
 	}
 	listed, err := o.statuses.List(ctx, &worldstatuses.ListInput{WorldID: in.Caller.WorldID})
 	if err != nil {
@@ -271,9 +284,15 @@ func (o *Orchestrator) Export(ctx context.Context, in *ExportInput) (*ExportOutp
 	for _, e := range listed.Entries {
 		list[e.ID] = textOf(e)
 	}
-	ids := in.IDs
-	if len(ids) == 0 {
-		ids = sortedIDs(list)
+	ids := sortedIDs(list)
+	if len(in.IDs) > 0 {
+		named := make(map[string]bool, len(in.IDs))
+		for _, id := range in.IDs {
+			named[id] = true
+		}
+		// Each id once, sorted: an id named twice is exported once, so the
+		// export is text Import reads.
+		ids = sortedIDs(named)
 	}
 	var missing []string
 	for _, id := range ids {
@@ -326,6 +345,10 @@ func (o *Orchestrator) Import(ctx context.Context, in *ImportInput) (*ImportOutp
 	out := &ImportOutput{}
 	var fresh []string
 	for _, id := range sortedIDs(incoming) {
+		if !idPattern.MatchString(id) {
+			out.Errors = append(out.Errors, dungeons.FieldError{Path: pathPrefix + id, Message: idRefusal(id)})
+			continue
+		}
 		have, ok := list[id]
 		if !ok {
 			list[id] = incoming[id].Words
@@ -354,10 +377,16 @@ func (o *Orchestrator) Import(ctx context.Context, in *ImportInput) (*ImportOutp
 	for _, id := range fresh {
 		add = append(add, incoming[id])
 	}
-	_, err = o.statuses.Import(ctx, &worldstatuses.ImportInput{WorldID: in.Caller.WorldID, Owner: in.Caller.PlayerID, Entries: add})
+	stored, err := o.statuses.Import(ctx, &worldstatuses.ImportInput{WorldID: in.Caller.WorldID, Owner: in.Caller.PlayerID, Entries: add})
 	if err != nil {
 		return nil, err
 	}
+	// The store's answer, decided inside its transaction, is what happened:
+	// an entry another write landed with the same words between the read
+	// above and the write is unchanged, not added (and not the caller's).
+	out.Added = stored.Added
+	out.Unchanged = append(out.Unchanged, stored.Unchanged...)
+	sort.Strings(out.Unchanged)
 	return out, nil
 }
 
@@ -473,9 +502,24 @@ func textOf(e worldstatuses.Entry) string {
 	return string(b)
 }
 
+// idRefusal is an imported id's refusal, in words an author who wrote the
+// rulebook's own snake_case reads the rule from.
+func idRefusal(id string) string {
+	hint := strings.NewReplacer("_", "-", " ", "-").Replace(strings.ToLower(id))
+	msg := fmt.Sprintf("status id %q: %s", id, ErrInvalidID.Error())
+	if idPattern.MatchString(hint) {
+		msg += fmt.Sprintf(", such as %q", hint)
+	}
+	return msg
+}
+
 // readList reads list text, a root `statuses:` mapping and nothing else,
-// into id to entry: each entry's words as the author wrote them under the
-// id (Text, the lines cut verbatim from the text and dedented) and as JSON.
+// into id to entry: each entry's words as JSON, and as the author wrote them
+// (Text): the comment block above its id, then the lines under its id,
+// dedented. Text that does not read back on its own as the same words (a
+// flow mapping across lines, an anchor or tag on the id's line, a merge of
+// another entry's anchor, a flow list of entries) is replaced by the words
+// written as YAML, so every stored entry exports as text Import reads.
 func readList(text []byte) (map[string]worldstatuses.Entry, error) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal(text, &doc); err != nil {
@@ -515,36 +559,72 @@ func readList(text []byte) (map[string]worldstatuses.Entry, error) {
 		if i+2 < len(statuses.Content) {
 			end = statuses.Content[i+2].Line - 1
 		}
-		text := cut(lines, key, value, end)
-		if statuses.Style&yaml.FlowStyle != 0 {
-			// A flow list shares its lines between entries: no entry's
-			// text can be cut from it, so each is written out as YAML.
-			text = textOf(worldstatuses.Entry{Words: b})
+		entryText := cut(&cutInput{lines: lines, key: key, value: value, end: end})
+		if !standsAlone(id, entryText, b) {
+			entryText = textOf(worldstatuses.Entry{Words: b})
 		}
-		out[id] = worldstatuses.Entry{ID: id, Text: text, Words: b}
+		out[id] = worldstatuses.Entry{ID: id, Text: entryText, Words: b}
 	}
 	return out, nil
 }
 
-// cut is the text of one entry's words: on the key's own line (a flow
-// mapping) the rest of that line; otherwise the lines after the key up to
-// end (exclusive, 0-based), less the comments and blank lines just above
-// the next key at the key's own indent (which belong to it), dedented.
-func cut(lines []string, key, value *yaml.Node, end int) string {
-	if value.Line == key.Line {
-		return strings.TrimSpace(lines[value.Line-1][value.Column-1:]) + "\n"
+// standsAlone reports whether text, written under id as an export writes
+// it, reads back as the same words: the entry's text is a status on its own,
+// and an export of it is text Import reads.
+func standsAlone(id, text string, words json.RawMessage) bool {
+	var back struct {
+		Statuses map[string]any `yaml:"statuses"`
 	}
-	start := key.Line // 0-based index of the line after the key
-	for end > start {
-		line := lines[end-1]
-		trimmed := strings.TrimSpace(line)
-		if trimmed == "" || (strings.HasPrefix(trimmed, "#") && indentOf(line) < key.Column) {
-			end--
-			continue
-		}
-		break
+	if err := yaml.Unmarshal(writeList(map[string]string{id: text}, []string{id}), &back); err != nil {
+		return false
 	}
-	body := lines[start:end]
+	alone, ok := back.Statuses[id]
+	if !ok || len(back.Statuses) != 1 {
+		return false
+	}
+	b, err := json.Marshal(alone)
+	if err != nil {
+		return false
+	}
+	same, err := worldstatuses.SameWords(b, words)
+	return err == nil && same
+}
+
+type cutInput struct {
+	lines      []string
+	key, value *yaml.Node
+	// end is the 0-based index one past the entry's last line: the next
+	// key's line, or the end of the text.
+	end int
+}
+
+// cut is the text of one entry as its author wrote it: the comment block
+// above its key (the comments and blank lines between the previous entry
+// and this key, at or left of the key's indent, dedented to the key; above
+// the first key the block stops at `statuses:`, so a file's header is no
+// entry's), then
+// its words: on the key's own line (a flow mapping) the rest of that line,
+// otherwise the lines after the key up to end, less the block above the
+// next key (which is the next entry's), dedented.
+func cut(in *cutInput) string {
+	keyIndent := in.key.Column - 1
+	var b strings.Builder
+	for _, line := range commentsAbove(in.lines, in.key.Line-1, keyIndent) {
+		b.WriteString(trimIndent(line, keyIndent))
+		b.WriteString("\n")
+	}
+	if in.value.Line == in.key.Line {
+		b.WriteString(strings.TrimSpace(in.lines[in.value.Line-1][in.value.Column-1:]))
+		b.WriteString("\n")
+		return b.String()
+	}
+	start := in.key.Line // 0-based index of the line after the key
+	end := in.end
+	end -= len(commentsAbove(in.lines[:end], end, keyIndent))
+	for end > start && strings.TrimSpace(in.lines[end-1]) == "" {
+		end--
+	}
+	body := in.lines[start:end]
 	least := -1
 	for _, line := range body {
 		if strings.TrimSpace(line) == "" {
@@ -554,15 +634,46 @@ func cut(lines []string, key, value *yaml.Node, end int) string {
 			least = n
 		}
 	}
-	var b strings.Builder
 	for _, line := range body {
-		if len(line) >= least && least > 0 {
-			line = line[least:]
-		}
-		b.WriteString(strings.TrimRight(line, " \t"))
+		b.WriteString(strings.TrimRight(trimIndent(line, least), " \t"))
 		b.WriteString("\n")
 	}
 	return b.String()
+}
+
+// commentsAbove is the comment block just above lines[at] (at is a 0-based
+// index): the run of comment lines at or left of indent, and the blank lines
+// among them, with blank lines at either end left out.
+func commentsAbove(lines []string, at, indent int) []string {
+	from := at
+	for from > 0 {
+		line := lines[from-1]
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || (strings.HasPrefix(trimmed, "#") && indentOf(line) <= indent) {
+			from--
+			continue
+		}
+		break
+	}
+	block := lines[from:at]
+	for len(block) > 0 && strings.TrimSpace(block[0]) == "" {
+		block = block[1:]
+	}
+	for len(block) > 0 && strings.TrimSpace(block[len(block)-1]) == "" {
+		block = block[:len(block)-1]
+	}
+	return block
+}
+
+// trimIndent drops up to n leading spaces.
+func trimIndent(line string, n int) string {
+	if n <= 0 {
+		return line
+	}
+	if lead := indentOf(line); lead < n {
+		n = lead
+	}
+	return line[n:]
 }
 
 // indentOf counts a line's leading spaces.
@@ -571,8 +682,8 @@ func indentOf(line string) int {
 }
 
 // writeList writes ids of list (id to words as YAML text) as list text: a
-// root `statuses:`, each id under it, each entry's text verbatim beneath its
-// id, indented.
+// root `statuses:`, each id under it with its text's leading comment block
+// above the id and the rest beneath it, indented, as readList cuts it.
 func writeList(list map[string]string, ids []string) []byte {
 	if len(ids) == 0 {
 		return []byte("statuses: {}\n")
@@ -580,16 +691,27 @@ func writeList(list map[string]string, ids []string) []byte {
 	var b strings.Builder
 	b.WriteString("statuses:\n")
 	for _, id := range ids {
-		b.WriteString("  " + id + ":\n")
-		for _, line := range strings.Split(strings.TrimRight(list[id], "\n"), "\n") {
-			if line == "" {
-				b.WriteString("\n")
-				continue
-			}
-			b.WriteString("    " + line + "\n")
+		lines := strings.Split(strings.TrimRight(list[id], "\n"), "\n")
+		lead := 0
+		for lead < len(lines) && (strings.HasPrefix(strings.TrimSpace(lines[lead]), "#") || strings.TrimSpace(lines[lead]) == "") {
+			lead++
 		}
+		writeIndented(&b, lines[:lead], "  ")
+		b.WriteString("  " + id + ":\n")
+		writeIndented(&b, lines[lead:], "    ")
 	}
 	return []byte(b.String())
+}
+
+// writeIndented writes each line under prefix; a blank line stays blank.
+func writeIndented(b *strings.Builder, lines []string, prefix string) {
+	for _, line := range lines {
+		if line == "" {
+			b.WriteString("\n")
+			continue
+		}
+		b.WriteString(prefix + line + "\n")
+	}
 }
 
 // blockStyle clears the flow and quoting style JSON gave a node and its
