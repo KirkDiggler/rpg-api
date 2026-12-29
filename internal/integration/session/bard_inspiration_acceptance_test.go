@@ -231,7 +231,8 @@ type posedSwing struct {
 }
 
 // The presentation token identifies the swing. The pre-choice terms are a
-// prefix, not a second throw, even for a witness catching up after the answer.
+// prefix even for a witness catching up after the answer. This checks the
+// wire representation, not the number of draws from the constant roller.
 func (s *posedSwing) requireFinalTerms(t *testing.T, added int) {
 	t.Helper()
 	for member, ctx := range map[string]context.Context{"alice": s.fighter, "bella": s.bardCtx} {
