@@ -15,7 +15,7 @@ Slice [rpg-project#1955](https://github.com/KirkDiggler/rpg-project/issues/1955)
 
 ## Found
 
-- With the session at `458573ca2c82`, druid and wizard still have no offerable level 2: the rulebook offers their subclass requirement with no options, so the stale #1767 reason in `classesWithNoOfferableLevelTwo` no longer names the cause — [gap](https://github.com/KirkDiggler/rpg-project/issues/1955#issuecomment-8202561409).
+- Druid and wizard still have no offerable level 2 with subclass-as-a-choice in the session: none of their subclasses has grants (`classes.SubclassHasGrants` is false for circle-land, circle-moon and all eight wizard traditions), so the rulebook offers the choice with no options. The comment and reason strings in `classesWithNoOfferableLevelTwo` now say so; keys and assertions unchanged, ruled by the lead — [gap](https://github.com/KirkDiggler/rpg-project/issues/1955#issuecomment-8202561409).
 - `classes.Subclass` and `core.ID` are both aliases of `string`; a conversion between them is flagged by `unconvert` — [#1421](https://github.com/KirkDiggler/rpg-api/pull/1421).
 - A booted server over its own Redis answers `GetNextLevel` for a level 2 fighter at 900 experience with `fighter-archetype` → `[SUBCLASS_CHAMPION]`, and `LevelUp` with Champion returns `CONDITION_ID_IMPROVED_CRITICAL` — [#1421](https://github.com/KirkDiggler/rpg-api/pull/1421).
 
