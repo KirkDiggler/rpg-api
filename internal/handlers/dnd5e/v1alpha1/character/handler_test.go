@@ -18,6 +18,7 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/races"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/shared"
+	tkstatus "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 
 	dnd5ev1alpha1 "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/v1alpha1"
 	"github.com/KirkDiggler/rpg-api/internal/apierr"
@@ -531,6 +532,9 @@ func (s *HandlerTestSuite) TestEquipItem_ReturnsPersistedPostStateWithoutRefetch
 			PreviousItemID: "handaxe",
 			Character:      postState,
 			ArmorClass:     &dnd5ecombat.ACBreakdown{Total: 14},
+			View: &character.View{Statuses: []tkstatus.StatusRow{
+				{Ref: tkstatus.RefOf("fighting_style_defense"), Title: "Defense"},
+			}},
 		}, nil)
 	s.mockService.EXPECT().
 		GetCharacter(s.ctx, &character.GetCharacterInput{CharacterID: "char-equip"}).
@@ -548,6 +552,8 @@ func (s *HandlerTestSuite) TestEquipItem_ReturnsPersistedPostStateWithoutRefetch
 	s.Equal("modular-fantasy-hero:hair:38", resp.GetCharacter().GetAppearance().GetHair().GetScalp().GetStyleRef())
 	s.Equal("handaxe", resp.GetPreviouslyEquippedItem().GetItemId())
 	s.Equal(int32(14), resp.GetCharacter().GetCombatStats().GetArmorClass())
+	s.Require().Len(resp.GetCharacter().GetActiveConditions(), 1, "the saved record's statuses, as the view read them")
+	s.Equal("Defense", resp.GetCharacter().GetActiveConditions()[0].GetName())
 }
 
 func (s *HandlerTestSuite) TestUnequipItem_ReturnsPersistedPostStateWithoutRefetch() {
@@ -571,6 +577,7 @@ func (s *HandlerTestSuite) TestUnequipItem_ReturnsPersistedPostStateWithoutRefet
 			UnequippedItemID: "longsword",
 			Character:        postState,
 			ArmorClass:       &dnd5ecombat.ACBreakdown{Total: 11},
+			View:             &character.View{},
 		}, nil)
 	s.mockService.EXPECT().
 		GetCharacter(s.ctx, &character.GetCharacterInput{CharacterID: "char-unequip"}).
@@ -642,4 +649,23 @@ func (s *HandlerTestSuite) TestUpdateClassKeepsNatureCantripSeparate() {
 		},
 	})
 	s.ErrorIs(err, stop)
+}
+
+// TestEquipItem_AnOutputWithoutItsViewIsInternal: the saved record's statuses
+// ride the orchestrator's view; an answer without one is a defect, refused
+// rather than sent with no conditions.
+func (s *HandlerTestSuite) TestEquipItem_AnOutputWithoutItsViewIsInternal() {
+	s.mockService.EXPECT().
+		EquipItem(s.ctx, gomock.Any()).
+		Return(&character.EquipItemOutput{
+			Character:  &entities.Character{Data: &toolkitchar.Data{ID: "char-equip", PlayerID: "player-1"}},
+			ArmorClass: &dnd5ecombat.ACBreakdown{Total: 14},
+		}, nil)
+
+	_, err := s.handler.EquipItem(s.ctx, &dnd5ev1alpha1.EquipItemRequest{
+		CharacterId: "char-equip",
+		ItemId:      "longsword",
+		Slot:        dnd5ev1alpha1.EquipmentSlot_EQUIPMENT_SLOT_MAIN_HAND,
+	})
+	s.Equal(codes.Internal, status.Code(err), "%v", err)
 }

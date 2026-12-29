@@ -653,7 +653,7 @@ func (h *Handler) FinalizeDraft(
 	}
 
 	// Convert toolkit character to proto
-	protoChar, err := convertCharacterToProto(output.Character, output.ArmorClass)
+	protoChar, err := convertCharacterToProto(output.Character, output.ArmorClass, output.Statuses)
 	if err != nil {
 		return nil, apierr.WrapWithCode(err, apierr.CodeInternal, errConvertCharacterToProto)
 	}
@@ -694,6 +694,7 @@ func (h *Handler) GetCharacter(
 	protoCharacter, err := ConvertCharacterDataToProto(&CharacterProtoInput{
 		Data:       result.Character.Data,
 		ArmorClass: result.ArmorClass,
+		Statuses:   result.Statuses,
 	})
 	if err != nil {
 		return nil, status.Error(codes.Internal, "failed to get character")
@@ -740,6 +741,7 @@ func (h *Handler) ListCharacters(
 		protoChar, convErr := ConvertCharacterDataToProto(&CharacterProtoInput{
 			Data:       charEntity.Data,
 			ArmorClass: output.ArmorClasses[charEntity.Data.ID],
+			Statuses:   output.Statuses[charEntity.Data.ID],
 		})
 		if convErr != nil {
 			return nil, listCharactersRPCError(convErr)
@@ -1074,7 +1076,7 @@ func (h *Handler) EquipItem(
 	if err != nil {
 		return nil, equipVerbError(err)
 	}
-	if equipResult == nil || equipResult.Character == nil || equipResult.Character.Data == nil {
+	if equipResult == nil || equipResult.Character == nil || equipResult.Character.Data == nil || equipResult.View == nil {
 		return nil, equipmentRPCError(errors.New("equip item returned no persisted character"))
 	}
 
@@ -1083,6 +1085,7 @@ func (h *Handler) EquipItem(
 	protoChar, err := ConvertCharacterDataToProto(&CharacterProtoInput{
 		Data:       equipResult.Character.Data,
 		ArmorClass: equipResult.ArmorClass,
+		Statuses:   equipResult.View.Statuses,
 	})
 	if err != nil {
 		return nil, equipmentRPCError(err)
@@ -1130,13 +1133,14 @@ func (h *Handler) UnequipItem(
 	if err != nil {
 		return nil, equipVerbError(err)
 	}
-	if unequipResult == nil || unequipResult.Character == nil || unequipResult.Character.Data == nil {
+	if unequipResult == nil || unequipResult.Character == nil || unequipResult.Character.Data == nil || unequipResult.View == nil {
 		return nil, equipmentRPCError(errors.New("unequip item returned no persisted character"))
 	}
 
 	protoChar, err := ConvertCharacterDataToProto(&CharacterProtoInput{
 		Data:       unequipResult.Character.Data,
 		ArmorClass: unequipResult.ArmorClass,
+		Statuses:   unequipResult.View.Statuses,
 	})
 	if err != nil {
 		return nil, equipmentRPCError(err)

@@ -256,7 +256,7 @@ func (h *Handler) characterDataFromEntity(
 	ctx context.Context,
 	data *tkcharacter.Data,
 ) (*encounterv2pb.CharacterData, error) {
-	projected, err := orchcharacter.ProjectView(ctx, &orchcharacter.ProjectViewInput{Data: data})
+	projected, err := h.characterService.ProjectView(ctx, &orchcharacter.ProjectViewInput{Data: data})
 	if err != nil {
 		return nil, characterRPCError(err)
 	}

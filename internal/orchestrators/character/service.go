@@ -12,6 +12,7 @@ import (
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/combat"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/customization"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/races"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 )
 
 //go:generate mockgen -destination=mock/mock_service.go -package=charactermock github.com/KirkDiggler/rpg-api/internal/orchestrators/character Service
@@ -50,6 +51,9 @@ type Service interface {
 	GetCharacterRecord(ctx context.Context, input *GetCharacterRecordInput) (*GetCharacterRecordOutput, error)
 	ListCharacters(ctx context.Context, input *ListCharactersInput) (*ListCharactersOutput, error)
 	DeleteCharacter(ctx context.Context, input *DeleteCharacterInput) (*DeleteCharacterOutput, error)
+	// ProjectView is a stored sheet's detached projection, read in the game
+	// of the world its character is in.
+	ProjectView(ctx context.Context, input *ProjectViewInput) (*ProjectViewOutput, error)
 
 	// Equipment management (equipment slots are part of character.Data)
 	EquipItem(ctx context.Context, input *EquipItemInput) (*EquipItemOutput, error)
@@ -212,6 +216,9 @@ type FinalizeDraftOutput struct {
 	// ArmorClass is the saved sheet's armour class, folded through the
 	// resolution door. Nothing stores it; nil is never a valid answer.
 	ArmorClass *combat.ACBreakdown
+
+	// Statuses is the saved sheet's held status rows, read in its game.
+	Statuses []status.StatusRow
 }
 
 // ListRacesInput lists available races
@@ -291,6 +298,10 @@ type GetCharacterOutput struct {
 	// ArmorClass is the stored sheet's armour class, folded through the
 	// resolution door at this read. The repository stores none (#538 R1, R7).
 	ArmorClass *combat.ACBreakdown
+
+	// Statuses is the sheet's held status rows, read at this read in the game
+	// of the world its character is in.
+	Statuses []status.StatusRow
 }
 
 // GetCharacterRecordInput reads one stored character record.
@@ -352,6 +363,10 @@ type ListCharactersOutput struct {
 	// list is whole or it is an error: one sheet the door refuses fails the
 	// list (#538 R11), so a listed character missing from this map is a bug.
 	ArmorClasses map[string]*combat.ACBreakdown
+
+	// Statuses holds every listed character's held status rows, keyed by
+	// character ID, each read in that character's game.
+	Statuses map[string][]status.StatusRow
 
 	NextPageToken string
 	TotalSize     int

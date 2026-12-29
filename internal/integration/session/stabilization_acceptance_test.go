@@ -12,6 +12,12 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resources"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/saves"
+	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
+
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
 	characterpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/v1alpha2/character"
@@ -20,11 +26,6 @@ import (
 	characterhandler "github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/v2/character"
 	sessionorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/session"
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resources"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/saves"
-	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/spells"
 )
 
 type stabilizationDice struct{ calls atomic.Int32 }
@@ -54,7 +55,7 @@ func TestAcceptance_Stabilization(t *testing.T) {
 
 			roller := &stabilizationDice{}
 			reopen := func() {
-				orch, openErr := sessionorch.New(sessionorch.Config{Redis: h.redis, Characters: h.charRepo, Dice: roller, TurnDriver: sdk.Pass{}})
+				orch, openErr := sessionorch.New(sessionorch.Config{Redis: h.redis, WorldStatuses: worldStatusesOn(h.redis), Characters: h.charRepo, Dice: roller, TurnDriver: sdk.Pass{}})
 				require.NoError(t, openErr)
 				h.manager = orch
 				h.handler, openErr = sessionhandler.New(&sessionhandler.HandlerConfig{Manager: orch.Manager, Characters: h.charRepo})

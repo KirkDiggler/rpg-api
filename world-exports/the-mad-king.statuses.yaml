@@ -1,0 +1,66 @@
+# The castle's five world statuses, as an export of a world's list
+# (rpg-project#1932): a root `statuses:` mapping each id to the status's
+# words, the text AuthoringService.ExportWorldStatuses writes and
+# ImportWorldStatuses reads. The castle (content/the-mad-king.yaml) names
+# these and writes none of their words; a world plays it once its list has
+# them. An environment imports it with the seed tool, which embeds it:
+#
+#   go run ./cmd/sandboxseed -address localhost:8080 -fixture world-statuses
+#
+# and an author with:
+#
+#   make import-world-statuses FILE=world-exports/the-mad-king.statuses.yaml
+#
+# This directory is not content: the registry never loads it as a site, and
+# the server never reads it (cmd/server's TestTheServerNeverReadsAWorldExport).
+statuses:
+  # The walk to the cells (rpg-project#989): a fade, the words, five rounds,
+  # and the cells. Where it sets its holder down is the giving's `place`.
+  marched-to-the-cells:
+    name: Marched to the cells
+    when_given:
+      - fade_out
+      - words: The guards march you to the cells.
+      - rounds: 5
+      - relocate
+      - fade_in
+  # The kitchen's two rewards (rpg-project#1024): warmed up (+1 initiative)
+  # and feasted (+2 maximum hit points, 2 healed when first given), each until
+  # the run ends. Neither stacks with itself; the two can be held together.
+  warmed-up:
+    name: Warmed up
+    changes:
+      - initiative: 1
+    maintenance:
+      - ends_on: run
+    again: refused
+  feasted:
+    name: Feasted
+    changes:
+      - max_hit_points: 2
+    when_given:
+      - heal: 2
+    maintenance:
+      - ends_on: run
+    again: refused
+  # The chapel benefit (rpg-project#1036): advantage on ability checks, not on
+  # attacks or saving throws, until the run ends. It does not stack.
+  prayed:
+    name: Prayed
+    changes:
+      - advantage: checks
+    maintenance:
+      - ends_on: run
+    again: refused
+  # The hold (rpg-project#990): the held cannot move by their own will; they
+  # can still speak and fight. It ends when they are moved (marched to the
+  # cells), when a fight they are in starts, or with their run.
+  held:
+    name: Held
+    changes:
+      - cannot: [move]
+    maintenance:
+      - ends_on: relocated
+      - ends_on: fight starts
+      - ends_on: run
+    again: refused

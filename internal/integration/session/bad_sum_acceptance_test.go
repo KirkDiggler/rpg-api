@@ -21,6 +21,7 @@ import (
 	lobbyhandler "github.com/KirkDiggler/rpg-api/internal/handlers/dnd5e/lobby/v1alpha1"
 	authoringorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/authoring"
 	lobbyorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/lobby"
+	worldstatusorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/worldstatus"
 	"github.com/KirkDiggler/rpg-api/internal/pkg/idgen"
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 	lobbyrepo "github.com/KirkDiggler/rpg-api/internal/repositories/lobby"
@@ -52,13 +53,16 @@ func newBadSumScene(t *testing.T, registryFor func(dungeons.Registry) dungeons.R
 	shipped, err := dungeons.NewFileRegistry(dir, projector)
 	require.NoError(t, err)
 	registry, err := dungeons.NewRegistry(&dungeons.RegistryConfig{
-		Shipped: shipped, World: dungeonstest.WorldStore(t), Authoring: true, Projector: projector,
+		WorldStatuses: worldStatusesOn(h.redis),
+		Shipped:       shipped, World: dungeonstest.WorldStore(t), Authoring: true, Projector: projector,
 	})
 	require.NoError(t, err)
 
 	aOrch, err := authoringorch.New(&authoringorch.Config{Dungeons: registry})
 	require.NoError(t, err)
-	authoring, err := authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: aOrch})
+	wsOrch, err := worldstatusorch.New(&worldstatusorch.Config{Statuses: worldStatusesOn(h.redis), Sites: registry})
+	require.NoError(t, err)
+	authoring, err := authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: aOrch, WorldStatuses: wsOrch})
 	require.NoError(t, err)
 
 	broker := lobbyorch.NewBroker()

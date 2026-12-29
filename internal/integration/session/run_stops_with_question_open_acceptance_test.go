@@ -2,31 +2,19 @@ package session_test
 
 import (
 	"context"
-	"encoding/json"
 	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/KirkDiggler/rpg-toolkit/core"
-
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
 	"github.com/KirkDiggler/rpg-api/internal/sessionworld"
 )
 
-// storedConditionIDs is the ids of the conditions a member's STORED sheet holds.
+// storedConditionIDs is the ids of the statuses a member's STORED sheet holds.
 func storedConditionIDs(t *testing.T, h *acceptanceHarness, id string) []string {
 	t.Helper()
-	var ids []string
-	for _, raw := range storedSheetOf(t, h.charRepo, id).Conditions {
-		var peek struct {
-			Ref *core.Ref `json:"ref"`
-		}
-		if json.Unmarshal(raw, &peek) == nil && peek.Ref != nil {
-			ids = append(ids, peek.Ref.ID)
-		}
-	}
-	return ids
+	return heldIDs(storedSheetOf(t, h.charRepo, id).Statuses)
 }
 
 // requireCleanSheets fails unless both stored sheets are read and hold no cast.

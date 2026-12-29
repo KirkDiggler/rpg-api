@@ -83,7 +83,7 @@ func newTakeScene(t *testing.T, withCleric bool) *takeScene {
 	}
 	dungeon, err := sessionworld.Compile(takeSiteYAML(t))
 	require.NoError(t, err)
-	_, err = h.manager.Manager.Launch(context.Background(), &sdk.LaunchInput{
+	_, err = h.launchInWorld(&sdk.LaunchInput{
 		Session: takeRun, Dungeon: dungeon.Spec, DungeonKey: takeSite, Party: []string{"alice", second},
 	})
 	require.NoError(t, err)

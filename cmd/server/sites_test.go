@@ -41,7 +41,7 @@ func TestBoot_ShippedSitesCompileOnceThroughTheProvider(t *testing.T) {
 	chars, err := characterrepo.NewRedis(&characterrepo.RedisConfig{Client: client})
 	require.NoError(t, err)
 	orch, err := sessionorch.New(sessionorch.Config{
-		Redis: client, Characters: chars, TTL: time.Hour, Sites: sites,
+		Redis: client, WorldStatuses: worldStatusesOn(client), Characters: chars, TTL: time.Hour, Sites: sites,
 		PresentationIDs: idgen.NewSequential("presentation"),
 	})
 	require.NoError(t, err)

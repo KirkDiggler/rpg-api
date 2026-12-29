@@ -19,20 +19,26 @@ import (
 	"github.com/KirkDiggler/rpg-api/internal/entities"
 	orchcharacter "github.com/KirkDiggler/rpg-api/internal/orchestrators/character"
 	charactermock "github.com/KirkDiggler/rpg-api/internal/orchestrators/character/mock"
+	dicemock "github.com/KirkDiggler/rpg-api/internal/orchestrators/dice/mock"
+	idgenmock "github.com/KirkDiggler/rpg-api/internal/pkg/idgen/mock"
+	characterrepomock "github.com/KirkDiggler/rpg-api/internal/repositories/character/mock"
+	draftmock "github.com/KirkDiggler/rpg-api/internal/repositories/character_draft/mock"
 	"github.com/KirkDiggler/rpg-api/internal/testsupport/levelfixture"
 	coreResources "github.com/KirkDiggler/rpg-toolkit/core/resources"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/abilities"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/classes"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/combat"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/conditions"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/currency"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/equipment"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/features"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/fightingstyles"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/races"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resources"
+	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/shared"
+	tkstatus "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/weapons"
 )
 
@@ -45,6 +51,7 @@ type HandlerTestSuite struct {
 	ctrl        *gomock.Controller
 	mockService *charactermock.MockService
 	handler     *Handler
+	viewer      *orchcharacter.Orchestrator
 	ctx         context.Context
 
 	testCharacterID string
@@ -65,6 +72,39 @@ func (s *HandlerTestSuite) SetupTest() {
 	var err error
 	s.handler, err = New(&HandlerConfig{CharacterService: s.mockService})
 	s.Require().NoError(err)
+
+	// The projection is the orchestrator's (a character no run holds reads in
+	// the rulebook's game); the handler is tested as the translator around it.
+	s.viewer, err = orchcharacter.New(&orchcharacter.Config{
+		DraftRepo:        draftmock.NewMockRepository(s.ctrl),
+		CharacterRepo:    characterrepomock.NewMockRepository(s.ctrl),
+		DiceService:      dicemock.NewMockService(s.ctrl),
+		IDGenerator:      idgenmock.NewMockGenerator(s.ctrl),
+		DraftIDGenerator: idgenmock.NewMockGenerator(s.ctrl),
+		Equipment:        unusedEquipment{},
+		StatusGames:      rulebookStatusGames{},
+	})
+	s.Require().NoError(err)
+	s.mockService.EXPECT().ProjectView(gomock.Any(), gomock.Any()).DoAndReturn(s.viewer.ProjectView).AnyTimes()
+}
+
+// rulebookStatusGames reads every character in the rulebook's game.
+type rulebookStatusGames struct{}
+
+func (rulebookStatusGames) GameOf(context.Context, *orchcharacter.GameOfInput) (*orchcharacter.GameOfOutput, error) {
+	return &orchcharacter.GameOfOutput{Game: tkstatus.RulebookGame()}, nil
+}
+
+// unusedEquipment is the viewer's required equipment capability; the viewer
+// only projects, so it is never asked.
+type unusedEquipment struct{}
+
+func (unusedEquipment) Equip(context.Context, *sdk.EquipInput) (*sdk.EquipOutput, error) {
+	return nil, errors.New("viewer never equips")
+}
+
+func (unusedEquipment) Unequip(context.Context, *sdk.UnequipInput) (*sdk.UnequipOutput, error) {
+	return nil, errors.New("viewer never unequips")
 }
 
 func (s *HandlerTestSuite) TearDownTest() {
@@ -122,11 +162,7 @@ func (s *HandlerTestSuite) fighterCharacterEntity() *entities.Character {
 					CharacterID: s.testCharacterID,
 				}),
 			},
-			Conditions: []json.RawMessage{
-				s.mustJSON(conditions.FightingStyleDefenseData{
-					Ref: refs.Conditions.FightingStyleDefense(), MemberID: s.testCharacterID,
-				}),
-			},
+			Statuses: s.fightingStyleDefense(),
 			Resources: map[coreResources.ResourceKey]character.RecoverableResourceData{
 				resources.ActionSurge: {Current: 1, Maximum: 1, ResetType: coreResources.ResetShortRest},
 				resources.HitDice:     {Current: 2, Maximum: 3, ResetType: coreResources.ResetLongRest},
@@ -136,6 +172,21 @@ func (s *HandlerTestSuite) fighterCharacterEntity() *entities.Character {
 	}
 }
 
+// fightingStyleDefense is what a level-3 defense fighter holds, made the way
+// creation makes it.
+func (s *HandlerTestSuite) fightingStyleDefense() []tkstatus.Data {
+	defense := fightingstyles.Defense
+	out, err := character.StatusesAtLevel(&character.StatusesAtLevelInput{
+		Class: classes.Fighter, Level: 3, FightingStyle: &defense, Race: races.Human,
+		Scores: shared.AbilityScores{
+			abilities.STR: 16, abilities.DEX: 12, abilities.CON: 14,
+			abilities.INT: 10, abilities.WIS: 10, abilities.CHA: 10,
+		},
+	})
+	s.Require().NoError(err)
+	return out.Statuses
+}
+
 func (s *HandlerTestSuite) mustJSON(value any) json.RawMessage {
 	raw, err := json.Marshal(value)
 	s.Require().NoError(err)
@@ -143,7 +194,7 @@ func (s *HandlerTestSuite) mustJSON(value any) json.RawMessage {
 }
 
 func (s *HandlerTestSuite) project(data *character.Data) *orchcharacter.View {
-	out, err := orchcharacter.ProjectView(s.ctx, &orchcharacter.ProjectViewInput{Data: data})
+	out, err := s.viewer.ProjectView(s.ctx, &orchcharacter.ProjectViewInput{Data: data})
 	s.Require().NoError(err)
 	s.Require().NotNil(out)
 	return out.View
@@ -443,7 +494,7 @@ func (s *HandlerTestSuite) TestGetCharacterData_Success() {
 	}
 	s.Require().NotNil(defense, "the fighting style rides the character data")
 	s.Assert().Equal("dnd5e", defense.GetRef().GetModule())
-	s.Assert().Equal("conditions", defense.GetRef().GetType())
+	s.Assert().Equal("statuses", defense.GetRef().GetType())
 	s.Assert().Nil(defense.SourceMember)
 
 	s.Require().Len(cd.GetResources(), 3)
@@ -499,6 +550,7 @@ func (s *HandlerTestSuite) TestBuildCharacterData_FourBuildStatusMapping() {
 		classID    classes.Class
 		raceID     races.Race
 		status     *character.StatusView
+		statuses   []tkstatus.StatusRow
 		featureRef string
 		resource   string
 	}{
@@ -511,11 +563,9 @@ func (s *HandlerTestSuite) TestBuildCharacterData_FourBuildStatusMapping() {
 					Ref: *refs.Features.SecondWind(), Name: "Second Wind",
 					ResourceKey: resourceKey(resources.SecondWind),
 				}},
-				Conditions: []character.ConditionView{{
-					Ref: *refs.Conditions.FightingStyleDefense(), Name: "Defense",
-				}},
 				Resources: []character.ResourceView{{Key: resources.SecondWind, Name: "Second Wind", Current: 1, Maximum: 1}},
 			},
+			statuses:   []tkstatus.StatusRow{{Ref: tkstatus.RefOf("fighting_style_defense"), Title: "Defense"}},
 			featureRef: refs.Features.SecondWind().String(),
 			resource:   string(resources.SecondWind),
 		},
@@ -524,10 +574,10 @@ func (s *HandlerTestSuite) TestBuildCharacterData_FourBuildStatusMapping() {
 			classID: classes.Barbarian,
 			raceID:  races.HalfOrc,
 			status: &character.StatusView{
-				Features:   []character.FeatureView{{Ref: *refs.Features.Rage(), Name: "Rage", ResourceKey: resourceKey(resources.RageCharges)}},
-				Conditions: []character.ConditionView{{Ref: *refs.Conditions.Raging(), Name: "Raging", SourceMember: &source}},
-				Resources:  []character.ResourceView{{Key: resources.RageCharges, Name: "Rage", Current: 2, Maximum: 3}},
+				Features:  []character.FeatureView{{Ref: *refs.Features.Rage(), Name: "Rage", ResourceKey: resourceKey(resources.RageCharges)}},
+				Resources: []character.ResourceView{{Key: resources.RageCharges, Name: "Rage", Current: 2, Maximum: 3}},
 			},
+			statuses:   []tkstatus.StatusRow{{Ref: tkstatus.RefOf("raging"), Title: "Raging", Giver: source}},
 			featureRef: refs.Features.Rage().String(),
 			resource:   string(resources.RageCharges),
 		},
@@ -536,10 +586,10 @@ func (s *HandlerTestSuite) TestBuildCharacterData_FourBuildStatusMapping() {
 			classID: classes.Monk,
 			raceID:  races.Human,
 			status: &character.StatusView{
-				Features:   []character.FeatureView{{Ref: *refs.Features.FlurryOfBlows(), Name: "Flurry of Blows", ResourceKey: resourceKey(resources.Ki)}},
-				Conditions: []character.ConditionView{{Ref: *refs.Conditions.MartialArts(), Name: "Martial Arts"}},
-				Resources:  []character.ResourceView{{Key: resources.Ki, Name: "Ki", Current: 2, Maximum: 3}},
+				Features:  []character.FeatureView{{Ref: *refs.Features.FlurryOfBlows(), Name: "Flurry of Blows", ResourceKey: resourceKey(resources.Ki)}},
+				Resources: []character.ResourceView{{Key: resources.Ki, Name: "Ki", Current: 2, Maximum: 3}},
 			},
+			statuses:   []tkstatus.StatusRow{{Ref: tkstatus.RefOf("martial_arts"), Title: "Martial Arts"}},
 			featureRef: refs.Features.FlurryOfBlows().String(),
 			resource:   string(resources.Ki),
 		},
@@ -548,9 +598,9 @@ func (s *HandlerTestSuite) TestBuildCharacterData_FourBuildStatusMapping() {
 			classID: classes.Rogue,
 			raceID:  races.Halfling,
 			status: &character.StatusView{
-				Conditions: []character.ConditionView{{Ref: *refs.Conditions.SneakAttack(), Name: "Sneak Attack"}},
-				Resources:  []character.ResourceView{{Key: resources.HitDice, Name: "Hit Dice", Current: 2, Maximum: 3}},
+				Resources: []character.ResourceView{{Key: resources.HitDice, Name: "Hit Dice", Current: 2, Maximum: 3}},
 			},
+			statuses: []tkstatus.StatusRow{{Ref: tkstatus.RefOf("sneak_attack"), Title: "Sneak Attack"}},
 			resource: string(resources.HitDice),
 		},
 	}
@@ -560,6 +610,7 @@ func (s *HandlerTestSuite) TestBuildCharacterData_FourBuildStatusMapping() {
 			cd, err := BuildCharacterData(&orchcharacter.View{
 				Identity: orchcharacter.IdentityView{PlayerID: s.testPlayerID, ClassID: tc.classID, RaceID: tc.raceID},
 				Status:   tc.status,
+				Statuses: tc.statuses,
 			})
 			s.Require().NoError(err)
 			s.assertOwnerIdentity(cd, tc.classID, tc.raceID)
@@ -574,11 +625,13 @@ func (s *HandlerTestSuite) TestBuildCharacterData_FourBuildStatusMapping() {
 			s.Require().Len(cd.GetResources(), 1)
 			s.Equal(tc.resource, cd.GetResources()[0].GetKey())
 			if tc.name == "rogue" {
-				s.Equal("dnd5e:conditions:sneak_attack", protoRefString(cd.GetConditions()[0].GetRef()))
+				s.Equal("dnd5e:statuses:sneak_attack", protoRefString(cd.GetConditions()[0].GetRef()))
 			}
 			if tc.name == "barbarian" {
 				s.Require().NotNil(cd.GetConditions()[0].SourceMember)
 				s.Equal(source, cd.GetConditions()[0].GetSourceMember())
+			} else {
+				s.Nil(cd.GetConditions()[0].SourceMember, "no giver, no source member")
 			}
 		})
 	}

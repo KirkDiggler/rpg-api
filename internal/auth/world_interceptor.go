@@ -20,17 +20,22 @@ const guildSelectorHeader = "x-rpg-guild-id"
 // role interceptor installs the world for every classified game RPC; without
 // it, these are the methods that still get one.
 var worldScopedMethods = map[string]struct{}{
-	"/api.composition.v1alpha1.CompositionService/CreateComposition": {},
-	"/api.composition.v1alpha1.CompositionService/GetComposition":    {},
-	"/api.composition.v1alpha1.CompositionService/ListCompositions":  {},
-	"/api.composition.v1alpha1.CompositionService/DeleteComposition": {},
-	"/dnd5e.api.authoring.v1alpha1.AuthoringService/PutDungeon":      {},
-	"/dnd5e.api.authoring.v1alpha1.AuthoringService/GetDungeon":      {},
-	"/dnd5e.api.authoring.v1alpha1.AuthoringService/ListDungeons":    {},
-	"/dnd5e.api.authoring.v1alpha1.AuthoringService/DeleteDungeon":   {},
-	"/dnd5e.api.authoring.v1alpha1.AuthoringService/RenameDungeon":   {},
-	"/dnd5e.api.lobby.v1alpha1.LobbyService/ListDungeons":            {},
-	"/dnd5e.api.lobby.v1alpha1.LobbyService/StartEncounter":          {},
+	"/api.composition.v1alpha1.CompositionService/CreateComposition":     {},
+	"/api.composition.v1alpha1.CompositionService/GetComposition":        {},
+	"/api.composition.v1alpha1.CompositionService/ListCompositions":      {},
+	"/api.composition.v1alpha1.CompositionService/DeleteComposition":     {},
+	"/dnd5e.api.authoring.v1alpha1.AuthoringService/PutDungeon":          {},
+	"/dnd5e.api.authoring.v1alpha1.AuthoringService/GetDungeon":          {},
+	"/dnd5e.api.authoring.v1alpha1.AuthoringService/ListDungeons":        {},
+	"/dnd5e.api.authoring.v1alpha1.AuthoringService/DeleteDungeon":       {},
+	"/dnd5e.api.authoring.v1alpha1.AuthoringService/RenameDungeon":       {},
+	"/dnd5e.api.authoring.v1alpha1.AuthoringService/ListWorldStatuses":   {},
+	"/dnd5e.api.authoring.v1alpha1.AuthoringService/PutWorldStatus":      {},
+	"/dnd5e.api.authoring.v1alpha1.AuthoringService/DeleteWorldStatus":   {},
+	"/dnd5e.api.authoring.v1alpha1.AuthoringService/ExportWorldStatuses": {},
+	"/dnd5e.api.authoring.v1alpha1.AuthoringService/ImportWorldStatuses": {},
+	"/dnd5e.api.lobby.v1alpha1.LobbyService/ListDungeons":                {},
+	"/dnd5e.api.lobby.v1alpha1.LobbyService/StartEncounter":              {},
 }
 
 // UnaryWorldContextInterceptor installs trusted world context only for the

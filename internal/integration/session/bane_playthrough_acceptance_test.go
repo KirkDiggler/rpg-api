@@ -59,10 +59,14 @@ func newAcceptanceCharacterService(t *testing.T, h *acceptanceHarness) character
 		DiceSessionRepo: diceSessions, IDGenerator: idgen.NewSequential("roll"),
 	})
 	require.NoError(t, err)
+	// The production StatusGames over the session's door: a seated character
+	// reads in its run's world.
+	statusGames, err := characterorch.NewStatusGames(&characterorch.StatusGamesConfig{Worlds: h.manager.Manager})
+	require.NoError(t, err)
 	characters, err := characterorch.New(&characterorch.Config{
 		DraftRepo: drafts, CharacterRepo: h.charRepo, DiceService: diceService,
 		IDGenerator: idgen.NewSequential("character"), DraftIDGenerator: idgen.NewSequential("draft"),
-		Equipment: h.manager.Manager,
+		Equipment: h.manager.Manager, StatusGames: statusGames,
 	})
 	require.NoError(t, err)
 	return characters
@@ -243,7 +247,7 @@ func TestAcceptance_BaneCreationCastPaymentAndAffectedRoll(t *testing.T) {
 			castAct = cast
 		}
 		for _, result := range act.GetActivate().GetResults() {
-			if result.GetKind() == "condition-applied" && result.GetRef() == refs.Conditions.Baned().String() {
+			if result.GetKind() == statusGivenKind && result.GetRef() == statusRef(refs.Statuses.Baned().ID) {
 				baned = result
 				banedBy = act.GetActivate()
 			}
@@ -303,16 +307,23 @@ func TestAcceptance_BaneCreationCastPaymentAndAffectedRoll(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.NotNil(t, attack.GetCalculation())
+	// The die Bane takes off names the status it stands on (`baned`); the
+	// spell is the status's origin, which today's wire has no field for.
+	banedRef := statusRef(refs.Statuses.Baned().ID)
 	var bane *sessionpb.RollComponent
 	for _, component := range attack.GetCalculation().GetComponents() {
-		if component.GetSource().GetRef() == baneSpellRef {
+		if component.GetSource().GetRef() == banedRef {
 			bane = component
 			break
 		}
 	}
-	require.NotNil(t, bane, "the affected attack carries the Bane calculation component")
+	require.NotNil(t, bane, "the affected attack carries the Baned calculation component")
 	require.True(t, bane.GetSubtractDice())
 	require.Equal(t, bardID, bane.GetSource().GetSourceId(), "responsible source identity crosses the API")
+
+	// Baned came from the Bane spell: its origin, on the wire.
+	require.Equal(t, originRef, bane.GetSource().GetOriginKind())
+	require.Equal(t, baneSpellRef, bane.GetSource().GetOriginId(), "Baned came from the Bane spell")
 }
 
 func castRowForSession(

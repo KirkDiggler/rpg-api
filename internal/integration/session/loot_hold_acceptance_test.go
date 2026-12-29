@@ -62,7 +62,7 @@ func newLootScene(t *testing.T, pairs ...string) *lootScene {
 	}
 	dungeon, err := sessionworld.Compile(siteYAMLOf(t, lootSite, pairs...))
 	require.NoError(t, err)
-	_, err = h.manager.Manager.Launch(context.Background(), &sdk.LaunchInput{
+	_, err = h.launchInWorld(&sdk.LaunchInput{
 		Session: lootRun, Dungeon: dungeon.Spec, DungeonKey: lootSite, Party: []string{"alice", "bob"},
 	})
 	require.NoError(t, err)

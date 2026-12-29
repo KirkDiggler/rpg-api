@@ -131,6 +131,11 @@ func (s *PolicySuite) TestWritesRequireBuildAndRenderingReadsRequirePlay() {
 		authoringpb.AuthoringService_ListDungeons_FullMethodName:         auth.PermissionBuild,
 		authoringpb.AuthoringService_DeleteDungeon_FullMethodName:        auth.PermissionBuild,
 		authoringpb.AuthoringService_RenameDungeon_FullMethodName:        auth.PermissionBuild,
+		authoringpb.AuthoringService_ListWorldStatuses_FullMethodName:    auth.PermissionBuild,
+		authoringpb.AuthoringService_PutWorldStatus_FullMethodName:       auth.PermissionBuild,
+		authoringpb.AuthoringService_DeleteWorldStatus_FullMethodName:    auth.PermissionBuild,
+		authoringpb.AuthoringService_ExportWorldStatuses_FullMethodName:  auth.PermissionBuild,
+		authoringpb.AuthoringService_ImportWorldStatuses_FullMethodName:  auth.PermissionBuild,
 		lobbypb.LobbyService_ListDungeons_FullMethodName:                 auth.PermissionPlay,
 	} {
 		permission, known := auth.GameMethodPermission(method)

@@ -36,14 +36,14 @@ func (s *StatusWordsSuite) TestTheHeldBackWordsAreNotListed() {
 // rules hold back from sites is refused at the server with the gate's own reason,
 // at its own path; the same status with a released word is said.
 func (s *StatusWordsSuite) TestAHeldBackWordIsRefusedWithTheGatesReason() {
-	released := `{"name":"Held","changes":[{"disadvantage":"saves"}],"maintenance":[{"ends_on":"rest"}],"again":"ignored"}`
+	released := `{"name":"Held","changes":[{"disadvantage":"saves"}],"maintenance":[{"ends_on":"rest"}],"again":"refused"}`
 	ok, err := s.handler.SayStatus(worldCtx("alice"), &authoringpb.SayStatusRequest{Id: "held", StatusJson: released})
 	s.Require().NoError(err)
 	s.Require().Empty(ok.GetErrors(), "positive first: a released word is said")
 	s.NotEmpty(ok.GetSentence())
 
 	// turns_halve_when_given is an example held-back word; it moves to another held-back word when it is released.
-	held := `{"name":"Held","changes":[{"disadvantage":"saves"}],"maintenance":[{"turns_halve_when_given":"other"}],"again":"ignored"}`
+	held := `{"name":"Held","changes":[{"disadvantage":"saves"}],"maintenance":[{"turns_halve_when_given":"other"}],"again":"refused"}`
 	resp, err := s.handler.SayStatus(worldCtx("alice"), &authoringpb.SayStatusRequest{Id: "held", StatusJson: held})
 	s.Require().NoError(err)
 	s.Empty(resp.GetSentence())

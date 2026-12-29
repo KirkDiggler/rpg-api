@@ -49,7 +49,7 @@ func TestAcceptance_ALootedAuthoredItemIsOneRowOnTheOneInventory(t *testing.T) {
 	require.NoError(t, err)
 	// Launched under its site key, as the lobby launches a served site: the
 	// copy a loot makes is stamped with the key and the site's version.
-	_, err = h.manager.Manager.Launch(context.Background(), &sdk.LaunchInput{
+	_, err = h.launchInWorld(&sdk.LaunchInput{
 		Session: lootedCloakRun, Dungeon: dungeon.Spec, DungeonKey: "lieutenants-cloak-walk", Party: []string{"alice"},
 	})
 	require.NoError(t, err)

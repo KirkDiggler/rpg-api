@@ -30,7 +30,7 @@ func TestItemWordsSuite(t *testing.T) { suite.Run(t, new(ItemWordsSuite)) }
 func (s *ItemWordsSuite) SetupSuite() {
 	orch, err := authoringorch.New(&authoringorch.Config{Dungeons: dungeonsmock.NewMockRegistry(gomock.NewController(s.T()))})
 	s.Require().NoError(err)
-	s.handler, err = authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: orch})
+	s.handler, err = authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: orch, WorldStatuses: untouchedWorldStatuses(s.T())})
 	s.Require().NoError(err)
 }
 

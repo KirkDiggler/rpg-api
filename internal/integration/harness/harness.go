@@ -51,6 +51,7 @@ import (
 	lobbyrepo "github.com/KirkDiggler/rpg-api/internal/repositories/lobby"
 	sessionpresentationrepo "github.com/KirkDiggler/rpg-api/internal/repositories/sessionpresentation"
 	"github.com/KirkDiggler/rpg-api/internal/repositories/worlddungeons"
+	"github.com/KirkDiggler/rpg-api/internal/repositories/worldstatuses"
 )
 
 const bufSize = 1024 * 1024
@@ -276,14 +277,29 @@ func (ts *TestServer) wireServices(cfg *Config) error {
 	// character service equips through the session Manager's verbs, wired
 	// for real here so an integration test that equips something
 	// mid-encounter exercises the whole verb.
+	// Each world's list of statuses, kept by world id, read as every world
+	// reads once it imported the castle's export (the dev stack's
+	// `make import-world-statuses`), so the harness plays the castle.
+	stored, err := worldstatuses.NewRedis(&worldstatuses.RedisConfig{Client: ts.redisClient})
+	if err != nil {
+		return fmt.Errorf("world status list: %w", err)
+	}
+	worldStatuses := dungeonstest.CastleImported(stored)
 	sessOrch, err := sessionorch.New(sessionorch.Config{
-		Redis: ts.redisClient, Characters: charRepo, TTL: 24 * time.Hour,
+		Redis: ts.redisClient, Characters: charRepo, TTL: 24 * time.Hour, WorldStatuses: worldStatuses,
 		PresentationIDs: idgen.NewSequential("presentation"),
 	})
 	if err != nil {
 		return fmt.Errorf("session orchestrator: %w", err)
 	}
 	ts.LobbyRepo = lobbyrepo.NewInMemory()
+
+	// A sheet read outside a verb is read in the game of the world its
+	// character's run plays in, as the session answers it (Manager.WorldOf).
+	statusGames, err := character.NewStatusGames(&character.StatusGamesConfig{Worlds: sessOrch.Manager})
+	if err != nil {
+		return fmt.Errorf("character status games: %w", err)
+	}
 
 	characterService, err := character.New(&character.Config{
 		DraftRepo:        draftRepo,
@@ -292,6 +308,7 @@ func (ts *TestServer) wireServices(cfg *Config) error {
 		IDGenerator:      idgen.NewUUID("char"),
 		DraftIDGenerator: idgen.NewUUID("draft"),
 		Equipment:        sessOrch.Manager,
+		StatusGames:      statusGames,
 	})
 	if err != nil {
 		return fmt.Errorf("character service: %w", err)
@@ -459,7 +476,7 @@ func (ts *TestServer) wireServices(cfg *Config) error {
 		return fmt.Errorf("world dungeon store: %w", err)
 	}
 	registry, err := dungeons.NewRegistry(&dungeons.RegistryConfig{
-		Shipped: shippedStore, World: worldDungeons, Projector: projector,
+		Shipped: shippedStore, World: worldDungeons, Projector: projector, WorldStatuses: worldStatuses,
 	})
 	if err != nil {
 		return fmt.Errorf("content registry: %w", err)

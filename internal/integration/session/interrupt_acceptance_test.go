@@ -327,6 +327,12 @@ func TestAcceptance_ReactionWindowCrossesTheWire(t *testing.T) {
 	require.Equal(t, "skel-2", swings[0].GetTo().GetId())
 	require.Equal(t, oaRef, swings[0].GetReaction().GetRef())
 	require.Equal(t, "Opportunity Attack", swings[0].GetReaction().GetName())
+	// The landed reaction names the same origin as the offer that asked it.
+	// The opportunity attack is the rulebook's own status, given by no
+	// content, so both are empty.
+	require.Equal(t, secondRow.GetReaction().GetOriginKind(), swings[0].GetReaction().GetOriginKind())
+	require.Equal(t, secondRow.GetReaction().GetOriginId(), swings[0].GetReaction().GetOriginId())
+	require.Empty(t, swings[0].GetReaction().GetOriginKind(), "a free reaction is given with nothing")
 
 	require.Equal(t, at(0, 0), whereIs(t, h, sessionID, "skel-2"),
 		"the second skeleton's turn finishes from where it stopped -- the blow it took on the way out did not stop it")
@@ -342,7 +348,7 @@ func TestAcceptance_ReactionWindowCrossesTheWire(t *testing.T) {
 }
 
 // oaRef is the one reaction that can reach a movement fold today.
-const oaRef = "dnd5e:conditions:opportunity_attack"
+const oaRef = "dnd5e:statuses:opportunity_attack"
 
 // whereIs reads a member's cell straight off the Manager. Monsters have no
 // owning player, so this cannot go through GetWhere's ownership gate.

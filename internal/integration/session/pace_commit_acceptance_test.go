@@ -25,7 +25,7 @@ func TestAcceptance_AWalkCommitsAtItsPaceBoundary(t *testing.T) {
 	h := newAcceptanceHarness(t)
 	sheets := &timedSheets{Repository: h.charRepo}
 	orch, err := sessionorch.New(sessionorch.Config{
-		Redis: h.redis, Characters: sheets, Dice: testDice{},
+		Redis: h.redis, WorldStatuses: worldStatusesOn(h.redis), Characters: sheets, Dice: testDice{},
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() {

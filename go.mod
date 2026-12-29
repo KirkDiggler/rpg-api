@@ -3,11 +3,10 @@ module github.com/KirkDiggler/rpg-api
 go 1.27.0
 
 require (
-	github.com/KirkDiggler/rpg-api-protos/gen/go v0.0.0-20261217224849-1fd3f2d00465
+	github.com/KirkDiggler/rpg-api-protos/gen/go v0.0.0-20261227005316-19c352423710
 	github.com/KirkDiggler/rpg-toolkit/core v0.12.2
 	github.com/KirkDiggler/rpg-toolkit/dice v0.3.3
 	github.com/KirkDiggler/rpg-toolkit/events v0.6.4
-	github.com/KirkDiggler/rpg-toolkit/mechanics/effects v0.9.0
 	github.com/KirkDiggler/rpg-toolkit/mind/behavior v0.34.2
 	github.com/KirkDiggler/rpg-toolkit/mind/machine v0.4.1
 	github.com/KirkDiggler/rpg-toolkit/npc v0.2.1
@@ -16,10 +15,10 @@ require (
 	github.com/KirkDiggler/rpg-toolkit/play/interrupt v0.1.0
 	github.com/KirkDiggler/rpg-toolkit/play/record v0.4.0
 	github.com/KirkDiggler/rpg-toolkit/rpgerr v0.1.3
-	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e v0.325.0
-	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter v0.348.1
-	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resolution v0.115.2
-	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session v0.301.2-0.20261224211608-b462afb14bd7
+	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e v0.326.0
+	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter v0.349.0
+	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resolution v0.116.0
+	github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session v0.302.1-0.20261229195320-67b79889358b
 	github.com/KirkDiggler/rpg-toolkit/tools/spatial v0.17.0
 	github.com/KirkDiggler/rpg-toolkit/world v0.4.3
 	github.com/alicebob/miniredis/v2 v2.35.0
@@ -41,6 +40,7 @@ require (
 	dario.cat/mergo v1.0.2 // indirect
 	github.com/Azure/go-ansiterm v0.0.0-20210617225240-d185dfc1b5a1 // indirect
 	github.com/KirkDiggler/rpg-toolkit/game v0.1.0 // indirect
+	github.com/KirkDiggler/rpg-toolkit/mechanics/effects v0.10.0 // indirect
 	github.com/KirkDiggler/rpg-toolkit/mechanics/resources v0.3.1 // indirect
 	github.com/KirkDiggler/rpg-toolkit/mind/perception v0.4.0 // indirect
 	github.com/KirkDiggler/rpg-toolkit/play/game v0.6.0 // indirect

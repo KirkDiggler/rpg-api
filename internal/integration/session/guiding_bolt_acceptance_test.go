@@ -2,10 +2,7 @@ package session_test
 
 import (
 	"context"
-	"encoding/json"
 	"testing"
-
-	"github.com/KirkDiggler/rpg-toolkit/core"
 
 	"github.com/KirkDiggler/rpg-api/internal/auth"
 
@@ -71,11 +68,11 @@ func TestAcceptance_GuidingBoltNativeCastAndReplay(t *testing.T) {
 				}
 				for _, result := range act.GetActivate().GetResults() {
 					require.NotEqual(t, "damage-applied", result.GetKind(), "the attack is the sole damage account")
-					if result.GetKind() == "condition-applied" {
+					if result.GetKind() == statusGivenKind {
 						lights++
 						require.True(t, hit)
 						require.Equal(t, "skel-1", result.GetTarget().GetId())
-						require.Equal(t, refs.Conditions.GuidingBolt().String(), result.GetRef())
+						require.Equal(t, statusRef(refs.Statuses.GuidingBolt().ID), result.GetRef())
 						require.Equal(t, id, result.GetSourceId())
 					}
 				}
@@ -103,7 +100,7 @@ func TestAcceptance_GuidingBoltNativeCastAndReplay(t *testing.T) {
 				require.NotEmpty(t, attacked.GetCalculation().GetComponents())
 				granted := attacked.GetCalculation().GetComponents()[0].GetDice().GetKeep().GetGranted()
 				require.NotEmpty(t, granted, "the ally's attack uses the persisted light")
-				require.Equal(t, refs.Conditions.GuidingBolt().String(), granted[0].GetRef())
+				require.Equal(t, statusRef(refs.Statuses.GuidingBolt().ID), granted[0].GetRef())
 				require.False(t, hasGuidingBoltLight(t, h), "even a missed attack consumes the light")
 			}
 		})
@@ -118,10 +115,8 @@ func hasGuidingBoltLight(t *testing.T, h *acceptanceHarness) bool {
 		if npc.ID != "skel-1" {
 			continue
 		}
-		for _, raw := range npc.Conditions {
-			var condition struct{ Ref core.Ref }
-			require.NoError(t, json.Unmarshal(raw, &condition))
-			if condition.Ref.String() == refs.Conditions.GuidingBolt().String() {
+		for _, held := range npc.Statuses {
+			if held.ID == refs.Statuses.GuidingBolt().ID {
 				return true
 			}
 		}
@@ -131,7 +126,7 @@ func hasGuidingBoltLight(t *testing.T, h *acceptanceHarness) bool {
 
 func useGuidingBoltDice(t *testing.T, h *acceptanceHarness, roll int) {
 	t.Helper()
-	orch, err := sessionorch.New(sessionorch.Config{Redis: h.redis, Characters: h.charRepo, Dice: guidingBoltDice{attack: roll}, TurnDriver: sdk.Pass{}})
+	orch, err := sessionorch.New(sessionorch.Config{Redis: h.redis, WorldStatuses: worldStatusesOn(h.redis), Characters: h.charRepo, Dice: guidingBoltDice{attack: roll}, TurnDriver: sdk.Pass{}})
 	require.NoError(t, err)
 	h.manager = orch
 	h.handler, err = sessionhandler.New(&sessionhandler.HandlerConfig{Manager: orch.Manager, Characters: h.charRepo})

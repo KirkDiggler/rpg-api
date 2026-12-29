@@ -33,7 +33,7 @@ func TestStatusWordsSuite(t *testing.T) { suite.Run(t, new(StatusWordsSuite)) }
 func (s *StatusWordsSuite) SetupSuite() {
 	orch, err := authoringorch.New(&authoringorch.Config{Dungeons: dungeonsmock.NewMockRegistry(gomock.NewController(s.T()))})
 	s.Require().NoError(err)
-	s.handler, err = authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: orch})
+	s.handler, err = authoringhandler.New(&authoringhandler.HandlerConfig{Orchestrator: orch, WorldStatuses: untouchedWorldStatuses(s.T())})
 	s.Require().NoError(err)
 }
 
@@ -52,7 +52,7 @@ func (s *StatusWordsSuite) TestEveryWordAndEveryFieldCrosses() {
 		"the rulebook release from the binary's build info, which a test binary carries too")
 }
 
-const feasted = `{"name":"Feasted","changes":[{"max_hit_points":2}],"when_given":[{"heal":2}],"maintenance":[{"ends_on":"run"}],"again":"ignored"}`
+const feasted = `{"name":"Feasted","changes":[{"max_hit_points":2}],"when_given":[{"heal":2}],"maintenance":[{"ends_on":"run"}],"again":"refused"}`
 
 // TestTheFeastIsSaid: the sentence and parts equal what status.Say returns.
 func (s *StatusWordsSuite) TestTheFeastIsSaid() {
@@ -76,8 +76,8 @@ func (s *StatusWordsSuite) TestTheFeastIsSaid() {
 // and message; a whole-status refusal has an empty path.
 func (s *StatusWordsSuite) TestARefusalMarksItsRow() {
 	for name, tc := range map[string]struct{ json, path string }{
-		"a repeated word":       {`{"name":"Held","changes":[{"cannot":["move","fly"]}],"maintenance":[{"ends_on":"run"}],"again":"ignored"}`, "changes[0].cannot[1]"},
-		"a number out of range": {`{"name":"Quick","changes":[{"initiative":5000}],"maintenance":[{"ends_on":"run"}],"again":"ignored"}`, "changes[0].initiative"},
+		"a repeated word":       {`{"name":"Held","changes":[{"cannot":["move","fly"]}],"maintenance":[{"ends_on":"run"}],"again":"refused"}`, "changes[0].cannot[1]"},
+		"a number out of range": {`{"name":"Quick","changes":[{"initiative":5000}],"maintenance":[{"ends_on":"run"}],"again":"refused"}`, "changes[0].initiative"},
 		"not an object":         {`[1,2]`, ""},
 	} {
 		s.Run(name, func() {

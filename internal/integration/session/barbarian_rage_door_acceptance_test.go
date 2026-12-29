@@ -20,7 +20,7 @@ import (
 const (
 	rageOffer       = "dnd5e:features:rage"
 	secondWindOffer = "dnd5e:features:second_wind"
-	ragingCondition = "dnd5e:conditions:raging"
+	ragingCondition = "dnd5e:statuses:raging"
 )
 
 // A barbarian who is already raging asks for Rage again: the one gate refuses

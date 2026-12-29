@@ -1,18 +1,18 @@
 package character
 
 import (
-	"encoding/json"
 	"fmt"
 
 	"github.com/KirkDiggler/rpg-api/internal/apierr"
 	"github.com/KirkDiggler/rpg-api/internal/entities"
 	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
+	"github.com/KirkDiggler/rpg-api/internal/testsupport/levelfixture"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/abilities"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/conditions"
-	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/classes"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resolution"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/shared"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/weapons"
 )
 
@@ -36,23 +36,16 @@ func (s *EquipItemTestSuite) unarmouredBarbarian(id string) *entities.Character 
 		abilities.WIS: 10,
 		abilities.CHA: 10,
 	}
-	unarmoredDefense, err := (&conditions.UnarmoredDefenseCondition{
-		MemberID: id,
-		Type:     conditions.UnarmoredDefenseBarbarian,
-	}).ToJSON()
-	s.Require().NoError(err)
-	entity.Data.Conditions = []json.RawMessage{unarmoredDefense}
+	entity.Data.Statuses = []status.Data{giveStatus(s.T(), unarmoredDefenseID, map[string]any{"mod": "con_mod", "with_shield": "yes"})}
 	return entity
 }
 
-// unprojectable is a sheet the door refuses: an Inspired die with no granting
-// bard parses but will not attach (resolution.ProjectCharacter is strict).
+// unprojectable is a sheet the door refuses: an inspiration held with no die
+// does not load in the game (resolution.ProjectCharacter is strict).
 func (s *EquipItemTestSuite) unprojectable(id string) *entities.Character {
 	entity := s.fighterWithLongswordAndShield()
 	entity.Data.ID = id
-	inspired, err := (&conditions.InspiredCondition{MemberID: id}).ToJSON()
-	s.Require().NoError(err)
-	entity.Data.Conditions = []json.RawMessage{inspired}
+	entity.Data.Statuses = []status.Data{{ID: inspiredID}}
 	return entity
 }
 
@@ -77,7 +70,7 @@ func (s *EquipItemTestSuite) TestGetCharacter_ASheetTheDoorRefusesFailsTheRead()
 	s.Require().Error(err)
 	s.Nil(out)
 	s.True(apierr.IsInternal(err), "%v", err)
-	s.Contains(err.Error(), refs.Conditions.Inspired().String())
+	s.Contains(err.Error(), inspiredID)
 }
 
 func (s *EquipItemTestSuite) TestListCharacters_ReturnsEachCharactersFoldedAC() {
@@ -124,70 +117,58 @@ func (s *EquipItemTestSuite) TestListCharacters_OneUnprojectableSheetFailsTheWho
 // Unarmored Defense shapes.
 func (s *EquipItemTestSuite) TestProjectArmorClass_IsTheDoorsFold() {
 	for _, entity := range []*entities.Character{s.unarmouredMonk(), s.unarmouredBarbarian("char-barbarian")} {
-		got, err := projectArmorClass(s.ctx, &projectArmorClassInput{Data: entity.Data})
+		game := status.RulebookGame()
+		got, err := projectArmorClass(s.ctx, &projectArmorClassInput{Data: entity.Data, Game: game})
 		s.Require().NoError(err)
-		want, err := resolution.ProjectCharacter(s.ctx, &resolution.ProjectCharacterInput{Character: entity.Data})
+		want, err := resolution.ProjectCharacter(s.ctx, &resolution.ProjectCharacterInput{Character: entity.Data, Game: game})
 		s.Require().NoError(err)
 		s.Equal(want.ArmorClass.Total, got.ArmorClass.Total, fmt.Sprintf("%s: one door, one answer", entity.Data.ClassID))
 	}
 }
 
 // clubMonk is a monk whose Shillelagh club sits in slot beside Martial Arts:
-// the club is a monk weapon, so two offers compete for that hand's swing.
+// the club is a monk weapon, so two uses compete for that hand's swing.
 // The pairing is constructed: no multiclassing or feat grants a monk
-// Shillelagh today, so it exists only to reach the off-hand compile failure.
+// Shillelagh today, so it exists only to reach that conflict.
 func (s *EquipItemTestSuite) clubMonk(slot character.InventorySlot, withShillelagh bool) *entities.Character {
 	entity := s.unarmouredMonk()
 	data := entity.Data
 	data.Inventory = []character.InventoryItemData{{Type: "weapon", ID: weapons.Club, Quantity: 1}}
 	data.EquipmentSlots = character.EquipmentSlots{slot: weapons.Club}
 
-	martialArts, err := conditions.NewMartialArtsCondition(conditions.MartialArtsInput{MemberID: data.ID}).ToJSON()
-	s.Require().NoError(err)
-	data.Conditions = append(data.Conditions, martialArts)
+	data.Levels = levelfixture.Synthetic(classes.Monk, 1)
+	data.Statuses = append(data.Statuses, giveStatus(s.T(), martialArtsID, nil))
 
 	if withShillelagh {
-		shillelagh, err := conditions.NewShillelaghCondition(data.ID, conditions.ShillelaghConfig{
-			Weapons:    []conditions.HeldWeapon{{Slot: string(slot), ItemID: weapons.Club}},
-			WeaponSlot: string(slot),
-			Ability:    abilities.WIS,
-		})
-		s.Require().NoError(err)
-		raw, err := shillelagh.ToJSON()
-		s.Require().NoError(err)
-		data.Conditions = append(data.Conditions, raw)
+		data.Statuses = append(data.Statuses, giveStatus(s.T(), shillelaghID, map[string]any{
+			"slot": string(slot), "item": weapons.Club, "ability": string(abilities.WIS),
+		}))
 	}
 
 	return entity
 }
 
-// TestGetCharacter_AnOffHandWeaponThatWillNotCompileFailsTheRead pins R3's
-// cost (rpg-toolkit#1965): ProjectCharacter compiles both hands, so a weapon
-// in the off hand that will not compile fails GetCharacter exactly as the same
-// weapon in the main hand does. Same status, same refusal, one door.
-func (s *EquipItemTestSuite) TestGetCharacter_AnOffHandWeaponThatWillNotCompileFailsTheRead() {
-	s.Run("control: one offer in the off hand reads", func() {
-		s.mockCharacterRepo.EXPECT().
-			Get(s.ctx, characterrepo.GetInput{ID: s.testCharacterID}).
-			Return(&characterrepo.GetOutput{Character: s.clubMonk(character.SlotOffHand, false), Version: testCharacterRepositoryVersion}, nil)
-
-		out, err := s.orchestrator.GetCharacter(s.ctx, &GetCharacterInput{CharacterID: s.testCharacterID})
-		s.Require().NoError(err)
-		s.NotNil(out.ArmorClass)
-	})
-
+// TestGetCharacter_CompetingUsesOfAHandStillRead: Martial Arts and
+// Shillelagh both offer a use of the club in one hand. Before statuses the
+// read compiled both hands and refused the sheet (rpg-toolkit#1965). On
+// statuses the conflict is the attack's, not the sheet's: the toolkit refuses
+// only a swing with that hand (status.ErrUseConflict, a ShortfallUnavailable
+// row), so the sheet reads in either hand and nothing here decides otherwise.
+func (s *EquipItemTestSuite) TestGetCharacter_CompetingUsesOfAHandStillRead() {
 	for _, slot := range []character.InventorySlot{character.SlotMainHand, character.SlotOffHand} {
-		s.Run("competing offers in the "+string(slot), func() {
-			s.mockCharacterRepo.EXPECT().
-				Get(s.ctx, characterrepo.GetInput{ID: s.testCharacterID}).
-				Return(&characterrepo.GetOutput{Character: s.clubMonk(slot, true), Version: testCharacterRepositoryVersion}, nil)
+		for _, withShillelagh := range []bool{false, true} {
+			s.Run(fmt.Sprintf("%s, shillelagh %v", slot, withShillelagh), func() {
+				s.mockCharacterRepo.EXPECT().
+					Get(s.ctx, characterrepo.GetInput{ID: s.testCharacterID}).
+					Return(&characterrepo.GetOutput{Character: s.clubMonk(slot, withShillelagh), Version: testCharacterRepositoryVersion}, nil)
 
-			out, err := s.orchestrator.GetCharacter(s.ctx, &GetCharacterInput{CharacterID: s.testCharacterID})
-			s.Require().Error(err)
-			s.Nil(out)
-			s.True(apierr.IsInternal(err), "%v", err)
-			s.Contains(err.Error(), string(slot), "the refusal names the hand")
-			s.Contains(err.Error(), refs.Conditions.Shillelagh().String())
-		})
+				out, err := s.orchestrator.GetCharacter(s.ctx, &GetCharacterInput{CharacterID: s.testCharacterID})
+				s.Require().NoError(err)
+				s.NotNil(out.ArmorClass)
+				if withShillelagh {
+					s.Contains(statusRowRefs(out.Statuses), status.RefOf(shillelaghID).String())
+				}
+			})
+		}
 	}
 }
