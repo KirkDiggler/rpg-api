@@ -692,3 +692,28 @@ func (s *LevelUpHandlerTestSuite) TestLevelUpSubmissions_RefuseAnUnspecifiedSubc
 		})
 	}
 }
+
+// TestLevelUpSubmissions_RefuseTwoAnswersToOneChoice: at most one submission
+// per choice id reaches the session. Two answers to one archetype choice would
+// otherwise both be recorded with the first winning (rpg-toolkit#3147), so the
+// second is the client's invalid argument, naming the choice.
+func (s *LevelUpHandlerTestSuite) TestLevelUpSubmissions_RefuseTwoAnswersToOneChoice() {
+	answer := func(subclass dnd5ev1alpha1.Subclass) *dnd5ev1alpha1.ChoiceData {
+		return &dnd5ev1alpha1.ChoiceData{
+			Category: dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_SUBCLASS,
+			ChoiceId: "fighter-archetype",
+			Selection: &dnd5ev1alpha1.ChoiceData_Subclass{Subclass: &dnd5ev1alpha1.SubclassSelection{
+				Subclass: subclass,
+			}},
+		}
+	}
+
+	_, err := levelChoiceSubmissions([]*dnd5ev1alpha1.ChoiceData{
+		answer(dnd5ev1alpha1.Subclass_SUBCLASS_CHAMPION),
+		answer(dnd5ev1alpha1.Subclass_SUBCLASS_BATTLE_MASTER),
+	})
+
+	s.Require().Error(err)
+	s.Equal(codes.InvalidArgument, status.Code(err))
+	s.Contains(status.Convert(err).Message(), "fighter-archetype")
+}

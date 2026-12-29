@@ -174,7 +174,9 @@ other kind fails the read as FAILED_PRECONDITION
 (`TestGetNextLevel_AnUnknownChoiceKindRefusesTheRead`). On the write, a
 subclass answer naming no subclass, or a category outside the table, is
 INVALID_ARGUMENT (`TestLevelUpSubmissions_RefuseAnUnspecifiedSubclass`,
-`TestLevelUpSubmissions_RefuseACategoryThisPathCannotAnswer`).
+`TestLevelUpSubmissions_RefuseACategoryThisPathCannotAnswer`), and so is a
+second answer to one choice id: at most one submission per choice reaches the
+session (`TestLevelUpSubmissions_RefuseTwoAnswersToOneChoice`).
 
 Error codes come from `handlers/dnd5e/sdkerr`, the one shared SDK translation
 table (design rule 7), not from a second table here. The toolkit's own sentence

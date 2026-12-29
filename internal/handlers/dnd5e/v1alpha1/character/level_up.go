@@ -343,6 +343,10 @@ func levelChoiceCategory(kind sdk.LevelChoiceKind) (dnd5ev1alpha1.ChoiceCategory
 // A choice this path cannot read is an ERROR naming it, never a silent drop: a
 // dropped answer reaches the engine as a missing one, and the player is told
 // they failed to choose something they did choose.
+//
+// AT MOST ONE ANSWER PER CHOICE ID reaches the session. A second answer to the
+// same choice is INVALID_ARGUMENT naming it: the rulebook today records both
+// and lets the first win (rpg-toolkit#3147), so a duplicate is never passed on.
 func levelChoiceSubmissions(
 	submitted []*dnd5ev1alpha1.ChoiceData,
 ) ([]sdk.LevelChoiceSubmission, error) {
@@ -351,7 +355,14 @@ func levelChoiceSubmissions(
 	}
 
 	out := make([]sdk.LevelChoiceSubmission, 0, len(submitted))
+	answered := make(map[string]struct{}, len(submitted))
 	for _, choice := range submitted {
+		if _, seen := answered[choice.GetChoiceId()]; seen {
+			return nil, apierr.ToGRPCError(apierr.InvalidArgumentf(
+				"choice %q is answered more than once", choice.GetChoiceId()))
+		}
+		answered[choice.GetChoiceId()] = struct{}{}
+
 		var selections []string
 		switch choice.GetCategory() {
 		case dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_SPELLS,
