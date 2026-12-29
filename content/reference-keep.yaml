@@ -316,7 +316,7 @@ games:
     steps:
       - open: { cost: stake, into: pot }
       - turns:
-          moves: [roll, show, keep, watch]
+          moves: [roll, show, keep, watch, palm]
           doneWhen: [{ place: kept, holds: 5 }]
           endsWhen: [{ playersLeft: 1 }]
       - settle: { from: pot }
@@ -340,9 +340,14 @@ games:
         oncePerHand: true
         asks: { skill: perception }
         sets: watch
+      palm:
+        when:
+          - { place: cup, empty: false }
+        does: { turn: cup, pick: any }
+        asks: { skill: sleight-of-hand }
     winner: { lowest: total, of: kept }
     tie: split
-    showBeatSeconds: 3
+    showBeatSeconds: 2
 
 gameTables:
   - id: mess-hall-table
@@ -350,6 +355,7 @@ gameTables:
     game: ladys-favor
     payout: pot
     stake: "2 sp"
+    # One entry per NPC opponent. Keep just the first for heads-up play.
     seats:
       - npc: off-duty-gambler-1
         purse: "3 gp"

@@ -283,6 +283,21 @@ func TestAcceptance_TheKeepsMessHallHasATable(t *testing.T) {
 	// the game is written in keys: the lowest total of what is kept wins, and the
 	// die's faces are worth what the old face scores said, in face order.
 	require.NotNil(t, table.Game.Written)
+	game := table.Game.Written
+	require.Equal(t, 2, game.ShowBeatSeconds)
+	require.Len(t, game.Steps, 3)
+	require.NotNil(t, game.Steps[1].Turns)
+	require.Contains(t, game.Steps[1].Turns.Moves, "palm")
+	palm := game.Moves["palm"]
+	require.Len(t, palm.When, 1)
+	require.Equal(t, "cup", palm.When[0].Place)
+	require.NotNil(t, palm.When[0].Empty)
+	require.False(t, *palm.When[0].Empty)
+	require.NotNil(t, palm.Does)
+	require.Equal(t, "cup", palm.Does.Turn)
+	require.Equal(t, "any", palm.Does.Pick)
+	require.NotNil(t, palm.Asks)
+	require.Equal(t, "sleight-of-hand", palm.Asks.Skill)
 	require.Equal(t, "total", table.Game.Written.Winner.Lowest)
 	require.Equal(t, "kept", table.Game.Written.Winner.Of)
 	faces := table.Game.Written.Pieces["d6"].Faces
