@@ -1220,9 +1220,12 @@ func ConvertCharacterDataToProto(in *CharacterProtoInput) (*dnd5ev1alpha1.Charac
 	data := in.Data
 
 	char := &dnd5ev1alpha1.Character{
-		Id:         data.ID,
-		Name:       data.Name,
-		Level:      int32(data.Level),
+		Id:    data.ID,
+		Name:  data.Name,
+		Level: int32(data.Level),
+		// The sheet's subclass, UNSPECIFIED when it has none yet. A subclass
+		// convertSubclassToProtoEnum has no row for is UNSPECIFIED too.
+		Subclass:   convertSubclassToProtoEnum(data.SubclassID),
 		Appearance: customizationconverter.ToolkitToProto(data.Appearance),
 		// Experience, READ-ONLY (design R4.12): "Experience is read-only over
 		// the wire: it reaches the client as the total plus the derived

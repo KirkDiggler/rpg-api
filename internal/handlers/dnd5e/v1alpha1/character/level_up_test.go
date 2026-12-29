@@ -10,11 +10,13 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/KirkDiggler/rpg-toolkit/core"
 	toolkitchar "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/character"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/classes"
 	dnd5ecombat "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/combat"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+	tkstatus "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 
 	dnd5ev1alpha1 "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/v1alpha1"
 
@@ -424,23 +426,23 @@ func (s *LevelUpHandlerTestSuite) TestLevelUp_GainedFeaturesReachTheWire() {
 // back. The server offered a choice its own write path rejects.
 //
 // The kind here is deliberately out of range rather than a real constant:
-// LevelChoiceKind has two values today, and the case this guards is the third
-// one arriving (rpg-toolkit#1767's subclass), which is precisely the kind most
-// likely to carry options that are not spells.
+// LevelChoiceKind has three values (cantrip, spell, subclass), and the case
+// this guards is a fourth one arriving -- an ability score improvement is the
+// likeliest, and it carries options that are neither spells nor subclasses.
 func (s *LevelUpHandlerTestSuite) TestGetNextLevel_AnUnknownChoiceKindRefusesTheRead() {
-	s.expectOwned(classes.Wizard)
+	s.expectOwned(classes.Fighter)
 	s.sessions.nextLevel = func(*sdk.NextLevelInput) (*sdk.NextLevelOutput, error) {
 		return &sdk.NextLevelOutput{
-			Level: 1, ClassLevel: 2, CharacterLevel: 2,
-			Class:     refs.Classes.Wizard().String(),
-			ClassName: "Wizard",
-			HitDie:    6,
+			Level: 3, ClassLevel: 4, CharacterLevel: 4,
+			Class:     refs.Classes.Fighter().String(),
+			ClassName: "Fighter",
+			HitDie:    10,
 			Choices: []sdk.LevelChoice{{
-				ID:      "wizard-tradition-2",
-				Label:   "Choose your Arcane Tradition",
-				Kind:    sdk.LevelChoiceKind("subclass"),
+				ID:      "fighter-asi-4",
+				Label:   "Improve your ability scores",
+				Kind:    sdk.LevelChoiceKind("ability_score_improvement"),
 				Count:   1,
-				Options: []string{"dnd5e:subclasses:evocation"},
+				Options: []string{"dnd5e:abilities:str"},
 			}},
 		}, nil
 	}
@@ -454,7 +456,7 @@ func (s *LevelUpHandlerTestSuite) TestGetNextLevel_AnUnknownChoiceKindRefusesThe
 		"the ENGINE sent a kind this build cannot read; the caller asked a "+
 			"well-formed question and nothing they change would help, so this is "+
 			"not their invalid argument")
-	s.Contains(status.Convert(err).Message(), "subclass",
+	s.Contains(status.Convert(err).Message(), "ability_score_improvement",
 		"the refusal names the kind, so the gap is diagnosable from the wire")
 }
 
@@ -468,6 +470,10 @@ func (s *LevelUpHandlerTestSuite) TestLevelChoiceCategory_MapsTheKindsThisBuildO
 	cantrips, err := levelChoiceCategory(sdk.LevelChoiceCantrip)
 	s.Require().NoError(err)
 	s.Equal(dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_CANTRIPS, cantrips)
+
+	subclass, err := levelChoiceCategory(sdk.LevelChoiceSubclass)
+	s.Require().NoError(err)
+	s.Equal(dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_SUBCLASS, subclass)
 }
 
 // TestLevelUpSubmissions_RefuseACategoryThisPathCannotAnswer. A dropped answer
@@ -520,4 +526,169 @@ func (s *LevelUpHandlerTestSuite) TestNewHandler_RefusesWithoutTheSDK() {
 
 	s.Require().Error(err)
 	s.Contains(err.Error(), "session SDK is required")
+}
+
+// subclassRef is the canonical ref the SDK uses for a subclass option and a
+// subclass selection: "dnd5e:subclasses:<id>".
+func subclassRef(id classes.Subclass) string {
+	return (&core.Ref{Module: refs.Module, Type: refs.TypeSubclasses, ID: id}).String()
+}
+
+// TestGetNextLevel_AFighterIsOfferedItsArchetype: a level 2 fighter's next
+// level asks for its Martial Archetype, and the wire carries that question as
+// a subclass choice with the rulebook's options as Subclass values.
+//
+// Which subclasses are offered is the SDK's answer; what is tested here is
+// that the one option handed over arrives as SUBCLASS_CHAMPION under the
+// subclass category, and in no spell arm.
+func (s *LevelUpHandlerTestSuite) TestGetNextLevel_AFighterIsOfferedItsArchetype() {
+	s.expectOwned(classes.Fighter)
+	s.sessions.nextLevel = func(*sdk.NextLevelInput) (*sdk.NextLevelOutput, error) {
+		return &sdk.NextLevelOutput{
+			Level: 2, ClassLevel: 3, CharacterLevel: 3,
+			Class:     refs.Classes.Fighter().String(),
+			ClassName: "Fighter",
+			HitDie:    10,
+			Choices: []sdk.LevelChoice{{
+				ID:      "fighter-archetype",
+				Label:   "Choose your Martial Archetype",
+				Kind:    sdk.LevelChoiceSubclass,
+				Count:   1,
+				Options: []string{subclassRef(classes.Champion)},
+			}},
+		}, nil
+	}
+
+	got, err := s.handler.GetNextLevel(s.ctx, &dnd5ev1alpha1.GetNextLevelRequest{
+		CharacterId: levelUpCharacterID,
+	})
+
+	s.Require().NoError(err)
+	s.Require().Len(got.GetChoices(), 1)
+	choice := got.GetChoices()[0]
+	s.Equal("fighter-archetype", choice.GetId())
+	s.Equal(int32(1), choice.GetChooseCount())
+	s.Equal(dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_SUBCLASS, choice.GetChoiceType())
+	s.Equal([]dnd5ev1alpha1.Subclass{dnd5ev1alpha1.Subclass_SUBCLASS_CHAMPION},
+		choice.GetSubclassOptions().GetAvailable(),
+		"the one option the SDK offered, as the wire's enum")
+	s.Nil(choice.GetSpellOptions(), "a subclass question is not labeled as a spell picker")
+}
+
+// TestGetNextLevel_ASubclassOptionWithNoWireValueIsAnInternalError: an option
+// the wire cannot name is never dropped. Dropping it would show the player a
+// shorter list than the rulebook offered -- the server deciding which
+// subclasses are offered -- so the read fails and names the ref.
+func (s *LevelUpHandlerTestSuite) TestGetNextLevel_ASubclassOptionWithNoWireValueIsAnInternalError() {
+	s.expectOwned(classes.Fighter)
+	unmapped := "dnd5e:subclasses:no-such-archetype"
+	s.sessions.nextLevel = func(*sdk.NextLevelInput) (*sdk.NextLevelOutput, error) {
+		return &sdk.NextLevelOutput{
+			Level: 2, ClassLevel: 3, CharacterLevel: 3,
+			Class:     refs.Classes.Fighter().String(),
+			ClassName: "Fighter",
+			HitDie:    10,
+			Choices: []sdk.LevelChoice{{
+				ID:      "fighter-archetype",
+				Label:   "Choose your Martial Archetype",
+				Kind:    sdk.LevelChoiceSubclass,
+				Count:   1,
+				Options: []string{subclassRef(classes.Champion), unmapped},
+			}},
+		}, nil
+	}
+
+	_, err := s.handler.GetNextLevel(s.ctx, &dnd5ev1alpha1.GetNextLevelRequest{
+		CharacterId: levelUpCharacterID,
+	})
+
+	s.Require().Error(err)
+	s.Equal(codes.Internal, status.Code(err))
+	s.Contains(status.Convert(err).Message(), unmapped)
+}
+
+// TestLevelUp_AFighterBecomesAChampion: the wire's SUBCLASS_CHAMPION reaches
+// the SDK as the Champion's canonical ref, and the re-read sheet comes back
+// carrying its subclass and the statuses the subclass gave it.
+func (s *LevelUpHandlerTestSuite) TestLevelUp_AFighterBecomesAChampion() {
+	s.expectOwned(classes.Fighter)
+	s.mockService.EXPECT().
+		GetCharacter(gomock.Any(), &character.GetCharacterInput{CharacterID: levelUpCharacterID}).
+		Return(&character.GetCharacterOutput{
+			Character: &entities.Character{Data: &toolkitchar.Data{
+				ID:         levelUpCharacterID,
+				PlayerID:   levelUpPlayerID,
+				ClassID:    classes.Fighter,
+				SubclassID: classes.Champion,
+				Level:      3,
+				Experience: 900,
+			}},
+			ArmorClass: &dnd5ecombat.ACBreakdown{Total: 16},
+			Statuses: []tkstatus.StatusRow{{
+				Ref:   refs.Statuses.ImprovedCritical(),
+				Title: "Improved Critical",
+			}},
+		}, nil)
+	s.sessions.levelUp = func(*sdk.LevelUpInput) (*sdk.LevelUpOutput, error) {
+		return &sdk.LevelUpOutput{Gained: sdk.LevelGained{CharacterLevel: 3, ClassLevel: 3}}, nil
+	}
+
+	got, err := s.handler.LevelUp(s.ctx, &dnd5ev1alpha1.LevelUpRequest{
+		CharacterId:    levelUpCharacterID,
+		HitPointMethod: dnd5ev1alpha1.HitPointMethod_HIT_POINT_METHOD_AVERAGE,
+		Choices: []*dnd5ev1alpha1.ChoiceData{{
+			Category: dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_SUBCLASS,
+			ChoiceId: "fighter-archetype",
+			Selection: &dnd5ev1alpha1.ChoiceData_Subclass{Subclass: &dnd5ev1alpha1.SubclassSelection{
+				Subclass: dnd5ev1alpha1.Subclass_SUBCLASS_CHAMPION,
+			}},
+		}},
+	})
+
+	s.Require().NoError(err)
+	s.Require().NotNil(s.sessions.lastLevelUp)
+	s.Require().Len(s.sessions.lastLevelUp.Choices, 1)
+	s.Equal("fighter-archetype", s.sessions.lastLevelUp.Choices[0].ChoiceID)
+	s.Equal([]string{subclassRef(classes.Champion)}, s.sessions.lastLevelUp.Choices[0].Selections,
+		"the wire's enum reaches the SDK as the subclass's canonical ref")
+
+	s.Equal(dnd5ev1alpha1.Subclass_SUBCLASS_CHAMPION, got.GetCharacter().GetSubclass(),
+		"the re-read sheet carries its subclass")
+	conditionIDs := make([]dnd5ev1alpha1.ConditionId, 0, len(got.GetCharacter().GetActiveConditions()))
+	for _, condition := range got.GetCharacter().GetActiveConditions() {
+		conditionIDs = append(conditionIDs, condition.GetId())
+	}
+	s.Contains(conditionIDs, dnd5ev1alpha1.ConditionId_CONDITION_ID_IMPROVED_CRITICAL,
+		"the statuses read with the sheet reach the returned character")
+}
+
+// TestLevelUpSubmissions_RefuseAnUnspecifiedSubclass: a subclass answer that
+// names no subclass -- the enum left unset, or no selection at all -- is the
+// client's invalid argument, refused before the SDK is reached and naming the
+// choice.
+func (s *LevelUpHandlerTestSuite) TestLevelUpSubmissions_RefuseAnUnspecifiedSubclass() {
+	for name, selection := range map[string]*dnd5ev1alpha1.ChoiceData_Subclass{
+		"unspecified enum": {Subclass: &dnd5ev1alpha1.SubclassSelection{
+			Subclass: dnd5ev1alpha1.Subclass_SUBCLASS_UNSPECIFIED,
+		}},
+		"no selection": nil,
+	} {
+		s.Run(name, func() {
+			data := &dnd5ev1alpha1.ChoiceData{
+				Category: dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_SUBCLASS,
+				ChoiceId: "fighter-archetype",
+			}
+			if selection != nil {
+				data.Selection = selection
+			}
+
+			_, err := levelChoiceSubmissions([]*dnd5ev1alpha1.ChoiceData{data})
+
+			s.Require().Error(err)
+			s.Equal(codes.InvalidArgument, status.Code(err))
+			s.Contains(status.Convert(err).Message(), "fighter-archetype")
+			s.NotContains(status.Convert(err).Message(), "only spells and cantrips",
+				"refused because no subclass was named, not because the category is unread")
+		})
+	}
 }

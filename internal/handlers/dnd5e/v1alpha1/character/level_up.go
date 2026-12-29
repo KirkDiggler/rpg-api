@@ -8,7 +8,9 @@ import (
 	"errors"
 
 	dnd5ev1alpha1 "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/v1alpha1"
+	"github.com/KirkDiggler/rpg-toolkit/core"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/classes"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 
 	"github.com/KirkDiggler/rpg-api/internal/apierr"
@@ -140,9 +142,13 @@ func (h *Handler) LevelUp(
 		return nil, apierr.ToGRPCError(apierr.Internal("level up saved but the character could not be re-read"))
 	}
 
+	// The statuses read with the sheet ride along, so a level that gave the
+	// character a status (a Champion's Improved Critical) shows it in the
+	// response rather than only on the next read.
 	protoChar, err := ConvertCharacterDataToProto(&CharacterProtoInput{
 		Data:       current.Character.Data,
 		ArmorClass: current.ArmorClass,
+		Statuses:   current.Statuses,
 	})
 	if err != nil {
 		return nil, apierr.ToGRPCError(apierr.WrapWithCode(err, apierr.CodeInternal, character.CharacterDataUnavailableMessage))
@@ -195,6 +201,11 @@ func classFromRef(ref string) dnd5ev1alpha1.Class {
 // R4.13: the screen "MUST render whatever requirements the toolkit returns for
 // that level, and MUST contain no class-specific branch." There is no class in
 // this function either -- it walks what it was handed.
+//
+// Two options arms: a subclass question carries SubclassOptions, and every
+// other kind this function accepts (cantrips, spells) is spell-shaped and
+// carries SpellOptions. The refusal in levelChoiceCategory is what keeps a
+// kind that is neither from reaching here and being labeled as a spell.
 func levelChoicesToProto(choices []sdk.LevelChoice) ([]*dnd5ev1alpha1.Choice, error) {
 	if len(choices) == 0 {
 		return nil, nil
@@ -206,16 +217,22 @@ func levelChoicesToProto(choices []sdk.LevelChoice) ([]*dnd5ev1alpha1.Choice, er
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, &dnd5ev1alpha1.Choice{
+		projected := &dnd5ev1alpha1.Choice{
 			Id:          choice.ID,
 			Description: choice.Label,
 			ChooseCount: int32(choice.Count),
 			ChoiceType:  category,
-			// Every kind this function accepts is spell-shaped, which is what
-			// makes one options arm correct rather than lazy: the refusal
-			// above is what keeps a kind that is NOT spell-shaped from
-			// reaching here and being labeled as though it were.
-			Options: &dnd5ev1alpha1.Choice_SpellOptions{
+		}
+		if choice.Kind == sdk.LevelChoiceSubclass {
+			available, err := subclassOptionsFromRefs(choice.ID, choice.Options)
+			if err != nil {
+				return nil, err
+			}
+			projected.Options = &dnd5ev1alpha1.Choice_SubclassOptions{
+				SubclassOptions: &dnd5ev1alpha1.SubclassOptions{Available: available},
+			}
+		} else {
+			projected.Options = &dnd5ev1alpha1.Choice_SpellOptions{
 				SpellOptions: &dnd5ev1alpha1.SpellOptions{
 					// Canonical refs, never the deprecated closed enum: "the
 					// closed enum cannot name a spell the catalog learned
@@ -223,10 +240,40 @@ func levelChoicesToProto(choices []sdk.LevelChoice) ([]*dnd5ev1alpha1.Choice, er
 					AvailableRefs: choice.Options,
 					SpellLevel:    int32(choice.SpellLevel),
 				},
-			},
-		})
+			}
+		}
+		out = append(out, projected)
 	}
 	return out, nil
+}
+
+// subclassOptionsFromRefs maps the SDK's subclass option refs
+// ("dnd5e:subclasses:champion") onto the wire's Subclass enum, in the order
+// the SDK gave them.
+//
+// AN OPTION THE WIRE CANNOT NAME FAILS THE READ, as INTERNAL. Dropping it
+// would show the player a shorter list than the rulebook offered -- the
+// server deciding which subclasses are offered, which is the rulebook's answer
+// alone. The gap is this build's (convertSubclassToProtoEnum has no row for
+// that subclass), not the caller's, so it is not their invalid argument.
+func subclassOptionsFromRefs(choiceID string, options []string) ([]dnd5ev1alpha1.Subclass, error) {
+	available := make([]dnd5ev1alpha1.Subclass, 0, len(options))
+	for _, ref := range options {
+		subclass := convertSubclassToProtoEnum(extractIDFromRef(ref))
+		if subclass == dnd5ev1alpha1.Subclass_SUBCLASS_UNSPECIFIED {
+			return nil, apierr.ToGRPCError(apierr.Internalf(
+				"choice %q offers subclass %q, which this build has no wire value for", choiceID, ref))
+		}
+		available = append(available, subclass)
+	}
+	return available, nil
+}
+
+// subclassRefOf is the canonical ref the SDK reads a subclass selection as:
+// "dnd5e:subclasses:<id>". Vocabulary translation, the mirror of
+// extractIDFromRef on the read side.
+func subclassRefOf(subclass classes.Subclass) string {
+	return (&core.Ref{Module: refs.Module, Type: refs.TypeSubclasses, ID: subclass}).String()
 }
 
 // levelChoiceCategory maps the SDK's kind onto the wire's category.
@@ -261,15 +308,17 @@ func levelChoicesToProto(choices []sdk.LevelChoice) ([]*dnd5ev1alpha1.Choice, er
 // INVALID_ARGUMENT: there the client sent the category, so rebuilding the
 // request can succeed.
 //
-// Unreachable today, since LevelChoiceKind has two values. The named next one
-// is rpg-toolkit#1767's subclass-as-a-choice, which is exactly the kind most
-// likely to arrive carrying options that are not spells.
+// Unreachable today: LevelChoiceKind has three values (cantrip, spell,
+// subclass) and each maps here. The refusal is for a fourth kind arriving with
+// no mapping written for it.
 func levelChoiceCategory(kind sdk.LevelChoiceKind) (dnd5ev1alpha1.ChoiceCategory, error) {
 	switch kind {
 	case sdk.LevelChoiceSpell:
 		return dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_SPELLS, nil
 	case sdk.LevelChoiceCantrip:
 		return dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_CANTRIPS, nil
+	case sdk.LevelChoiceSubclass:
+		return dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_SUBCLASS, nil
 	default:
 		return dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_UNSPECIFIED,
 			apierr.ToGRPCError(apierr.FailedPreconditionf(
@@ -285,6 +334,12 @@ func levelChoiceCategory(kind sdk.LevelChoiceKind) (dnd5ev1alpha1.ChoiceCategory
 // second name for one fact and free to disagree with the first. What crosses
 // is the choice id and the refs chosen under it.
 //
+// The category picks which selection arm is read: spells and cantrips send
+// spell refs; a subclass sends one Subclass value, which crosses to the SDK as
+// that subclass's canonical ref. A subclass answer naming no subclass (unset,
+// or a value with no toolkit subclass) is INVALID_ARGUMENT: the client sent
+// it, so rebuilding the request can succeed.
+//
 // A choice this path cannot read is an ERROR naming it, never a silent drop: a
 // dropped answer reaches the engine as a missing one, and the player is told
 // they failed to choose something they did choose.
@@ -297,18 +352,28 @@ func levelChoiceSubmissions(
 
 	out := make([]sdk.LevelChoiceSubmission, 0, len(submitted))
 	for _, choice := range submitted {
+		var selections []string
 		switch choice.GetCategory() {
 		case dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_SPELLS,
 			dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_CANTRIPS:
+			selections = choice.GetSpells().GetSpellRefs()
+		case dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_SUBCLASS:
+			subclass := convertProtoSubclassToToolkit(choice.GetSubclass().GetSubclass())
+			if subclass == "" {
+				return nil, apierr.ToGRPCError(apierr.InvalidArgumentf(
+					"choice %q answers a subclass and names none (%s)",
+					choice.GetChoiceId(), choice.GetSubclass().GetSubclass()))
+			}
+			selections = []string{subclassRefOf(subclass)}
 		default:
 			return nil, apierr.ToGRPCError(apierr.InvalidArgumentf(
-				"choice %q carries category %s, and level-up answers only spells and cantrips",
+				"choice %q carries category %s, and level-up answers only spells, cantrips and a subclass",
 				choice.GetChoiceId(), choice.GetCategory()))
 		}
 
 		out = append(out, sdk.LevelChoiceSubmission{
 			ChoiceID:   choice.GetChoiceId(),
-			Selections: choice.GetSpells().GetSpellRefs(),
+			Selections: selections,
 		})
 	}
 	return out, nil

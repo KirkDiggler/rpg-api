@@ -152,7 +152,29 @@ Three things stay on this side of the seam, because they are transport's:
 3. **Re-reading the sheet after a successful level.** The SDK returns no
    `character.Data` by its own boundary law — it reports that it saved — so the
    projected `Character` comes from `GetCharacter`, which also means the client
-   is shown what is actually stored.
+   is shown what is actually stored. The statuses read with the sheet ride
+   along (`CharacterProtoInput.Statuses`), so a level that gives a status — a
+   Champion's Improved Critical — shows in `active_conditions` on the
+   response, and the sheet's subclass is projected as `Character.subclass`.
+
+A level choice crosses by its kind (`levelChoiceCategory`,
+`levelChoicesToProto`, `levelChoiceSubmissions` in `level_up.go`):
+
+| SDK kind | Wire category | Offered as | Answered as |
+|---|---|---|---|
+| `cantrip` | `CHOICE_CATEGORY_CANTRIPS` | `SpellOptions.available_refs` | `SpellSelection.spell_refs` |
+| `spell` | `CHOICE_CATEGORY_SPELLS` | `SpellOptions.available_refs` | `SpellSelection.spell_refs` |
+| `subclass` | `CHOICE_CATEGORY_SUBCLASS` | `SubclassOptions.available` | `SubclassSelection.subclass`, sent to the SDK as the subclass ref |
+
+Which subclasses are offered is the SDK's list; the handler maps each ref onto
+the `Subclass` enum and never shortens it. An option with no enum value fails
+the read as INTERNAL, naming the ref
+(`TestGetNextLevel_ASubclassOptionWithNoWireValueIsAnInternalError`). Any
+other kind fails the read as FAILED_PRECONDITION
+(`TestGetNextLevel_AnUnknownChoiceKindRefusesTheRead`). On the write, a
+subclass answer naming no subclass, or a category outside the table, is
+INVALID_ARGUMENT (`TestLevelUpSubmissions_RefuseAnUnspecifiedSubclass`,
+`TestLevelUpSubmissions_RefuseACategoryThisPathCannotAnswer`).
 
 Error codes come from `handlers/dnd5e/sdkerr`, the one shared SDK translation
 table (design rule 7), not from a second table here. The toolkit's own sentence
