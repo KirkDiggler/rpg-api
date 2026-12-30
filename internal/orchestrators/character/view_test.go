@@ -308,13 +308,13 @@ func level3FighterData(t *testing.T, id string) *tkcharacter.Data {
 		}),
 		Resources: map[coreResources.ResourceKey]tkcharacter.RecoverableResourceData{
 			resources.ActionSurge: {
-				Current: 1, Maximum: 1, ResetType: coreResources.ResetShortRest,
+				Current: 1, Maximum: 1,
 			},
 			resources.HitDice: {
-				Current: 2, Maximum: 3, ResetType: coreResources.ResetLongRest,
+				Current: 2, Maximum: 3,
 			},
 			resources.SecondWind: {
-				Current: 1, Maximum: 1, ResetType: coreResources.ResetShortRest,
+				Current: 1, Maximum: 1,
 			},
 		},
 	}

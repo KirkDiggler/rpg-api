@@ -64,7 +64,7 @@ func levelTwoFighterWithSurge(t *testing.T) *tkcharacter.Data {
 	require.NoError(t, err)
 	fighter.Features = []json.RawMessage{surge}
 	fighter.Resources = map[coreResources.ResourceKey]tkcharacter.RecoverableResourceData{
-		resources.ActionSurge: {Current: 1, Maximum: 1, ResetType: coreResources.ResetShortRest},
+		resources.ActionSurge: {Current: 1, Maximum: 1},
 	}
 	return fighter
 }
@@ -131,7 +131,7 @@ func TestAcceptance_TheFighterUsesHerActionSurgeAndTheWireCarriesIt(t *testing.T
 
 	stored := storedSheetOf(t, h.charRepo, "alice")
 	require.Equal(t, tkcharacter.RecoverableResourceData{
-		Current: 0, Maximum: 1, ResetType: coreResources.ResetShortRest,
+		Current: 0, Maximum: 1,
 	}, stored.Resources[resources.ActionSurge], "one use spent from her shared pool: 0 of 1")
 	require.Equal(t, 2, stored.ActionEconomy.ActionsRemaining, "one more action")
 }

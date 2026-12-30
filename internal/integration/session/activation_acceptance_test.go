@@ -49,7 +49,7 @@ func ragingBarbarian(id, playerID string) *tkcharacter.Data {
 		},
 		Resources: map[coreResources.ResourceKey]tkcharacter.RecoverableResourceData{
 			resources.RageCharges: {
-				Current: 2, Maximum: 2, ResetType: coreResources.ResetLongRest,
+				Current: 2, Maximum: 2,
 			},
 		},
 		Features: []json.RawMessage{json.RawMessage(
@@ -420,7 +420,7 @@ func TestAcceptance_SecondWindActivationEventsAndHealingCrossTheWire(t *testing.
 			`"id":"second-wind-1","name":"Second Wind","level":1,` +
 			`"character_id":"alice"}`)}
 	fighter.Resources = map[coreResources.ResourceKey]tkcharacter.RecoverableResourceData{
-		resources.SecondWind: {Current: 1, Maximum: 1, ResetType: coreResources.ResetShortRest},
+		resources.SecondWind: {Current: 1, Maximum: 1},
 	}
 
 	dice := newAcceptanceSequenceDice(

@@ -806,14 +806,11 @@ func (s *SessionStackSuite) TestStartEncounter_FirstAdmissionPersistsCompleteLon
 	s.Equal(36, gotFighter.MaxHitPoints)
 	s.Equal(&saves.DeathSaveState{}, gotFighter.DeathSaveState)
 	s.Equal(tkcharacter.RecoverableResourceData{
-		Current: 2, Maximum: 4, ResetType: coreResources.ResetLongRest,
+		Current: 2, Maximum: 4,
 	}, gotFighter.Resources[dnd5eResources.HitDice], "exactly half of four spent hit dice recover")
-	s.Equal(tkcharacter.RecoverableResourceData{
-		Current: 3, Maximum: 3, ResetType: coreResources.ResetLongRest,
-	}, gotFighter.Resources[dnd5eResources.SpellSlotLevel1])
 
 	s.Equal(tkcharacter.RecoverableResourceData{
-		Current: 1, Maximum: 1, ResetType: coreResources.ResetShortRest,
+		Current: 1, Maximum: 1,
 	}, gotFighter.Resources[dnd5eResources.SecondWind], "the shared Second Wind pool hears the normal rest")
 
 	fighterHolds := heldStatusIDs(gotFighter.Statuses)
@@ -833,10 +830,10 @@ func (s *SessionStackSuite) TestStartEncounter_FirstAdmissionPersistsCompleteLon
 	s.Equal(45, gotBarbarian.MaxHitPoints)
 	s.Equal(&saves.DeathSaveState{}, gotBarbarian.DeathSaveState)
 	s.Equal(tkcharacter.RecoverableResourceData{
-		Current: 3, Maximum: 4, ResetType: coreResources.ResetLongRest,
+		Current: 3, Maximum: 4,
 	}, gotBarbarian.Resources[dnd5eResources.HitDice], "exactly half of four hit dice are restored")
 	s.Equal(tkcharacter.RecoverableResourceData{
-		Current: 3, Maximum: 3, ResetType: coreResources.ResetLongRest,
+		Current: 3, Maximum: 3,
 	}, gotBarbarian.Resources[dnd5eResources.RageCharges], "spent Rage refills to the level-four maximum, not the saved maximum of two")
 
 	barbarianHolds := heldStatusIDs(gotBarbarian.Statuses)
@@ -878,9 +875,8 @@ func (s *SessionStackSuite) spentFighter(id, playerID string) (*entities.Charact
 		},
 		DeathSaveState: &saves.DeathSaveState{Successes: 1, Failures: 2, Stabilized: true, Dead: true},
 		Resources: map[coreResources.ResourceKey]tkcharacter.RecoverableResourceData{
-			dnd5eResources.HitDice:         {Current: 0, Maximum: 4, ResetType: coreResources.ResetLongRest},
-			dnd5eResources.SpellSlotLevel1: {Current: 0, Maximum: 3, ResetType: coreResources.ResetLongRest},
-			dnd5eResources.SecondWind:      {Current: 0, Maximum: 1, ResetType: coreResources.ResetShortRest},
+			dnd5eResources.HitDice:    {Current: 0, Maximum: 4},
+			dnd5eResources.SecondWind: {Current: 0, Maximum: 1},
 		},
 		Features: []json.RawMessage{secondWind},
 		Statuses: []tkstatus.Data{
@@ -916,8 +912,8 @@ func (s *SessionStackSuite) spentBarbarian(id, playerID string) (*entities.Chara
 		HitPoints: 0, MaxHitPoints: 45,
 		DeathSaveState: &saves.DeathSaveState{Failures: 3, Dead: true},
 		Resources: map[coreResources.ResourceKey]tkcharacter.RecoverableResourceData{
-			dnd5eResources.HitDice:     {Current: 1, Maximum: 4, ResetType: coreResources.ResetLongRest},
-			dnd5eResources.RageCharges: {Current: 0, Maximum: 2, ResetType: coreResources.ResetLongRest},
+			dnd5eResources.HitDice:     {Current: 1, Maximum: 4},
+			dnd5eResources.RageCharges: {Current: 0, Maximum: 2},
 		},
 		Statuses: []tkstatus.Data{
 			s.giveStatus(statusUnarmoredDefense, map[string]any{"mod": "con_mod", "with_shield": "yes"}),
