@@ -10,6 +10,7 @@ import (
 	dnd5ev1alpha1 "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/v1alpha1"
 	"github.com/KirkDiggler/rpg-toolkit/core"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/classes"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/fightingstyles"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
 	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
 
@@ -202,10 +203,11 @@ func classFromRef(ref string) dnd5ev1alpha1.Class {
 // that level, and MUST contain no class-specific branch." There is no class in
 // this function either -- it walks what it was handed.
 //
-// Two options arms: a subclass question carries SubclassOptions, and every
-// other kind this function accepts (cantrips, spells) is spell-shaped and
-// carries SpellOptions. The refusal in levelChoiceCategory is what keeps a
-// kind that is neither from reaching here and being labeled as a spell.
+// Three options arms: a subclass question carries SubclassOptions, a
+// fighting-style question carries FightingStyleOptions, and every other kind
+// this function accepts (cantrips, spells) is spell-shaped and carries
+// SpellOptions. The refusal in levelChoiceCategory is what keeps a kind that
+// is none of these from reaching here and being labeled as a spell.
 func levelChoicesToProto(choices []sdk.LevelChoice) ([]*dnd5ev1alpha1.Choice, error) {
 	if len(choices) == 0 {
 		return nil, nil
@@ -223,7 +225,8 @@ func levelChoicesToProto(choices []sdk.LevelChoice) ([]*dnd5ev1alpha1.Choice, er
 			ChooseCount: int32(choice.Count),
 			ChoiceType:  category,
 		}
-		if choice.Kind == sdk.LevelChoiceSubclass {
+		switch choice.Kind {
+		case sdk.LevelChoiceSubclass:
 			available, err := subclassOptionsFromRefs(choice.ID, choice.Options)
 			if err != nil {
 				return nil, err
@@ -231,7 +234,15 @@ func levelChoicesToProto(choices []sdk.LevelChoice) ([]*dnd5ev1alpha1.Choice, er
 			projected.Options = &dnd5ev1alpha1.Choice_SubclassOptions{
 				SubclassOptions: &dnd5ev1alpha1.SubclassOptions{Available: available},
 			}
-		} else {
+		case sdk.LevelChoiceFightingStyle:
+			available, err := fightingStyleOptionsFromRefs(choice.ID, choice.Options)
+			if err != nil {
+				return nil, err
+			}
+			projected.Options = &dnd5ev1alpha1.Choice_FightingStyleOptions{
+				FightingStyleOptions: &dnd5ev1alpha1.FightingStyleOptions{Available: available},
+			}
+		default:
 			projected.Options = &dnd5ev1alpha1.Choice_SpellOptions{
 				SpellOptions: &dnd5ev1alpha1.SpellOptions{
 					// Canonical refs, never the deprecated closed enum: "the
@@ -267,6 +278,33 @@ func subclassOptionsFromRefs(choiceID string, options []string) ([]dnd5ev1alpha1
 		available = append(available, subclass)
 	}
 	return available, nil
+}
+
+// fightingStyleOptionsFromRefs maps the SDK's fighting-style option refs
+// ("dnd5e:fighting_styles:defense") onto the wire's FightingStyle enum, in
+// the order the SDK gave them.
+//
+// AN OPTION THE WIRE CANNOT NAME FAILS THE READ, as INTERNAL, for the reason
+// subclassOptionsFromRefs gives: dropping it would be the server deciding
+// which styles are offered, and the gap is this build's
+// (convertFightingStyleToProto has no row for that style).
+func fightingStyleOptionsFromRefs(choiceID string, options []string) ([]dnd5ev1alpha1.FightingStyle, error) {
+	available := make([]dnd5ev1alpha1.FightingStyle, 0, len(options))
+	for _, ref := range options {
+		style := convertFightingStyleToProto(extractIDFromRef(ref))
+		if style == dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_UNSPECIFIED {
+			return nil, apierr.ToGRPCError(apierr.Internalf(
+				"choice %q offers fighting style %q, which this build has no wire value for", choiceID, ref))
+		}
+		available = append(available, style)
+	}
+	return available, nil
+}
+
+// fightingStyleRefOf is the canonical ref the SDK reads a fighting-style
+// selection as: "dnd5e:fighting_styles:<id>".
+func fightingStyleRefOf(style fightingstyles.FightingStyle) string {
+	return (&core.Ref{Module: refs.Module, Type: refs.TypeFightingStyles, ID: style}).String()
 }
 
 // subclassRefOf is the canonical ref the SDK reads a subclass selection as:
@@ -308,9 +346,9 @@ func subclassRefOf(subclass classes.Subclass) string {
 // INVALID_ARGUMENT: there the client sent the category, so rebuilding the
 // request can succeed.
 //
-// Unreachable today: LevelChoiceKind has three values (cantrip, spell,
-// subclass) and each maps here. The refusal is for a fourth kind arriving with
-// no mapping written for it.
+// Unreachable today: LevelChoiceKind has four values (cantrip, spell,
+// subclass, fighting style) and each maps here. The refusal is for a fifth
+// kind arriving with no mapping written for it.
 func levelChoiceCategory(kind sdk.LevelChoiceKind) (dnd5ev1alpha1.ChoiceCategory, error) {
 	switch kind {
 	case sdk.LevelChoiceSpell:
@@ -319,6 +357,8 @@ func levelChoiceCategory(kind sdk.LevelChoiceKind) (dnd5ev1alpha1.ChoiceCategory
 		return dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_CANTRIPS, nil
 	case sdk.LevelChoiceSubclass:
 		return dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_SUBCLASS, nil
+	case sdk.LevelChoiceFightingStyle:
+		return dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_FIGHTING_STYLE, nil
 	default:
 		return dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_UNSPECIFIED,
 			apierr.ToGRPCError(apierr.FailedPreconditionf(
@@ -338,7 +378,13 @@ func levelChoiceCategory(kind sdk.LevelChoiceKind) (dnd5ev1alpha1.ChoiceCategory
 // spell refs; a subclass sends one Subclass value, which crosses to the SDK as
 // that subclass's canonical ref. A subclass answer naming no subclass (unset,
 // or a value with no toolkit subclass) is INVALID_ARGUMENT: the client sent
-// it, so rebuilding the request can succeed.
+// it, so rebuilding the request can succeed. A fighting style is the same
+// shape: one FightingStyle value, sent as that style's canonical ref, and an
+// unset, missing or unknown one is INVALID_ARGUMENT. Creation's
+// convertProtoFightingStyleToToolkit reads the value, but only behind a
+// round-trip check through convertFightingStyleToProto: its default answers
+// Defense for a value it does not know, and a level-up never picks a style for
+// the player, so a value that does not round-trip is refused.
 //
 // A choice this path cannot read is an ERROR naming it, never a silent drop: a
 // dropped answer reaches the engine as a missing one, and the player is told
@@ -376,9 +422,15 @@ func levelChoiceSubmissions(
 					choice.GetChoiceId(), choice.GetSubclass().GetSubclass()))
 			}
 			selections = []string{subclassRefOf(subclass)}
+		case dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_FIGHTING_STYLE:
+			style, err := levelUpFightingStyle(choice)
+			if err != nil {
+				return nil, err
+			}
+			selections = []string{fightingStyleRefOf(style)}
 		default:
 			return nil, apierr.ToGRPCError(apierr.InvalidArgumentf(
-				"choice %q carries category %s, and level-up answers only spells, cantrips and a subclass",
+				"choice %q carries category %s, and level-up answers only spells, cantrips, a subclass and a fighting style",
 				choice.GetChoiceId(), choice.GetCategory()))
 		}
 
@@ -388,6 +440,23 @@ func levelChoiceSubmissions(
 		})
 	}
 	return out, nil
+}
+
+// levelUpFightingStyle reads a fighting-style answer's one style. Unset, no
+// selection, or a value this build has no toolkit style for is
+// INVALID_ARGUMENT naming the choice: never a default.
+func levelUpFightingStyle(choice *dnd5ev1alpha1.ChoiceData) (fightingstyles.FightingStyle, error) {
+	sent := choice.GetFightingStyle().GetStyle()
+	if sent == dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_UNSPECIFIED {
+		return "", apierr.ToGRPCError(apierr.InvalidArgumentf(
+			"choice %q answers a fighting style and names none (%s)", choice.GetChoiceId(), sent))
+	}
+	style := convertProtoFightingStyleToToolkit(sent)
+	if convertFightingStyleToProto(style) != sent {
+		return "", apierr.ToGRPCError(apierr.InvalidArgumentf(
+			"choice %q answers fighting style %s, which this build cannot name", choice.GetChoiceId(), sent))
+	}
+	return style, nil
 }
 
 // verifyCallerOwnsCharacter binds the caller to the character before either

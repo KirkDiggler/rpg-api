@@ -474,6 +474,9 @@ func (s *LevelUpHandlerTestSuite) TestLevelChoiceCategory_MapsTheKindsThisBuildO
 	subclass, err := levelChoiceCategory(sdk.LevelChoiceSubclass)
 	s.Require().NoError(err)
 	s.Equal(dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_SUBCLASS, subclass)
+	fightingStyle, err := levelChoiceCategory(sdk.LevelChoiceFightingStyle)
+	s.Require().NoError(err)
+	s.Equal(dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_FIGHTING_STYLE, fightingStyle)
 }
 
 // TestLevelUpSubmissions_RefuseACategoryThisPathCannotAnswer. A dropped answer
@@ -716,4 +719,223 @@ func (s *LevelUpHandlerTestSuite) TestLevelUpSubmissions_RefuseTwoAnswersToOneCh
 	s.Require().Error(err)
 	s.Equal(codes.InvalidArgument, status.Code(err))
 	s.Contains(status.Convert(err).Message(), "fighter-archetype")
+}
+
+// fightingStyleRef is the canonical ref the SDK uses for a fighting-style
+// option and a fighting-style selection: "dnd5e:fighting_styles:<id>".
+func fightingStyleRef(id string) string {
+	return (&core.Ref{Module: refs.Module, Type: refs.TypeFightingStyles, ID: id}).String()
+}
+
+// paladinStyleChoice is the question a level 1 paladin's next level asks, as
+// the SDK hands it over, with the given option refs.
+func paladinStyleChoice(options ...string) sdk.LevelChoice {
+	return sdk.LevelChoice{
+		ID:      "paladin-fighting-style",
+		Label:   "Choose a fighting style",
+		Kind:    sdk.LevelChoiceFightingStyle,
+		Count:   1,
+		Options: options,
+	}
+}
+
+// TestGetNextLevel_APaladinIsOfferedItsFightingStyle: a level 1 paladin's
+// next level asks for a fighting style, and the wire carries it as a
+// fighting-style choice whose options are the SDK's refs as FightingStyle
+// values, in the SDK's order, in no spell arm.
+func (s *LevelUpHandlerTestSuite) TestGetNextLevel_APaladinIsOfferedItsFightingStyle() {
+	s.expectOwned(classes.Paladin)
+	s.sessions.nextLevel = func(*sdk.NextLevelInput) (*sdk.NextLevelOutput, error) {
+		return &sdk.NextLevelOutput{
+			Level: 1, ClassLevel: 2, CharacterLevel: 2,
+			Class:     refs.Classes.Paladin().String(),
+			ClassName: "Paladin",
+			HitDie:    10,
+			Choices: []sdk.LevelChoice{paladinStyleChoice(
+				fightingStyleRef("defense"),
+				fightingStyleRef("dueling"),
+				fightingStyleRef("great_weapon_fighting"),
+				fightingStyleRef("protection"),
+			)},
+		}, nil
+	}
+
+	got, err := s.handler.GetNextLevel(s.ctx, &dnd5ev1alpha1.GetNextLevelRequest{
+		CharacterId: levelUpCharacterID,
+	})
+
+	s.Require().NoError(err)
+	s.Require().Len(got.GetChoices(), 1)
+	choice := got.GetChoices()[0]
+	s.Equal("paladin-fighting-style", choice.GetId())
+	s.Equal("Choose a fighting style", choice.GetDescription())
+	s.Equal(int32(1), choice.GetChooseCount())
+	s.Equal(dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_FIGHTING_STYLE, choice.GetChoiceType())
+	s.Equal([]dnd5ev1alpha1.FightingStyle{
+		dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_DEFENSE,
+		dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_DUELING,
+		dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_GREAT_WEAPON_FIGHTING,
+		dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_PROTECTION,
+	}, choice.GetFightingStyleOptions().GetAvailable(),
+		"the SDK's four options, as the wire's enum, in its order")
+	s.Nil(choice.GetSpellOptions(), "a fighting-style question is not labeled as a spell picker")
+}
+
+// TestGetNextLevel_AFightingStyleOptionWithNoWireValueIsAnInternalError: an
+// option the wire cannot name is never dropped. Dropping it would show the
+// player a shorter list than the rulebook offered -- the server deciding which
+// styles are offered -- so the read fails and names the ref.
+func (s *LevelUpHandlerTestSuite) TestGetNextLevel_AFightingStyleOptionWithNoWireValueIsAnInternalError() {
+	s.expectOwned(classes.Paladin)
+	unmapped := fightingStyleRef("no-such-style")
+	s.sessions.nextLevel = func(*sdk.NextLevelInput) (*sdk.NextLevelOutput, error) {
+		return &sdk.NextLevelOutput{
+			Level: 1, ClassLevel: 2, CharacterLevel: 2,
+			Class:     refs.Classes.Paladin().String(),
+			ClassName: "Paladin",
+			HitDie:    10,
+			Choices:   []sdk.LevelChoice{paladinStyleChoice(fightingStyleRef("defense"), unmapped)},
+		}, nil
+	}
+
+	_, err := s.handler.GetNextLevel(s.ctx, &dnd5ev1alpha1.GetNextLevelRequest{
+		CharacterId: levelUpCharacterID,
+	})
+
+	s.Require().Error(err)
+	s.Equal(codes.Internal, status.Code(err))
+	s.Contains(status.Convert(err).Message(), unmapped)
+}
+
+// paladinStyleAnswer is one answer to the paladin's fighting-style choice, as
+// a client sends it.
+func paladinStyleAnswer(style dnd5ev1alpha1.FightingStyle) *dnd5ev1alpha1.ChoiceData {
+	return &dnd5ev1alpha1.ChoiceData{
+		Category: dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_FIGHTING_STYLE,
+		ChoiceId: "paladin-fighting-style",
+		Selection: &dnd5ev1alpha1.ChoiceData_FightingStyle{FightingStyle: &dnd5ev1alpha1.FightingStyleSelection{
+			Style: style,
+		}},
+	}
+}
+
+// TestLevelUp_APaladinTakesAFightingStyle: the wire's FIGHTING_STYLE_DUELING
+// reaches the SDK as the style's canonical ref, one selection in one
+// submission, and the re-read sheet comes back holding the style.
+func (s *LevelUpHandlerTestSuite) TestLevelUp_APaladinTakesAFightingStyle() {
+	s.expectOwned(classes.Paladin)
+	s.mockService.EXPECT().
+		GetCharacter(gomock.Any(), &character.GetCharacterInput{CharacterID: levelUpCharacterID}).
+		Return(&character.GetCharacterOutput{
+			Character: &entities.Character{Data: &toolkitchar.Data{
+				ID:         levelUpCharacterID,
+				PlayerID:   levelUpPlayerID,
+				ClassID:    classes.Paladin,
+				Level:      2,
+				Experience: 300,
+			}},
+			ArmorClass: &dnd5ecombat.ACBreakdown{Total: 16},
+			Statuses: []tkstatus.StatusRow{{
+				Ref:   tkstatus.RefOf("fighting_style_dueling"),
+				Title: "Dueling",
+			}},
+		}, nil)
+	s.sessions.levelUp = func(*sdk.LevelUpInput) (*sdk.LevelUpOutput, error) {
+		return &sdk.LevelUpOutput{Gained: sdk.LevelGained{CharacterLevel: 2, ClassLevel: 2}}, nil
+	}
+
+	got, err := s.handler.LevelUp(s.ctx, &dnd5ev1alpha1.LevelUpRequest{
+		CharacterId:    levelUpCharacterID,
+		HitPointMethod: dnd5ev1alpha1.HitPointMethod_HIT_POINT_METHOD_AVERAGE,
+		Choices:        []*dnd5ev1alpha1.ChoiceData{paladinStyleAnswer(dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_DUELING)},
+	})
+
+	s.Require().NoError(err)
+	s.Require().NotNil(s.sessions.lastLevelUp)
+	s.Require().Len(s.sessions.lastLevelUp.Choices, 1)
+	s.Equal("paladin-fighting-style", s.sessions.lastLevelUp.Choices[0].ChoiceID)
+	s.Equal([]string{fightingStyleRef("dueling")}, s.sessions.lastLevelUp.Choices[0].Selections,
+		"the wire's enum reaches the SDK as the style's canonical ref, and only it")
+
+	s.Equal(int32(2), got.GetCharacter().GetLevel())
+	s.Contains(got.GetCharacter().GetFightingStyles(), dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_DUELING,
+		"the held style reaches the returned character")
+}
+
+// TestLevelUpSubmissions_RefuseAnUnspecifiedFightingStyle: a fighting-style
+// answer that names no style -- the enum left unset, no selection at all, or
+// an out-of-range value this build has no style for (proto3 passes unknown
+// enum integers through) -- is the client's invalid argument naming the
+// choice. It is never answered by a default style on the player's behalf.
+func (s *LevelUpHandlerTestSuite) TestLevelUpSubmissions_RefuseAnUnspecifiedFightingStyle() {
+	for name, selection := range map[string]*dnd5ev1alpha1.ChoiceData_FightingStyle{
+		"unspecified enum": {FightingStyle: &dnd5ev1alpha1.FightingStyleSelection{
+			Style: dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_UNSPECIFIED,
+		}},
+		"no selection": nil,
+		"out-of-range enum": {FightingStyle: &dnd5ev1alpha1.FightingStyleSelection{
+			Style: dnd5ev1alpha1.FightingStyle(99),
+		}},
+	} {
+		s.Run(name, func() {
+			data := &dnd5ev1alpha1.ChoiceData{
+				Category: dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_FIGHTING_STYLE,
+				ChoiceId: "paladin-fighting-style",
+			}
+			if selection != nil {
+				data.Selection = selection
+			}
+
+			got, err := levelChoiceSubmissions([]*dnd5ev1alpha1.ChoiceData{data})
+
+			s.Require().Error(err, "no default style answers for the player: got %v", got)
+			s.Equal(codes.InvalidArgument, status.Code(err))
+			s.Contains(status.Convert(err).Message(), "paladin-fighting-style")
+			s.NotContains(status.Convert(err).Message(), "level-up answers only",
+				"refused because no style was named, not because the category is unread")
+		})
+	}
+}
+
+// TestLevelUp_TwoFightingStyleAnswersAreRefusedAtTheDoor: two answers to the
+// paladin's one style choice are refused before the SDK is reached, so the
+// refusal a client sees is this door's -- INVALID_ARGUMENT naming the choice
+// -- and never the rulebook's own duplicate refusal behind it.
+func (s *LevelUpHandlerTestSuite) TestLevelUp_TwoFightingStyleAnswersAreRefusedAtTheDoor() {
+	s.expectOwned(classes.Paladin)
+
+	_, err := s.handler.LevelUp(s.ctx, &dnd5ev1alpha1.LevelUpRequest{
+		CharacterId:    levelUpCharacterID,
+		HitPointMethod: dnd5ev1alpha1.HitPointMethod_HIT_POINT_METHOD_AVERAGE,
+		Choices: []*dnd5ev1alpha1.ChoiceData{
+			paladinStyleAnswer(dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_DEFENSE),
+			paladinStyleAnswer(dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_DUELING),
+		},
+	})
+
+	s.Require().Error(err)
+	s.Equal(codes.InvalidArgument, status.Code(err))
+	s.Equal(`choice "paladin-fighting-style" is answered more than once`, status.Convert(err).Message())
+	s.Zero(s.sessions.levelUpCalls, "the SDK is never reached")
+}
+
+// TestLevelUp_AnOutOfRangeFightingStyleNeverReachesTheSDK: a fighting style
+// value this build has no style for is refused at the door as INVALID_ARGUMENT
+// naming the choice, and the SDK is never called -- creation's converter
+// would otherwise answer Defense for it.
+func (s *LevelUpHandlerTestSuite) TestLevelUp_AnOutOfRangeFightingStyleNeverReachesTheSDK() {
+	s.expectOwned(classes.Paladin)
+
+	_, err := s.handler.LevelUp(s.ctx, &dnd5ev1alpha1.LevelUpRequest{
+		CharacterId:    levelUpCharacterID,
+		HitPointMethod: dnd5ev1alpha1.HitPointMethod_HIT_POINT_METHOD_AVERAGE,
+		Choices: []*dnd5ev1alpha1.ChoiceData{
+			paladinStyleAnswer(dnd5ev1alpha1.FightingStyle(99)),
+		},
+	})
+
+	s.Require().Error(err)
+	s.Equal(codes.InvalidArgument, status.Code(err))
+	s.Contains(status.Convert(err).Message(), "paladin-fighting-style")
+	s.Zero(s.sessions.levelUpCalls, "the SDK is never reached")
 }

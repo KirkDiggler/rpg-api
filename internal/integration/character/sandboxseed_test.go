@@ -34,9 +34,11 @@ const (
 	levelThreeFighterID = "level-three-fighter"
 )
 
-// SandboxSeedSuite exercises the fixed production-RPC seed path over the
-// real CharacterService and verifies the two seeded characters bind only to
-// their authenticated lobby identities.
+// SandboxSeedSuite exercises the default seed over the real CharacterService
+// and Redis: every one of its seven identities is reset through the
+// production RPCs under its own Dev identity, the level-up fixtures read back
+// the experience written for them, and the sandbox fighter and barbarian bind
+// only to their own authenticated lobby identities.
 type SandboxSeedSuite struct {
 	suite.Suite
 	ctx     context.Context
@@ -100,7 +102,10 @@ func (s *SandboxSeedSuite) seed(client sandboxseed.CharacterRPC) error {
 	})
 }
 
-func (s *SandboxSeedSuite) TestSandboxSeed_ResetsThreeIdentitiesThroughRPCs() {
+// TestSandboxSeed_ResetsEveryDefaultIdentityThroughRPCs pins the call
+// sequence of a reseed: each of the seven default identities lists, deletes
+// and recreates its character through the RPCs under its own identity.
+func (s *SandboxSeedSuite) TestSandboxSeed_ResetsEveryDefaultIdentityThroughRPCs() {
 	require.NoError(s.T(), s.seed(s.server.CharacterClient))
 	require.NoError(s.T(), s.seed(s.server.CharacterClient))
 
