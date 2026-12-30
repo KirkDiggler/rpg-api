@@ -165,16 +165,20 @@ A level choice crosses by its kind (`levelChoiceCategory`,
 | `cantrip` | `CHOICE_CATEGORY_CANTRIPS` | `SpellOptions.available_refs` | `SpellSelection.spell_refs` |
 | `spell` | `CHOICE_CATEGORY_SPELLS` | `SpellOptions.available_refs` | `SpellSelection.spell_refs` |
 | `subclass` | `CHOICE_CATEGORY_SUBCLASS` | `SubclassOptions.available` | `SubclassSelection.subclass`, sent to the SDK as the subclass ref |
+| `fighting_style` | `CHOICE_CATEGORY_FIGHTING_STYLE` | `FightingStyleOptions.available` | `FightingStyleSelection.style`, sent to the SDK as the style ref |
 
-Which subclasses are offered is the SDK's list; the handler maps each ref onto
-the `Subclass` enum and never shortens it. An option with no enum value fails
-the read as INTERNAL, naming the ref
-(`TestGetNextLevel_ASubclassOptionWithNoWireValueIsAnInternalError`). Any
+Which subclasses and which fighting styles are offered is the SDK's list; the
+handler maps each ref onto the wire's enum and never shortens it. An option
+with no enum value fails the read as INTERNAL, naming the ref
+(`TestGetNextLevel_ASubclassOptionWithNoWireValueIsAnInternalError`,
+`TestGetNextLevel_AFightingStyleOptionWithNoWireValueIsAnInternalError`). Any
 other kind fails the read as FAILED_PRECONDITION
 (`TestGetNextLevel_AnUnknownChoiceKindRefusesTheRead`). On the write, a
-subclass answer naming no subclass, or a category outside the table, is
-INVALID_ARGUMENT (`TestLevelUpSubmissions_RefuseAnUnspecifiedSubclass`,
-`TestLevelUpSubmissions_RefuseACategoryThisPathCannotAnswer`), and so is a
+subclass or fighting-style answer naming none, or a category outside the
+table, is INVALID_ARGUMENT (`TestLevelUpSubmissions_RefuseAnUnspecifiedSubclass`,
+`TestLevelUpSubmissions_RefuseAnUnspecifiedFightingStyle`,
+`TestLevelUpSubmissions_RefuseACategoryThisPathCannotAnswer`); no style is
+ever chosen for the player by a default. So is a
 second answer to one choice id: at most one submission per choice reaches the
 session (`TestLevelUpSubmissions_RefuseTwoAnswersToOneChoice`).
 

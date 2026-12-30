@@ -363,3 +363,59 @@ func (s *LevelUpClassesSuite) TestAFighterTakesTheChampionAtLevelThree() {
 	s.Equal(dnd5ev1alpha1.Subclass_SUBCLASS_CHAMPION, again.GetCharacter().GetSubclass(),
 		"the stored sheet reads back as a Champion")
 }
+
+// TestAPaladinTakesAFightingStyleAtLevelTwo drives the seeded paladin from 1
+// to 2 through the real CharacterService, session SDK and rulebook: its next
+// level asks for a fighting style, Defense is taken, and the stored sheet
+// reads back at level 2 holding it. Which styles are offered is the
+// rulebook's answer, so the test asks only that Defense is among them.
+func (s *LevelUpClassesSuite) TestAPaladinTakesAFightingStyleAtLevelTwo() {
+	out, _ := sandboxseed.SeedLevelUpClasses(s.ctx, &sandboxseed.SeedLevelUpClassesInput{
+		Client: s.server.CharacterClient,
+		Store:  s.server.CharacterRepo,
+	})
+	s.Require().NotNil(out)
+
+	identity := ""
+	for _, seeded := range out.Classes {
+		if seeded.Class == "paladin" {
+			identity = seeded.Identity
+		}
+	}
+	s.Require().NotEmpty(identity, "a paladin was seeded")
+	authCtx := s.authCtx(identity)
+	id := s.listExactlyOne(identity).GetId()
+
+	next, err := s.server.CharacterClient.GetNextLevel(authCtx, &dnd5ev1alpha1.GetNextLevelRequest{CharacterId: id})
+	s.Require().NoError(err, "a level 1 paladin at 300 experience can be asked for level 2")
+	s.Equal(int32(2), next.GetLevel())
+	var styleChoice *dnd5ev1alpha1.Choice
+	for _, choice := range next.GetChoices() {
+		if choice.GetChoiceType() == dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_FIGHTING_STYLE {
+			styleChoice = choice
+		}
+	}
+	s.Require().NotNil(styleChoice, "level 2 asks the paladin for a fighting style")
+	s.Equal(int32(1), styleChoice.GetChooseCount())
+	s.Contains(styleChoice.GetFightingStyleOptions().GetAvailable(), dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_DEFENSE)
+
+	up, err := s.server.CharacterClient.LevelUp(authCtx, &dnd5ev1alpha1.LevelUpRequest{
+		CharacterId:    id,
+		HitPointMethod: dnd5ev1alpha1.HitPointMethod_HIT_POINT_METHOD_AVERAGE,
+		Choices: []*dnd5ev1alpha1.ChoiceData{{
+			Category: dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_FIGHTING_STYLE,
+			ChoiceId: styleChoice.GetId(),
+			Selection: &dnd5ev1alpha1.ChoiceData_FightingStyle{FightingStyle: &dnd5ev1alpha1.FightingStyleSelection{
+				Style: dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_DEFENSE,
+			}},
+		}},
+	})
+	s.Require().NoError(err, "level 2 with Defense")
+	s.Equal(int32(2), up.GetCharacter().GetLevel())
+
+	again, err := s.server.CharacterClient.GetCharacter(authCtx, &dnd5ev1alpha1.GetCharacterRequest{CharacterId: id})
+	s.Require().NoError(err)
+	s.Equal(int32(2), again.GetCharacter().GetLevel())
+	s.Contains(again.GetCharacter().GetFightingStyles(), dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_DEFENSE,
+		"the stored sheet reads back holding Defense")
+}
