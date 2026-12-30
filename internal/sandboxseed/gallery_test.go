@@ -258,8 +258,10 @@ func TestSeed_DefaultStillDeletesAndRecreatesToolkitFixtures(t *testing.T) {
 		&dnd5ev1alpha1.ListCharactersResponse{Characters: []*dnd5ev1alpha1.Character{{Id: "level-up-fighter-id", Name: levelUpFighterName}}},
 		&dnd5ev1alpha1.ListCharactersResponse{Characters: []*dnd5ev1alpha1.Character{{Id: "old-level-up-bard", Name: levelUpBardName}}},
 		&dnd5ev1alpha1.ListCharactersResponse{Characters: []*dnd5ev1alpha1.Character{{Id: "level-up-bard-id", Name: levelUpBardName}}},
+		&dnd5ev1alpha1.ListCharactersResponse{Characters: []*dnd5ev1alpha1.Character{{Id: "old-level-three-fighter", Name: levelThreeFighterName}}},
+		&dnd5ev1alpha1.ListCharactersResponse{Characters: []*dnd5ev1alpha1.Character{{Id: "level-three-fighter-id", Name: levelThreeFighterName}}},
 	)
-	store := newSeedFakeStore("level-up-fighter-id", "level-up-bard-id")
+	store := newSeedFakeStore("level-up-fighter-id", "level-up-bard-id", "level-three-fighter-id")
 	client.seedStore = store
 
 	err := Seed(context.Background(), &SeedInput{Client: client, Store: store})
@@ -267,8 +269,9 @@ func TestSeed_DefaultStillDeletesAndRecreatesToolkitFixtures(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []string{
 		"old-fighter", "old-barbarian", "old-bard", "old-cleric", "old-level-up-fighter", "old-level-up-bard",
+		"old-level-three-fighter",
 	}, client.deletedIDs)
-	require.Equal(t, 6, client.createDrafts)
+	require.Equal(t, 7, client.createDrafts)
 	require.Contains(t, client.authHeaders, "Dev "+fighterIdentity)
 	require.Contains(t, client.authHeaders, "Dev "+barbarianIdentity)
 	require.Contains(t, client.authHeaders, "Dev "+bardIdentity)
@@ -294,8 +297,10 @@ func TestSeed_BardAsksForBothCantripsAndBothSupportedLevelOneSpells(t *testing.T
 		&dnd5ev1alpha1.ListCharactersResponse{Characters: []*dnd5ev1alpha1.Character{{Id: "level-up-fighter-id", Name: levelUpFighterName}}},
 		&dnd5ev1alpha1.ListCharactersResponse{},
 		&dnd5ev1alpha1.ListCharactersResponse{Characters: []*dnd5ev1alpha1.Character{{Id: "level-up-bard-id", Name: levelUpBardName}}},
+		&dnd5ev1alpha1.ListCharactersResponse{},
+		&dnd5ev1alpha1.ListCharactersResponse{Characters: []*dnd5ev1alpha1.Character{{Id: "level-three-fighter-id", Name: levelThreeFighterName}}},
 	)
-	store := newSeedFakeStore("level-up-fighter-id", "level-up-bard-id")
+	store := newSeedFakeStore("level-up-fighter-id", "level-up-bard-id", "level-three-fighter-id")
 	client.seedStore = store
 
 	require.NoError(t, Seed(context.Background(), &SeedInput{Client: client, Store: store}))
@@ -829,6 +834,7 @@ type galleryFakeClient struct {
 	updateAbilityScoreRequests []*dnd5ev1alpha1.UpdateAbilityScoresRequest
 	getDraftRequests           []*dnd5ev1alpha1.GetDraftRequest
 	finalizeDraftRequests      []*dnd5ev1alpha1.FinalizeDraftRequest
+	levelUpRequests            []*dnd5ev1alpha1.LevelUpRequest
 
 	// What GetCharacter reports the character learned. Defaulted to the bard
 	// fixture's real refs and overridable so the seeder's own refusal -- a
@@ -958,6 +964,38 @@ func (c *galleryFakeClient) EquipItem(ctx context.Context, request *dnd5ev1alpha
 	c.record(ctx, "EquipItem")
 	character := &dnd5ev1alpha1.Character{Id: request.GetCharacterId(), AbilityScores: &dnd5ev1alpha1.AbilityScores{Strength: 15}, EquipmentSlots: &dnd5ev1alpha1.EquipmentSlots{OffHand: &dnd5ev1alpha1.InventoryItem{ItemId: shieldItemID}}}
 	return &dnd5ev1alpha1.EquipItemResponse{Character: character}, nil
+}
+
+// LevelUp stands in for the production verb on a seeded sheet: it refuses a
+// sheet whose experience does not entitle the next level (as the toolkit
+// does), then records one more fighter level taken with average hit points
+// and answers with the stored sheet projected, as GetCharacter does.
+func (c *galleryFakeClient) LevelUp(ctx context.Context, request *dnd5ev1alpha1.LevelUpRequest, _ ...grpc.CallOption) (*dnd5ev1alpha1.LevelUpResponse, error) {
+	c.record(ctx, "LevelUp")
+	c.levelUpRequests = append(c.levelUpRequests, request)
+	if c.seedStore == nil {
+		return nil, errors.New("LevelUp: no seed store attached")
+	}
+	stored, ok := c.seedStore.byID[request.GetCharacterId()]
+	if !ok {
+		return nil, characterNotFound(request.GetCharacterId())
+	}
+	before, err := projectStoredCharacter(ctx, stored.Data)
+	if err != nil {
+		return nil, err
+	}
+	if before.GetEntitledLevel() <= before.GetLevel() {
+		return nil, errors.New("LevelUp: the experience does not entitle the next level")
+	}
+	stored.Data.Level++
+	stored.Data.Levels = append(stored.Data.Levels, tkcharacter.LevelEntry{
+		Level: stored.Data.Level, ClassID: stored.Data.ClassID, HitPointMethod: tkcharacter.HitPointMethodAverage,
+	})
+	projected, err := projectStoredCharacter(ctx, stored.Data)
+	if err != nil {
+		return nil, err
+	}
+	return &dnd5ev1alpha1.LevelUpResponse{Character: projected}, nil
 }
 
 func first(values []string) string {

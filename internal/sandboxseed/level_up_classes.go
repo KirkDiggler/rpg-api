@@ -199,9 +199,9 @@ func seedOneLevelUpClass(
 	if err != nil {
 		return nil, err
 	}
-	if seedErr := seedLevelUpExperience(identityCtx, &SeedInput{
+	if seedErr := seedExperience(identityCtx, &SeedInput{
 		Client: input.Client, Store: input.Store,
-	}, identity, characterID); seedErr != nil {
+	}, levelTwoReady(identity, characterID)); seedErr != nil {
 		return nil, seedErr
 	}
 

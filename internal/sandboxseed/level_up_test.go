@@ -84,6 +84,7 @@ func seedListResponses() []*dnd5ev1alpha1.ListCharactersResponse {
 		{}, named("new-cleric", clericName),
 		{}, named("level-up-fighter-id", levelUpFighterName),
 		{}, named("level-up-bard-id", levelUpBardName),
+		{}, named("level-three-fighter-id", levelThreeFighterName),
 	}
 }
 
@@ -96,7 +97,7 @@ func seedListResponses() []*dnd5ev1alpha1.ListCharactersResponse {
 // through GetCharacter -- which this fake answers by running the stored sheet
 // through the real projection, so a broken derivation fails here.
 func TestSeed_WritesLevelUpExperienceThroughTheRepository(t *testing.T) {
-	store := newSeedFakeStore("level-up-fighter-id", "level-up-bard-id")
+	store := newSeedFakeStore("level-up-fighter-id", "level-up-bard-id", "level-three-fighter-id")
 	client := newGalleryFakeClient()
 	client.seedStore = store
 	client.listResponses = seedListResponses()
@@ -104,7 +105,6 @@ func TestSeed_WritesLevelUpExperienceThroughTheRepository(t *testing.T) {
 	err := Seed(context.Background(), &SeedInput{Client: client, Store: store})
 
 	require.NoError(t, err)
-	require.Len(t, store.updates, 2, "one repository write per level-up fixture, and none for the other three")
 	require.Equal(t, 300, store.updates[0].Character.Data.Experience)
 	require.Equal(t, 300, store.updates[1].Character.Data.Experience)
 	require.Equal(t, 300, store.byID["level-up-fighter-id"].Data.Experience)
@@ -135,7 +135,7 @@ func TestSeed_RefusesWithoutAStore(t *testing.T) {
 // sandbox fixtures must keep holding no experience so a freshly created
 // character still shows 0 of 300 (done-when 7).
 func TestSeed_LevelUpFixturesUseTheirOwnIdentities(t *testing.T) {
-	store := newSeedFakeStore("level-up-fighter-id", "level-up-bard-id")
+	store := newSeedFakeStore("level-up-fighter-id", "level-up-bard-id", "level-three-fighter-id")
 	client := newGalleryFakeClient()
 	client.seedStore = store
 	client.listResponses = seedListResponses()
@@ -144,14 +144,56 @@ func TestSeed_LevelUpFixturesUseTheirOwnIdentities(t *testing.T) {
 
 	require.Contains(t, client.authHeaders, "Dev "+levelUpFighterIdentity)
 	require.Contains(t, client.authHeaders, "Dev "+levelUpBardIdentity)
-	require.Equal(t, 6, client.createDrafts, "four sandbox fixtures plus two level-up fixtures")
+	require.Contains(t, client.authHeaders, "Dev "+levelThreeFighterIdentity)
+	require.Equal(t, 7, client.createDrafts, "four sandbox fixtures plus three level-up fixtures")
 
-	updatedIDs := []string{
-		store.updates[0].Character.Data.ID,
-		store.updates[1].Character.Data.ID,
+	updatedIDs := map[string]bool{}
+	for _, update := range store.updates {
+		updatedIDs[update.Character.Data.ID] = true
 	}
-	require.ElementsMatch(t, []string{"level-up-fighter-id", "level-up-bard-id"}, updatedIDs,
-		"experience is written to the level-up fixtures and to nothing else")
+	require.Equal(t,
+		map[string]bool{"level-up-fighter-id": true, "level-up-bard-id": true, "level-three-fighter-id": true},
+		updatedIDs, "experience is written to the level-up fixtures and to nothing else")
+}
+
+// TestSeed_TheLevelThreeFighterStandsAtLevelTwoReadyForThree: the default set
+// holds a fighter who took level 2 through the LevelUp RPC with average hit
+// points and then holds the experience for 3 -- level 2, 900 experience,
+// entitled to 3, with 2700 named as what level 4 costs. The level-up fighter
+// and bard are untouched by it: level 1 at 300.
+func TestSeed_TheLevelThreeFighterStandsAtLevelTwoReadyForThree(t *testing.T) {
+	store := newSeedFakeStore("level-up-fighter-id", "level-up-bard-id", "level-three-fighter-id")
+	client := newGalleryFakeClient()
+	client.seedStore = store
+	client.listResponses = seedListResponses()
+
+	require.NoError(t, Seed(context.Background(), &SeedInput{Client: client, Store: store}))
+
+	require.Len(t, client.levelUpRequests, 1, "only the level-three fighter is leveled by the seed")
+	require.Equal(t, "level-three-fighter-id", client.levelUpRequests[0].GetCharacterId())
+	require.Equal(t, dnd5ev1alpha1.HitPointMethod_HIT_POINT_METHOD_AVERAGE,
+		client.levelUpRequests[0].GetHitPointMethod())
+
+	var levelThreeWrites []int
+	for _, update := range store.updates {
+		if update.Character.Data.ID == "level-three-fighter-id" {
+			levelThreeWrites = append(levelThreeWrites, update.Character.Data.Experience)
+		}
+	}
+	require.Equal(t, []int{300, 900}, levelThreeWrites,
+		"the experience for 2 before LevelUp, the experience for 3 after it")
+
+	projected, err := projectStoredCharacter(context.Background(), store.byID["level-three-fighter-id"].Data)
+	require.NoError(t, err)
+	require.Equal(t, int32(2), projected.GetLevel())
+	require.Equal(t, int32(900), projected.GetExperiencePoints())
+	require.Equal(t, int32(3), projected.GetEntitledLevel())
+	require.Equal(t, int32(2700), projected.GetNextLevelThreshold())
+
+	for _, id := range []string{"level-up-fighter-id", "level-up-bard-id"} {
+		require.Equal(t, 1, store.byID[id].Data.Level, id)
+		require.Equal(t, 300, store.byID[id].Data.Experience, id)
+	}
 }
 
 // TestSeed_LevelUpBardIsBuiltByTheSameFunctionAsTheSandboxBard: the level-2
@@ -159,7 +201,7 @@ func TestSeed_LevelUpFixturesUseTheirOwnIdentities(t *testing.T) {
 // for the same four spells. A second copy of that list free to drift would
 // quietly change what the level-up screen asks.
 func TestSeed_LevelUpBardIsBuiltByTheSameFunctionAsTheSandboxBard(t *testing.T) {
-	store := newSeedFakeStore("level-up-fighter-id", "level-up-bard-id")
+	store := newSeedFakeStore("level-up-fighter-id", "level-up-bard-id", "level-three-fighter-id")
 	client := newGalleryFakeClient()
 	client.seedStore = store
 	client.listResponses = seedListResponses()

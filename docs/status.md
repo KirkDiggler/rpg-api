@@ -430,7 +430,10 @@ keeping two free to disagree. `cmd/sandboxseed`'s default fixture set adds
 `level-up-fighter` (Arthur) and `level-up-bard` (Scanlan), created through the
 production RPCs and then seeded to 300 experience through the character
 repository — the only place a FIXTURE's experience can be written, since no
-RPC grants any and a seeder cannot go fight for it. Seeding requires a
+RPC grants any and a seeder cannot go fight for it. A third, `level-three-fighter`
+(Gawain), takes level 2 through the `LevelUp` RPC with average hit points and
+then holds 900 experience, entitled to level 3 and its Martial Archetype choice.
+Seeding requires a
 reachable Redis, so `sandboxseed` now needs `-redis-address` for the default
 fixture as well as the weapon gallery.
 
