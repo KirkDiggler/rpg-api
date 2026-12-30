@@ -655,6 +655,7 @@ func TestGetRoster_UsesSessionRoster(t *testing.T) {
 	h := newAcceptanceHarness(t)
 	ctx := auth.WithPlayerID(context.Background(), "player-alice")
 	appearance := acceptanceHairAppearance()
+	appearance.BodyRef = "modular-fantasy-hero:body:female"
 
 	data := armedFighter("alice", "player-alice")
 	data.Appearance = appearance
@@ -675,6 +676,7 @@ func TestGetRoster_UsesSessionRoster(t *testing.T) {
 	require.Equal(t, sessionpb.MemberKind_MEMBER_KIND_PLAYER, alice.GetKind())
 	require.Equal(t, classes.Fighter, alice.GetClassRef())
 	require.Equal(t, string(races.Human), alice.GetRaceRef())
+	require.Equal(t, appearance.BodyRef, alice.GetCustomization().GetBodyRef())
 	hair := alice.GetCustomization().GetHair()
 	require.NotNil(t, hair)
 	require.Equal(t, "modular-fantasy-hero:hair:38", hair.GetScalp().GetStyleRef())
@@ -695,6 +697,7 @@ func TestGetRoster_UsesSessionRoster(t *testing.T) {
 	require.Equal(t, "dnd5e:monsters:skeleton", skel.GetMonsterRef())
 	require.Equal(t, "Skeleton", skel.GetName())
 	require.NotNil(t, skel.GetCustomization())
+	require.Empty(t, skel.GetCustomization().GetBodyRef())
 	require.Nil(t, skel.GetCustomization().GetHair())
 
 	strangerCtx := auth.WithPlayerID(context.Background(), "player-nobody")

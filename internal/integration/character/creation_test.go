@@ -345,6 +345,7 @@ func (s *CharacterCreationSuite) completeDwarfFighterDraft(ctx context.Context) 
 
 func hairTestAppearance(roughness float32) *dnd5ev1alpha1.Appearance {
 	return &dnd5ev1alpha1.Appearance{
+		BodyRef: "modular-fantasy-hero:body:female",
 		Hair: &customizationpb.HairCustomization{
 			Scalp: &customizationpb.StyleSelection{Selection: &customizationpb.StyleSelection_StyleRef{
 				StyleRef: "modular-fantasy-hero:hair:38",
@@ -365,6 +366,7 @@ func hairTestAppearance(roughness float32) *dnd5ev1alpha1.Appearance {
 func requireHairTestAppearance(t *testing.T, appearance *dnd5ev1alpha1.Appearance) {
 	t.Helper()
 	require.NotNil(t, appearance)
+	require.Equal(t, "modular-fantasy-hero:body:female", appearance.GetBodyRef())
 	hair := appearance.GetHair()
 	require.NotNil(t, hair)
 	require.Equal(t, "modular-fantasy-hero:hair:38", hair.GetScalp().GetStyleRef())

@@ -46,6 +46,7 @@ func TestAppearanceConverters_PreservePresentEmptyNestedMessages(t *testing.T) {
 func TestAppearanceConverters_PreserveCompleteAppearance(t *testing.T) {
 	wire := &characterpb.Appearance{
 		// Deprecated fields are deliberately populated to prove they stay inert.
+		BodyRef:        "provider:body:variant",
 		SkinTone:       "legacy-skin",
 		PrimaryColor:   "legacy-primary",
 		SecondaryColor: "legacy-secondary",
@@ -66,6 +67,7 @@ func TestAppearanceConverters_PreserveCompleteAppearance(t *testing.T) {
 
 	got := ProtoToToolkit(wire)
 	require.NotNil(t, got)
+	require.Equal(t, wire.BodyRef, got.BodyRef)
 	require.Equal(t, customization.StyleSelectionKind(""), got.Hair.FacialHair.Kind)
 	require.NotNil(t, got.Outfit.PrimaryColorSRGB)
 	require.Zero(t, *got.Outfit.PrimaryColorSRGB)
@@ -74,8 +76,9 @@ func TestAppearanceConverters_PreserveCompleteAppearance(t *testing.T) {
 
 	converted := ToolkitToProto(got)
 	require.True(t, proto.Equal(&characterpb.Appearance{
-		Hair:   wire.Hair,
-		Outfit: wire.Outfit,
+		BodyRef: wire.BodyRef,
+		Hair:    wire.Hair,
+		Outfit:  wire.Outfit,
 	}, converted), "deprecated wire fields must remain inert")
 }
 

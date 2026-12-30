@@ -1,7 +1,7 @@
 ---
 name: session presentation
 description: SessionPresentationService v1alpha1 — live-only shared dice throw choreography for a started session
-updated: 2026-09-04
+updated: 2026-12-30
 confidence: medium-high — #897 moves Appearance into toolkit character Data; dice side-channel evidence is unchanged and still lacks a browser walkthrough
 ---
 
@@ -123,8 +123,8 @@ the handler returns without appending anything to session history.
 ## Public roster customization (#897)
 
 `SessionService.GetRoster` delegates once to `session.Manager.Roster` and maps its
-public player and monster output into the wire response. The flat Hair, Outfit, and
-Style values are copied field-for-field, including nil/present optional scalars and
+public player and monster output into the wire response. The cosmetic body reference, Hair, Outfit,
+and Style values are copied field-for-field, including nil/present optional scalars and
 explicit zero; malformed values are not revalidated or interpreted here. Players with
 empty customization and monsters retain an always-present empty `Customization` shelf.
 
@@ -134,7 +134,7 @@ ability scores, inventory, resources, and conditions have no roster projection. 
 Session SDK owns member loading and seating authorization.
 
 The Session integration test starts a real SDK session, joins a player, spawns a monster,
-and reads the roster through the handler, including Hair and explicit-zero Outfit colors.
+and reads the roster through the handler, including body reference, Hair and explicit-zero Outfit colors.
 
 ## Story/toolkit boundary
 
