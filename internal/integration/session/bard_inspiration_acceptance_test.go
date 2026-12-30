@@ -273,13 +273,15 @@ func grantAndSwing(t *testing.T) *posedSwing {
 	row := inspirationRow(bardCtx, t, h)
 	require.True(t, row.GetAvailable(), "the bard can afford her own level-1 feature")
 	require.Equal(t, sessionpb.Slot_SLOT_BONUS, row.GetSlot())
-	require.Equal(t, 2, poolLeft(t, h.charRepo, "bella"))
+	// Admission long-rests Bella. Her Charisma 16 sets the pool size,
+	// not the fixture's saved two-use maximum.
+	require.Equal(t, 3, poolLeft(t, h.charRepo, "bella"))
 
 	_, err = h.handler.Activate(bardCtx, &sessionpb.ActivateRequest{
 		Session: bardSessionID, Member: "bella", Target: "alice", DeclarationId: row.GetId(),
 	})
 	require.NoError(t, err)
-	require.Equal(t, 1, poolLeft(t, h.charRepo, "bella"), "the use is spent by the grant")
+	require.Equal(t, 2, poolLeft(t, h.charRepo, "bella"), "the use is spent by the grant")
 	require.True(t, holdsTheDie(t, h.charRepo, "alice"), "the die is on the ALLY's sheet")
 
 	// The bard ends her turn; the skeleton passes; the clock comes back round
@@ -410,7 +412,7 @@ func TestAcceptance_BardicInspirationSpendCrossesTheWire(t *testing.T) {
 	requireLiveIsStory(scene.fighter, t, scene.h, bardSessionID, "alice", after)
 
 	require.False(t, holdsTheDie(t, scene.h.charRepo, "alice"), "the die is spent when it is TAKEN")
-	require.Equal(t, 1, poolLeft(t, scene.h.charRepo, "bella"),
+	require.Equal(t, 2, poolLeft(t, scene.h.charRepo, "bella"),
 		"the spend is the fighter's die, not a second charge on the bard")
 	require.Nil(t, reactRow(scene.fighter, t, scene.h, bardSessionID, "alice"),
 		"nothing is being asked any more")

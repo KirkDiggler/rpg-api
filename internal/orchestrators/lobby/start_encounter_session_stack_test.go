@@ -836,8 +836,8 @@ func (s *SessionStackSuite) TestStartEncounter_FirstAdmissionPersistsCompleteLon
 		Current: 3, Maximum: 4, ResetType: coreResources.ResetLongRest,
 	}, gotBarbarian.Resources[dnd5eResources.HitDice], "exactly half of four hit dice are restored")
 	s.Equal(tkcharacter.RecoverableResourceData{
-		Current: 2, Maximum: 2, ResetType: coreResources.ResetLongRest,
-	}, gotBarbarian.Resources[dnd5eResources.RageCharges], "spent Rage charges refill")
+		Current: 3, Maximum: 3, ResetType: coreResources.ResetLongRest,
+	}, gotBarbarian.Resources[dnd5eResources.RageCharges], "spent Rage refills to the level-four maximum, not the saved maximum of two")
 
 	barbarianHolds := heldStatusIDs(gotBarbarian.Statuses)
 	s.Contains(barbarianHolds, statusUnarmoredDefense, "the Barbarian passive survives")
