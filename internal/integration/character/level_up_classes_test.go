@@ -159,18 +159,19 @@ func (s *LevelUpClassesSuite) TestEveryClassIsCreatedFromItsOwnCatalogEntry() {
 // REFUSES to describe, with the reason.
 //
 // This is not a bug and not a gap in this service. Druid and wizard both take
-// their subclass at level 2, and a subclass is the one requirement the engine
-// can ask for and cannot yet receive (rpg-toolkit#1767, named in the design's
-// §9 as a known blocker gating level 3 for everyone else). The SDK refuses the
+// their subclass at level 2, and no druid or wizard subclass brings anything
+// yet, so the rulebook offers that subclass choice with no options. The SDK
+// leaves an option-less subclass requirement untranslated and refuses the
 // whole level rather than handing back a form with a hole in it, which is the
-// honest answer: an offered level whose real question is missing would be a
-// screen that cannot be completed.
+// honest answer: a choice with nothing to pick would be a screen that cannot
+// be completed.
 //
-// Same both-directions property as blockedClasses: when #1767 lands these two
-// start answering and the assertions below demand this map be emptied.
+// Same both-directions property as blockedClasses: when a druid or wizard
+// subclass brings something, that class starts answering and the assertions
+// below demand its entry be removed.
 var classesWithNoOfferableLevelTwo = map[string]string{
-	"druid":  "takes its Circle at level 2; subclass-as-a-choice is rpg-toolkit#1767",
-	"wizard": "takes its Tradition at level 2; subclass-as-a-choice is rpg-toolkit#1767",
+	"druid":  "takes its Circle at level 2; no druid subclass brings anything yet, so the choice has no options",
+	"wizard": "takes its Tradition at level 2; no wizard subclass brings anything yet, so the choice has no options",
 	// A different reason from the other two, and worth stating precisely
 	// rather than as "no spells". Verified against the pinned rulebook:
 	// GetClassRequirementsGainedAtLevel(Ranger, 2).Spellbook asks for a COUNT
