@@ -3,7 +3,8 @@
 
 // Package sandboxseed creates dev-only sandbox fixtures through the
 // production CharacterService RPC surface, including the fixed toolkit
-// contributors, the two level-up fixtures, and the repeatable weapon gallery
+// contributors, the level-up fixtures (a fighter and a bard one level-up from
+// 2, and a fighter one level-up from 3), and the repeatable weapon gallery
 // character.
 //
 // Creation always goes through the RPCs, because character.Load reconstitutes
@@ -82,6 +83,13 @@ const (
 	levelUpFighterName = "Arthur"
 	levelUpBardName    = "Scanlan"
 
+	// The level-three fixture: a fighter already at level 2 and holding the
+	// experience for 3, so the level that offers the Martial Archetype can be
+	// walked without first taking level 2. Its own identity, for the reason
+	// the two above have theirs: the identity is the walk's ?playerId=.
+	levelThreeFighterIdentity = "level-three-fighter"
+	levelThreeFighterName     = "Gawain"
+
 	listPageSize = 100
 	shieldItemID = "shield"
 
@@ -132,6 +140,9 @@ type CharacterRPC interface {
 	// the catalog what every class requires rather than holding twelve
 	// hand-written answers.
 	ListClasses(context.Context, *dnd5ev1alpha1.ListClassesRequest, ...grpc.CallOption) (*dnd5ev1alpha1.ListClassesResponse, error)
+	// LevelUp takes the level-three fighter from 1 to 2 the way a player
+	// does, so its level-2 sheet is the one the production verb writes.
+	LevelUp(context.Context, *dnd5ev1alpha1.LevelUpRequest, ...grpc.CallOption) (*dnd5ev1alpha1.LevelUpResponse, error)
 }
 
 // SeedInput carries the two capabilities the default fixture set needs.
@@ -140,10 +151,10 @@ type SeedInput struct {
 	Client CharacterRPC
 
 	// Store writes experience onto an already-created sheet. REQUIRED: the
-	// two level-up fixtures exist to be one level-up away, and no RPC grants
+	// level-up fixtures exist to be one level-up away, and no RPC grants
 	// experience (R4.12). The game's one source is a monster's fall, settled
 	// inside the toolkit (rpg-project#496), and a seeder cannot fight one. A
-	// nil store here would mean two fixtures that look correct until someone
+	// nil store here would mean fixtures that look correct until someone
 	// clicks "level up" and is told they have not earned it.
 	Store CharacterStore
 }
@@ -177,7 +188,10 @@ func Seed(ctx context.Context, input *SeedInput) error {
 	if err := seedLevelUpFighter(ctx, input); err != nil {
 		return err
 	}
-	return seedLevelUpBard(ctx, input)
+	if err := seedLevelUpBard(ctx, input); err != nil {
+		return err
+	}
+	return seedLevelThreeFighter(ctx, input)
 }
 
 // levelUpExperience is the 2014 Character Advancement table's threshold for
@@ -191,7 +205,25 @@ const (
 	levelUpExperience         = 300
 	levelUpEntitledLevel      = 2
 	levelUpNextLevelThreshold = 900
+
+	// The level-3 row of the same table: 900 entitles level 3, and 2700 is
+	// what level 4 costs.
+	levelThreeExperience         = 900
+	levelThreeEntitledLevel      = 3
+	levelThreeNextLevelThreshold = 2700
 )
+
+// levelTwoReady is a level-1 sheet holding the experience for level 2.
+func levelTwoReady(identity, characterID string) *seedExperienceInput {
+	return &seedExperienceInput{
+		Identity:           identity,
+		CharacterID:        characterID,
+		Experience:         levelUpExperience,
+		Level:              1,
+		EntitledLevel:      levelUpEntitledLevel,
+		NextLevelThreshold: levelUpNextLevelThreshold,
+	}
+}
 
 // seedLevelUpFighter is done-when 6's character: "A fighter at 300 XP is
 // offered a confirmation that names Action Surge, takes it, and comes out with
@@ -213,7 +245,7 @@ func seedLevelUpFighter(ctx context.Context, input *SeedInput) error {
 	if err != nil {
 		return err
 	}
-	return seedLevelUpExperience(identityCtx, input, levelUpFighterIdentity, characterID)
+	return seedExperience(identityCtx, input, levelTwoReady(levelUpFighterIdentity, characterID))
 }
 
 // seedLevelUpBard is done-when 5's character: the one class of the five whose
@@ -241,23 +273,83 @@ func seedLevelUpBard(ctx context.Context, input *SeedInput) error {
 	if err != nil {
 		return err
 	}
-	return seedLevelUpExperience(identityCtx, input, levelUpBardIdentity, characterID)
+	return seedExperience(identityCtx, input, levelTwoReady(levelUpBardIdentity, characterID))
 }
 
-// seedLevelUpExperience writes the level-2 threshold onto a persisted sheet and
-// then reads it back through GetCharacter.
+// seedLevelThreeFighter is the fighter one level-up from 3, the level that
+// offers the Martial Archetype.
+//
+// Created as the level-up fighter is, given the experience for 2, and taken to
+// level 2 through the production LevelUp RPC with average hit points -- so the
+// level-2 sheet is the one the verb writes, never one written here. Only then
+// is the experience for 3 written, the one thing no RPC can do.
+func seedLevelThreeFighter(ctx context.Context, input *SeedInput) error {
+	identityCtx := authenticatedContext(ctx, levelThreeFighterIdentity)
+	if err := deleteListedCharacters(identityCtx, input.Client, levelThreeFighterIdentity); err != nil {
+		return err
+	}
+	if err := createHumanFighter(identityCtx, &createHumanFighterInput{
+		Client:   input.Client,
+		Identity: levelThreeFighterIdentity,
+		Name:     levelThreeFighterName,
+	}); err != nil {
+		return err
+	}
+
+	characterID, err := listExactlyOne(identityCtx, input.Client, levelThreeFighterIdentity, levelThreeFighterName)
+	if err != nil {
+		return err
+	}
+	if seedErr := seedExperience(identityCtx, input, levelTwoReady(levelThreeFighterIdentity, characterID)); seedErr != nil {
+		return seedErr
+	}
+
+	leveled, err := input.Client.LevelUp(identityCtx, &dnd5ev1alpha1.LevelUpRequest{
+		CharacterId:    characterID,
+		HitPointMethod: dnd5ev1alpha1.HitPointMethod_HIT_POINT_METHOD_AVERAGE,
+	})
+	if err != nil {
+		return rpcError(levelThreeFighterIdentity, "LevelUp", err)
+	}
+	if got := leveled.GetCharacter().GetLevel(); got != 2 {
+		return fmt.Errorf("%s LevelUp: level is %d, want 2", levelThreeFighterIdentity, got)
+	}
+
+	return seedExperience(identityCtx, input, &seedExperienceInput{
+		Identity:           levelThreeFighterIdentity,
+		CharacterID:        characterID,
+		Experience:         levelThreeExperience,
+		Level:              2,
+		EntitledLevel:      levelThreeEntitledLevel,
+		NextLevelThreshold: levelThreeNextLevelThreshold,
+	})
+}
+
+// seedExperienceInput names the sheet to write experience onto, the amount,
+// and what the read-back must report: the sheet's level and the two numbers
+// the projection derives from the amount. All written out by the caller, for
+// the reason the constants above are: a check derived from the same table as
+// the projection could not fail.
+type seedExperienceInput struct {
+	Identity           string
+	CharacterID        string
+	Experience         int
+	Level              int32
+	EntitledLevel      int32
+	NextLevelThreshold int32
+}
+
+// seedExperience writes an experience total onto a persisted sheet and then
+// reads it back through GetCharacter.
 //
 // The read-back is the point. Writing a field into Redis proves nothing about
 // whether the wire says so, and the three numbers the projection derives
 // (R4.10) are exactly what the level-up prompt is built from -- a fixture that
 // stored 300 and reported entitled_level 1 would look seeded and offer no
 // level.
-func seedLevelUpExperience(
-	ctx context.Context,
-	input *SeedInput,
-	identity string,
-	characterID string,
-) error {
+func seedExperience(ctx context.Context, input *SeedInput, target *seedExperienceInput) error {
+	identity := target.Identity
+	characterID := target.CharacterID
 	stored, err := input.Store.Get(ctx, characterrepo.GetInput{ID: characterID})
 	if err != nil {
 		return fmt.Errorf("%s repository Get: %w", identity, err)
@@ -266,7 +358,7 @@ func seedLevelUpExperience(
 		return fmt.Errorf("%s repository Get: no stored character data", identity)
 	}
 
-	stored.Character.Data.Experience = levelUpExperience
+	stored.Character.Data.Experience = target.Experience
 	if _, updateErr := input.Store.Update(ctx, characterrepo.UpdateInput{
 		Character: stored.Character,
 	}); updateErr != nil {
@@ -280,17 +372,21 @@ func seedLevelUpExperience(
 		return rpcError(identity, "GetCharacter", err)
 	}
 	character := response.GetCharacter()
-	if got := character.GetExperiencePoints(); got != levelUpExperience {
+	if got := character.GetLevel(); got != target.Level {
+		return fmt.Errorf("%s GetCharacter: level is %d, want %d",
+			identity, got, target.Level)
+	}
+	if got := character.GetExperiencePoints(); int(got) != target.Experience {
 		return fmt.Errorf("%s GetCharacter: experience_points is %d, want %d",
-			identity, got, levelUpExperience)
+			identity, got, target.Experience)
 	}
-	if got := character.GetEntitledLevel(); got != levelUpEntitledLevel {
+	if got := character.GetEntitledLevel(); got != target.EntitledLevel {
 		return fmt.Errorf("%s GetCharacter: entitled_level is %d, want %d",
-			identity, got, levelUpEntitledLevel)
+			identity, got, target.EntitledLevel)
 	}
-	if got := character.GetNextLevelThreshold(); got != levelUpNextLevelThreshold {
+	if got := character.GetNextLevelThreshold(); got != target.NextLevelThreshold {
 		return fmt.Errorf("%s GetCharacter: next_level_threshold is %d, want %d",
-			identity, got, levelUpNextLevelThreshold)
+			identity, got, target.NextLevelThreshold)
 	}
 
 	fmt.Printf("sandboxseed: identity=%s character_id=%s level=%d experience=%d entitled_level=%d next_level_threshold=%d\n",

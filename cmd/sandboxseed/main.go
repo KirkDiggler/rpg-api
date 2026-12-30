@@ -121,7 +121,7 @@ func runWithDeps(args []string, deps commandDeps) error {
 	switch config.fixture {
 	case fixtureDefault:
 		// The default fixture set now needs the repository as well as the
-		// RPCs: the two level-up fixtures hold experience, and no service call
+		// RPCs: the level-up fixtures hold experience, and no service call
 		// writes experience (design R4.12). -redis-address is the address it
 		// uses, the same one the weapon gallery already opens.
 		store, storeErr := deps.openGalleryStore(ctx, config.redisAddress)

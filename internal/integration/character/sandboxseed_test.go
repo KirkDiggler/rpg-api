@@ -29,8 +29,9 @@ const (
 	sandboxBarbarianID = "toolkit-sandbox-barbarian"
 	sandboxClericID    = "toolkit-sandbox-cleric"
 
-	levelUpFighterID = "level-up-fighter"
-	levelUpBardID    = "level-up-bard"
+	levelUpFighterID    = "level-up-fighter"
+	levelUpBardID       = "level-up-bard"
+	levelThreeFighterID = "level-three-fighter"
 )
 
 // SandboxSeedSuite exercises the fixed production-RPC seed path over the
@@ -187,6 +188,23 @@ func (s *SandboxSeedSuite) TestSandboxSeed_ResetsThreeIdentitiesThroughRPCs() {
 		"level-up-bard:FinalizeDraft",
 		"level-up-bard:ListCharacters",
 		"level-up-bard:GetCharacter",
+		// The level-three fighter: created the same way, read back at the
+		// experience for 2, taken to 2 through LevelUp, read back at the
+		// experience for 3.
+		"level-three-fighter:ListCharacters",
+		"level-three-fighter:DeleteCharacter",
+		"level-three-fighter:CreateDraft",
+		"level-three-fighter:UpdateName",
+		"level-three-fighter:UpdateRace",
+		"level-three-fighter:UpdateClass",
+		"level-three-fighter:UpdateBackground",
+		"level-three-fighter:UpdateAbilityScores",
+		"level-three-fighter:GetDraft",
+		"level-three-fighter:FinalizeDraft",
+		"level-three-fighter:ListCharacters",
+		"level-three-fighter:GetCharacter",
+		"level-three-fighter:LevelUp",
+		"level-three-fighter:GetCharacter",
 	}, recordingClient.calls)
 
 	fighter := s.listExactlyOne("toolkit-sandbox-fighter")
@@ -285,6 +303,16 @@ func (s *SandboxSeedSuite) TestSandboxSeed_LevelUpFixturesHoldTheLevelTwoThresho
 			require.Equal(s.T(), int32(900), character.GetNextLevelThreshold())
 		})
 	}
+
+	// The level-three fighter took level 2 through LevelUp and holds the
+	// experience for 3: level 2, entitled to 3, 2700 to level 4.
+	levelThree := s.listExactlyOne(levelThreeFighterID)
+	require.Equal(s.T(), "Gawain", levelThree.GetName())
+	require.Equal(s.T(), dnd5ev1alpha1.Class_CLASS_FIGHTER, levelThree.GetClass())
+	require.Equal(s.T(), int32(2), levelThree.GetLevel())
+	require.Equal(s.T(), int32(900), levelThree.GetExperiencePoints())
+	require.Equal(s.T(), int32(3), levelThree.GetEntitledLevel())
+	require.Equal(s.T(), int32(2700), levelThree.GetNextLevelThreshold())
 
 	// And the fixtures that were NOT seeded still read as a game that awards
 	// no experience yet (done-when 7).
@@ -428,6 +456,11 @@ func (c *recordingCharacterClient) FinalizeDraft(ctx context.Context, req *dnd5e
 func (c *recordingCharacterClient) GetCharacter(ctx context.Context, req *dnd5ev1alpha1.GetCharacterRequest, opts ...grpc.CallOption) (*dnd5ev1alpha1.GetCharacterResponse, error) {
 	c.record(ctx, "GetCharacter")
 	return c.CharacterRPC.GetCharacter(ctx, req, opts...)
+}
+
+func (c *recordingCharacterClient) LevelUp(ctx context.Context, req *dnd5ev1alpha1.LevelUpRequest, opts ...grpc.CallOption) (*dnd5ev1alpha1.LevelUpResponse, error) {
+	c.record(ctx, "LevelUp")
+	return c.CharacterRPC.LevelUp(ctx, req, opts...)
 }
 
 func (c *recordingCharacterClient) EquipItem(ctx context.Context, req *dnd5ev1alpha1.EquipItemRequest, opts ...grpc.CallOption) (*dnd5ev1alpha1.EquipItemResponse, error) {
