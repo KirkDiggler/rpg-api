@@ -20,6 +20,20 @@ The shipped file is `content/reference-keep.yaml`. Its native v5 document includ
 
 Markers are annotations, not placed furniture, blocking volumes, spawned NPCs or scripted activities. Most rooms remain a layout to furnish and build upon. Asset references use the normal game asset pipeline; this reference does not bundle model or texture bytes.
 
+## Set up the mess hall table
+
+In your copy, edit `gameTables` → `mess-hall-table` → `seats`. Each entry seats one NPC. The reference seats four. For a game against one opponent, replace just the `seats` list with:
+
+```yaml
+    seats:
+      - npc: off-duty-gambler-1
+        purse: "3 gp"
+```
+
+The other gamblers remain in the room but do not play. To add opponents, list their distinct placement IDs and purses. A placed creature can sit at only one table. Players join during play; do not add them to this list. Start a new run from the saved copy to use the new seating.
+
+`games.ladys-favor.showBeatSeconds` is the minimum wait before Show, in whole seconds. The reference uses `2`. Palm turns a die under the cup and asks for Sleight of Hand. To play without Palm, remove `palm` from both `turns.moves` and the game's `moves` definitions. The stake and the NPC purses belong to the table, not to the game.
+
 ## Proof-of-concept limits
 
 The current dialogue does **not** enforce admission, limit attempts, arrest or relocate the party, move surviving guards to the ballroom, run shared voting, or supply the full branching conversation. Selecting Cancel exits dialogue; ordinary combat controls remain separate. A successful reply is not an implemented entrance restriction. The missing entrance sequence is tracked in [rpg-project#769](https://github.com/KirkDiggler/rpg-project/issues/769).

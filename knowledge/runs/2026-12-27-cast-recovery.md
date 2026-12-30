@@ -1,8 +1,10 @@
 # Run — 2026-12-27 — Cast recovery
 
+[API #1418](https://github.com/KirkDiggler/rpg-api/pull/1418) for [#1944](https://github.com/KirkDiggler/rpg-project/issues/1944). Base: `dev` at [`a6273341`](https://github.com/KirkDiggler/rpg-api/commit/a6273341), integrated through [`e54a8b57`](https://github.com/KirkDiggler/rpg-api/commit/e54a8b57).
+
 ## Shipped
 
-- The walk pins encounter at the pushed provider commit, pending a release tag — [provider change](https://github.com/KirkDiggler/rpg-toolkit/commit/594e658aa).
+- The API consumes encounter v0.349.1 for the cast-time sight refresh — [toolkit #3142](https://github.com/KirkDiggler/rpg-toolkit/pull/3142).
 
 ## Decided
 
