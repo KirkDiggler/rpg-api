@@ -80,7 +80,7 @@ func TestAcceptance_OffATurnSecondWindStaysAvailable(t *testing.T) {
 			`"id":"second-wind-1","name":"Second Wind","level":1,` +
 			`"character_id":"alice"}`)}
 	fighter.Resources = map[coreResources.ResourceKey]tkcharacter.RecoverableResourceData{
-		resources.SecondWind: {Current: 1, Maximum: 1, ResetType: coreResources.ResetShortRest},
+		resources.SecondWind: {Current: 1, Maximum: 1},
 	}
 	h, ctx := offATurn(t, fighter)
 

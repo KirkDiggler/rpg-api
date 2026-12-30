@@ -164,9 +164,9 @@ func (s *HandlerTestSuite) fighterCharacterEntity() *entities.Character {
 			},
 			Statuses: s.fightingStyleDefense(),
 			Resources: map[coreResources.ResourceKey]character.RecoverableResourceData{
-				resources.ActionSurge: {Current: 1, Maximum: 1, ResetType: coreResources.ResetShortRest},
-				resources.HitDice:     {Current: 2, Maximum: 3, ResetType: coreResources.ResetLongRest},
-				resources.SecondWind:  {Current: 1, Maximum: 1, ResetType: coreResources.ResetShortRest},
+				resources.ActionSurge: {Current: 1, Maximum: 1},
+				resources.HitDice:     {Current: 2, Maximum: 3},
+				resources.SecondWind:  {Current: 1, Maximum: 1},
 			},
 		},
 	}

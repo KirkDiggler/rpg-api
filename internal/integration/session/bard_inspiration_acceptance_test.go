@@ -67,7 +67,7 @@ func levelOneBard(id, playerID string, uses int) *tkcharacter.Data {
 		Features: []json.RawMessage{feature},
 		Resources: map[coreResources.ResourceKey]tkcharacter.RecoverableResourceData{
 			resources.Inspiration: {
-				Current: uses, Maximum: uses, ResetType: coreResources.ResetLongRest,
+				Current: uses, Maximum: uses,
 			},
 		},
 	}

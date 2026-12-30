@@ -374,7 +374,7 @@ func TestCloneEntityTestHelperDeepCopiesRepresentativeState(t *testing.T) {
 	clone.Data.WeaponProficiencies[0] = proficiencies.WeaponSimple
 	clone.Data.ToolProficiencies[0] = proficiencies.ToolThieves
 	clone.Data.EquipmentSlots[tkcharacter.SlotOffHand] = "torch"
-	clone.Data.Resources[coreResources.ResourceKey("hit-dice")] = tkcharacter.RecoverableResourceData{Current: 0, Maximum: 2, ResetType: coreResources.ResetShortRest}
+	clone.Data.Resources[coreResources.ResourceKey("hit-dice")] = tkcharacter.RecoverableResourceData{Current: 0, Maximum: 2}
 	clone.Data.Features[0] = json.RawMessage(`{"id":"action-surge"}`)
 	clone.Data.Statuses[0].ID = "dodging"
 	clone.Data.Statuses[0].Have["uses"] = 0
@@ -397,7 +397,7 @@ func TestCloneEntityTestHelperDeepCopiesRepresentativeState(t *testing.T) {
 	require.Equal(t, proficiencies.WeaponSimple, original.Data.WeaponProficiencies[0])
 	require.Equal(t, proficiencies.ToolSmith, original.Data.ToolProficiencies[0])
 	require.Equal(t, "shield", original.Data.EquipmentSlots[tkcharacter.SlotOffHand])
-	require.Equal(t, tkcharacter.RecoverableResourceData{Current: 1, Maximum: 2, ResetType: coreResources.ResetLongRest}, original.Data.Resources[coreResources.ResourceKey("hit-dice")])
+	require.Equal(t, tkcharacter.RecoverableResourceData{Current: 1, Maximum: 2}, original.Data.Resources[coreResources.ResourceKey("hit-dice")])
 	require.Equal(t, json.RawMessage(`{"id":"second-wind"}`), original.Data.Features[0])
 	require.Equal(t, status.Data{ID: "fighting_style_protection", Have: map[string]int{"uses": 1}, Marks: []string{"once protect"}}, original.Data.Statuses[0])
 	require.Equal(t, 3, original.Data.ActionEconomy.TurnNumber)
@@ -674,7 +674,7 @@ func galleryCharacter(id string, inventory []tkcharacter.InventoryItemData) *ent
 				tkcharacter.SlotArmor:    "chain-mail",
 			},
 			Resources: map[coreResources.ResourceKey]tkcharacter.RecoverableResourceData{
-				coreResources.ResourceKey("hit-dice"): {Current: 1, Maximum: 2, ResetType: coreResources.ResetLongRest},
+				coreResources.ResourceKey("hit-dice"): {Current: 1, Maximum: 2},
 			},
 			Features: []json.RawMessage{json.RawMessage(`{"id":"second-wind"}`)},
 			Statuses: []status.Data{
