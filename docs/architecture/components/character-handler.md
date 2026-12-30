@@ -1,7 +1,7 @@
 ---
 name: character handler
 description: gRPC handler for CharacterService — character creation, management, and data loading
-updated: 2026-09-04
+updated: 2026-12-30
 confidence: medium-high — #897 complete Appearance conversion/delegation and Data-owned persistence are verified by focused handler/converter tests and Docker-backed character integration
 ---
 
@@ -38,7 +38,8 @@ Appearance is nested in toolkit `character.Data`/`DraftData`. Draft reads,
 `UpdateAppearance`, `FinalizeDraft`, `GetCharacter`, `ListCharacters`, and equipment
 responses all project `Data.Appearance` directly. The converter preserves nil/empty
 messages, style/none/malformed oneofs, optional scalar presence including zero, and
-both outfit channels; deprecated string fields remain inert. Toolkit `Draft.SetAppearance`
+both outfit channels. The opaque body reference round-trips unchanged; empty
+preserves the original provider default. Deprecated string fields remain inert. Toolkit `Draft.SetAppearance`
 owns refusal before the repository update.
 
 ## Shared strict character application (#844)

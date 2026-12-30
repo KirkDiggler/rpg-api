@@ -18,8 +18,9 @@ func ProtoToToolkit(input *characterpb.Appearance) *customization.Appearance {
 	}
 
 	return &customization.Appearance{
-		Hair:   protoHairToToolkit(input.Hair),
-		Outfit: protoOutfitToToolkit(input.Outfit),
+		BodyRef: input.BodyRef,
+		Hair:    protoHairToToolkit(input.Hair),
+		Outfit:  protoOutfitToToolkit(input.Outfit),
 	}
 }
 
@@ -31,8 +32,9 @@ func ToolkitToProto(input *customization.Appearance) *characterpb.Appearance {
 	}
 
 	return &characterpb.Appearance{
-		Hair:   toolkitHairToProto(input.Hair),
-		Outfit: toolkitOutfitToProto(input.Outfit),
+		BodyRef: input.BodyRef,
+		Hair:    toolkitHairToProto(input.Hair),
+		Outfit:  toolkitOutfitToProto(input.Outfit),
 	}
 }
 

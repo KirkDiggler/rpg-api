@@ -83,8 +83,9 @@ func publicMemberToProto(member sdk.PublicMember) *sessionpb.PublicMemberInfo {
 
 func customizationToProto(in sdk.Customization) *sessionpb.Customization {
 	return &sessionpb.Customization{
-		Hair:   hairCustomizationToProto(in.Hair),
-		Outfit: outfitCustomizationToProto(in.Outfit),
+		BodyRef: in.BodyRef,
+		Hair:    hairCustomizationToProto(in.Hair),
+		Outfit:  outfitCustomizationToProto(in.Outfit),
 	}
 }
 

@@ -32,6 +32,7 @@ func TestGetRoster_DelegatesOnceAndProjectsSDKOutput(t *testing.T) {
 			ID: "char-1", Kind: sdk.KindPlayer, Name: "Alice",
 			ClassRef: "fighter", RaceRef: "human",
 			Customization: sdk.Customization{
+				BodyRef: "provider:body:variant",
 				Hair: &sdk.HairCustomization{
 					Scalp:      &sdk.StyleSelection{Kind: sdk.StyleSelectionStyle, StyleRef: "provider:hair:38"},
 					FacialHair: &sdk.StyleSelection{Kind: sdk.StyleSelectionNone},
@@ -56,6 +57,7 @@ func TestGetRoster_DelegatesOnceAndProjectsSDKOutput(t *testing.T) {
 		{
 			Id: "char-1", Kind: sessionpb.MemberKind_MEMBER_KIND_PLAYER, Name: "Alice",
 			ClassRef: "fighter", RaceRef: "human", Customization: &sessionpb.Customization{
+				BodyRef: "provider:body:variant",
 				Hair: &customizationpb.HairCustomization{
 					Scalp:      styleRef("provider:hair:38"),
 					FacialHair: noneStyle(),
