@@ -68,7 +68,7 @@ make run
 
 ### Development fixtures
 
-`sandboxseed` is dev-only. The default fixture preserves the existing toolkit sandbox characters. The repeatable Weapon Gallery owns 30 canonical weapon rows in provider order: Scimitar has quantity 2, and every other weapon has quantity 1. Re-seeding preserves its stable character ID and non-weapon state. For the rpg-dev Docker stack, use the wrapper so the gallery fixture targets the Redis container instead of guessing `localhost`:
+`sandboxseed` is dev-only. The default fixture preserves the existing toolkit sandbox characters and seeds the level-up fixtures: `level-up-fighter` (Arthur) and `level-up-bard` (Scanlan) at level 1 with 300 experience, and `level-three-fighter` (Gawain) at level 2 with 900 experience, entitled to level 3. The repeatable Weapon Gallery owns 30 canonical weapon rows in provider order: Scimitar has quantity 2, and every other weapon has quantity 1. Re-seeding preserves its stable character ID and non-weapon state. For the rpg-dev Docker stack, use the wrapper so the gallery fixture targets the Redis container instead of guessing `localhost`:
 
 ```bash
 ./scripts/seed-weapon-gallery.sh

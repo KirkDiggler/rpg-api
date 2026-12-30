@@ -34,9 +34,9 @@ named misses appear on the event stream and in story replay.
 Character creation now preserves Cleric domain enum selections in both directions.
 The provider's level-1 acquisition pool contains Bane, Bless, Command, Cure Wounds,
 and Healing Word. Preparation and automatic domain grants remain deferred. Loading
-existing characters does not backfill spells. The Character wire still lacks a
-finalized subclass field; draft subclass round-tripping and stored toolkit data
-retain it.
+existing characters does not backfill spells. The Character wire carries the
+sheet's subclass as `Character.subclass`, alongside draft subclass round-tripping
+and the stored toolkit data.
 
 ## Native creation follow-up (#978)
 

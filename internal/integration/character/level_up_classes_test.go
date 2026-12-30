@@ -17,6 +17,7 @@ import (
 
 	dnd5ev1alpha1 "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/v1alpha1"
 	"github.com/KirkDiggler/rpg-api/internal/integration/harness"
+	characterrepo "github.com/KirkDiggler/rpg-api/internal/repositories/character"
 	"github.com/KirkDiggler/rpg-api/internal/sandboxseed"
 )
 
@@ -254,4 +255,111 @@ func (s *LevelUpClassesSuite) TestEveryClassCanBeAskedForItsNextLevel() {
 				"refusal went unchecked. A claim nothing exercises is worse than no "+
 				"claim: fix the seeding or remove the entry.", class, why)
 	}
+}
+
+// fighterArchetypeAnswer is one answer to the fighter's level 3 Martial
+// Archetype choice, as a client sends it.
+func fighterArchetypeAnswer(subclass dnd5ev1alpha1.Subclass) *dnd5ev1alpha1.ChoiceData {
+	return &dnd5ev1alpha1.ChoiceData{
+		Category: dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_SUBCLASS,
+		ChoiceId: "fighter-archetype",
+		Selection: &dnd5ev1alpha1.ChoiceData_Subclass{Subclass: &dnd5ev1alpha1.SubclassSelection{
+			Subclass: subclass,
+		}},
+	}
+}
+
+// TestAFighterTakesTheChampionAtLevelThree drives the seeded fighter from 1 to
+// 3 through the real CharacterService, session SDK and rulebook: the handler
+// tests fake the SDK, so this is the one test where the offer and the answer
+// are the rulebook's own.
+//
+// Level 2 is taken through LevelUp; the experience for 3 (900) is written to
+// the store the way the seeder writes experience, because no RPC grants any.
+// At 900 the next level offers the archetype choice with Champion as its one
+// option; two answers to that choice are refused before the session sees them
+// (the sheet stays at 2); Champion is taken, and the response and a later read
+// both carry the subclass, with Improved Critical among the active conditions.
+func (s *LevelUpClassesSuite) TestAFighterTakesTheChampionAtLevelThree() {
+	out, _ := sandboxseed.SeedLevelUpClasses(s.ctx, &sandboxseed.SeedLevelUpClassesInput{
+		Client: s.server.CharacterClient,
+		Store:  s.server.CharacterRepo,
+	})
+	s.Require().NotNil(out)
+
+	identity := ""
+	for _, seeded := range out.Classes {
+		if seeded.Class == "fighter" {
+			identity = seeded.Identity
+		}
+	}
+	s.Require().NotEmpty(identity, "a fighter was seeded")
+	authCtx := s.authCtx(identity)
+
+	character := s.listExactlyOne(identity)
+	id := character.GetId()
+	s.Equal(dnd5ev1alpha1.Subclass_SUBCLASS_UNSPECIFIED, character.GetSubclass(),
+		"a level 1 fighter has no subclass yet")
+
+	toTwo, err := s.server.CharacterClient.LevelUp(authCtx, &dnd5ev1alpha1.LevelUpRequest{
+		CharacterId:    id,
+		HitPointMethod: dnd5ev1alpha1.HitPointMethod_HIT_POINT_METHOD_AVERAGE,
+	})
+	s.Require().NoError(err, "level 2")
+	s.Require().Equal(int32(2), toTwo.GetCharacter().GetLevel())
+
+	stored, err := s.server.CharacterRepo.Get(s.ctx, characterrepo.GetInput{ID: id})
+	s.Require().NoError(err)
+	stored.Character.Data.Experience = 900
+	_, err = s.server.CharacterRepo.Update(s.ctx, characterrepo.UpdateInput{Character: stored.Character})
+	s.Require().NoError(err)
+
+	next, err := s.server.CharacterClient.GetNextLevel(authCtx, &dnd5ev1alpha1.GetNextLevelRequest{CharacterId: id})
+	s.Require().NoError(err, "a level 2 fighter at 900 experience can be asked for level 3")
+	s.Equal(int32(3), next.GetLevel())
+	s.Require().Len(next.GetChoices(), 1)
+	choice := next.GetChoices()[0]
+	s.Equal("fighter-archetype", choice.GetId())
+	s.Equal(dnd5ev1alpha1.ChoiceCategory_CHOICE_CATEGORY_SUBCLASS, choice.GetChoiceType())
+	s.Equal([]dnd5ev1alpha1.Subclass{dnd5ev1alpha1.Subclass_SUBCLASS_CHAMPION},
+		choice.GetSubclassOptions().GetAvailable(),
+		"the rulebook's one offerable archetype, as the wire's enum")
+	s.Nil(choice.GetSpellOptions())
+
+	_, dupErr := s.server.CharacterClient.LevelUp(authCtx, &dnd5ev1alpha1.LevelUpRequest{
+		CharacterId:    id,
+		HitPointMethod: dnd5ev1alpha1.HitPointMethod_HIT_POINT_METHOD_AVERAGE,
+		Choices: []*dnd5ev1alpha1.ChoiceData{
+			fighterArchetypeAnswer(dnd5ev1alpha1.Subclass_SUBCLASS_CHAMPION),
+			fighterArchetypeAnswer(dnd5ev1alpha1.Subclass_SUBCLASS_BATTLE_MASTER),
+		},
+	})
+	s.Require().Error(dupErr, "two answers to one choice are refused")
+	s.Equal(codes.InvalidArgument, status.Code(dupErr))
+	s.Contains(status.Convert(dupErr).Message(), "fighter-archetype")
+	s.Equal(int32(2), s.listExactlyOne(identity).GetLevel(),
+		"the refused level never reached the session: the sheet is still level 2")
+
+	up, err := s.server.CharacterClient.LevelUp(authCtx, &dnd5ev1alpha1.LevelUpRequest{
+		CharacterId:    id,
+		HitPointMethod: dnd5ev1alpha1.HitPointMethod_HIT_POINT_METHOD_AVERAGE,
+		Choices: []*dnd5ev1alpha1.ChoiceData{
+			fighterArchetypeAnswer(dnd5ev1alpha1.Subclass_SUBCLASS_CHAMPION),
+		},
+	})
+	s.Require().NoError(err, "level 3 as Champion")
+	s.Equal(int32(3), up.GetCharacter().GetLevel())
+	s.Equal(dnd5ev1alpha1.Subclass_SUBCLASS_CHAMPION, up.GetCharacter().GetSubclass())
+	conditionIDs := make([]dnd5ev1alpha1.ConditionId, 0, len(up.GetCharacter().GetActiveConditions()))
+	for _, condition := range up.GetCharacter().GetActiveConditions() {
+		conditionIDs = append(conditionIDs, condition.GetId())
+	}
+	s.Contains(conditionIDs, dnd5ev1alpha1.ConditionId_CONDITION_ID_IMPROVED_CRITICAL,
+		"the Champion's Improved Critical rides along on the response")
+
+	again, err := s.server.CharacterClient.GetCharacter(authCtx, &dnd5ev1alpha1.GetCharacterRequest{CharacterId: id})
+	s.Require().NoError(err)
+	s.Equal(int32(3), again.GetCharacter().GetLevel())
+	s.Equal(dnd5ev1alpha1.Subclass_SUBCLASS_CHAMPION, again.GetCharacter().GetSubclass(),
+		"the stored sheet reads back as a Champion")
 }

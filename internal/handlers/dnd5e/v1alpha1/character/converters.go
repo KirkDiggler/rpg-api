@@ -1259,7 +1259,7 @@ func ConvertCharacterDataToProto(in *CharacterProtoInput) (*dnd5ev1alpha1.Charac
 		char.Subrace = convertSubraceToProtoEnum(data.SubraceID)
 	}
 
-	// Convert class (subclass is not in the Character proto yet)
+	// Convert class
 	if data.ClassID != "" {
 		char.Class = convertClassToProtoEnum(data.ClassID)
 	}
