@@ -892,3 +892,25 @@ func (s *LevelUpHandlerTestSuite) TestLevelUpSubmissions_RefuseAnUnspecifiedFigh
 		})
 	}
 }
+
+// TestLevelUp_TwoFightingStyleAnswersAreRefusedAtTheDoor: two answers to the
+// paladin's one style choice are refused before the SDK is reached, so the
+// refusal a client sees is this door's -- INVALID_ARGUMENT naming the choice
+// -- and never the rulebook's own duplicate refusal behind it.
+func (s *LevelUpHandlerTestSuite) TestLevelUp_TwoFightingStyleAnswersAreRefusedAtTheDoor() {
+	s.expectOwned(classes.Paladin)
+
+	_, err := s.handler.LevelUp(s.ctx, &dnd5ev1alpha1.LevelUpRequest{
+		CharacterId:    levelUpCharacterID,
+		HitPointMethod: dnd5ev1alpha1.HitPointMethod_HIT_POINT_METHOD_AVERAGE,
+		Choices: []*dnd5ev1alpha1.ChoiceData{
+			paladinStyleAnswer(dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_DEFENSE),
+			paladinStyleAnswer(dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_DUELING),
+		},
+	})
+
+	s.Require().Error(err)
+	s.Equal(codes.InvalidArgument, status.Code(err))
+	s.Equal(`choice "paladin-fighting-style" is answered more than once`, status.Convert(err).Message())
+	s.Zero(s.sessions.levelUpCalls, "the SDK is never reached")
+}
