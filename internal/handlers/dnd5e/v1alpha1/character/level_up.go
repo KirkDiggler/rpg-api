@@ -380,10 +380,11 @@ func levelChoiceCategory(kind sdk.LevelChoiceKind) (dnd5ev1alpha1.ChoiceCategory
 // or a value with no toolkit subclass) is INVALID_ARGUMENT: the client sent
 // it, so rebuilding the request can succeed. A fighting style is the same
 // shape: one FightingStyle value, sent as that style's canonical ref, and an
-// unset or missing one is INVALID_ARGUMENT. Creation's
-// convertProtoFightingStyleToToolkit is NOT used here: its default answers
-// Defense for an unset value, and a level-up never picks a style for the
-// player.
+// unset, missing or unknown one is INVALID_ARGUMENT. Creation's
+// convertProtoFightingStyleToToolkit reads the value, but only behind a
+// round-trip check through convertFightingStyleToProto: its default answers
+// Defense for a value it does not know, and a level-up never picks a style for
+// the player, so a value that does not round-trip is refused.
 //
 // A choice this path cannot read is an ERROR naming it, never a silent drop: a
 // dropped answer reaches the engine as a missing one, and the player is told

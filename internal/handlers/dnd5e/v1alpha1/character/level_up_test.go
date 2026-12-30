@@ -863,15 +863,19 @@ func (s *LevelUpHandlerTestSuite) TestLevelUp_APaladinTakesAFightingStyle() {
 }
 
 // TestLevelUpSubmissions_RefuseAnUnspecifiedFightingStyle: a fighting-style
-// answer that names no style -- the enum left unset, or no selection at all --
-// is the client's invalid argument naming the choice. It is never answered by
-// a default style on the player's behalf.
+// answer that names no style -- the enum left unset, no selection at all, or
+// an out-of-range value this build has no style for (proto3 passes unknown
+// enum integers through) -- is the client's invalid argument naming the
+// choice. It is never answered by a default style on the player's behalf.
 func (s *LevelUpHandlerTestSuite) TestLevelUpSubmissions_RefuseAnUnspecifiedFightingStyle() {
 	for name, selection := range map[string]*dnd5ev1alpha1.ChoiceData_FightingStyle{
 		"unspecified enum": {FightingStyle: &dnd5ev1alpha1.FightingStyleSelection{
 			Style: dnd5ev1alpha1.FightingStyle_FIGHTING_STYLE_UNSPECIFIED,
 		}},
 		"no selection": nil,
+		"out-of-range enum": {FightingStyle: &dnd5ev1alpha1.FightingStyleSelection{
+			Style: dnd5ev1alpha1.FightingStyle(99),
+		}},
 	} {
 		s.Run(name, func() {
 			data := &dnd5ev1alpha1.ChoiceData{
@@ -912,5 +916,26 @@ func (s *LevelUpHandlerTestSuite) TestLevelUp_TwoFightingStyleAnswersAreRefusedA
 	s.Require().Error(err)
 	s.Equal(codes.InvalidArgument, status.Code(err))
 	s.Equal(`choice "paladin-fighting-style" is answered more than once`, status.Convert(err).Message())
+	s.Zero(s.sessions.levelUpCalls, "the SDK is never reached")
+}
+
+// TestLevelUp_AnOutOfRangeFightingStyleNeverReachesTheSDK: a fighting style
+// value this build has no style for is refused at the door as INVALID_ARGUMENT
+// naming the choice, and the SDK is never called -- creation's converter
+// would otherwise answer Defense for it.
+func (s *LevelUpHandlerTestSuite) TestLevelUp_AnOutOfRangeFightingStyleNeverReachesTheSDK() {
+	s.expectOwned(classes.Paladin)
+
+	_, err := s.handler.LevelUp(s.ctx, &dnd5ev1alpha1.LevelUpRequest{
+		CharacterId:    levelUpCharacterID,
+		HitPointMethod: dnd5ev1alpha1.HitPointMethod_HIT_POINT_METHOD_AVERAGE,
+		Choices: []*dnd5ev1alpha1.ChoiceData{
+			paladinStyleAnswer(dnd5ev1alpha1.FightingStyle(99)),
+		},
+	})
+
+	s.Require().Error(err)
+	s.Equal(codes.InvalidArgument, status.Code(err))
+	s.Contains(status.Convert(err).Message(), "paladin-fighting-style")
 	s.Zero(s.sessions.levelUpCalls, "the SDK is never reached")
 }

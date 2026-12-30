@@ -178,7 +178,10 @@ subclass or fighting-style answer naming none, or a category outside the
 table, is INVALID_ARGUMENT (`TestLevelUpSubmissions_RefuseAnUnspecifiedSubclass`,
 `TestLevelUpSubmissions_RefuseAnUnspecifiedFightingStyle`,
 `TestLevelUpSubmissions_RefuseACategoryThisPathCannotAnswer`); no style is
-ever chosen for the player by a default. So is a
+ever chosen for the player by a default. A fighting style the wire value
+cannot round-trip -- an out-of-range enum integer -- is refused the same way
+before the SDK is reached
+(`TestLevelUp_AnOutOfRangeFightingStyleNeverReachesTheSDK`). So is a
 second answer to one choice id: at most one submission per choice reaches the
 session (`TestLevelUpSubmissions_RefuseTwoAnswersToOneChoice`).
 
