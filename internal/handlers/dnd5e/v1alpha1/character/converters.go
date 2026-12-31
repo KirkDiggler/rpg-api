@@ -3702,8 +3702,10 @@ func statusSourceToProto(from status.Origin) string {
 	}
 }
 
-// statusHaveToProto copies a held status's counts by name (Warding Flare's
-// "uses"); nil in stays nil.
+// statusHaveToProto copies a held status's counts by name (True Strike's
+// "uses"); nil in stays nil. A class pool's uses (ki, Warding Flare) are not
+// here: they are the sheet's resource rows, which this message does not fill
+// (v1alpha2 CharacterData.resources carries them).
 func statusHaveToProto(have map[string]int) map[string]int32 {
 	if len(have) == 0 {
 		return nil
