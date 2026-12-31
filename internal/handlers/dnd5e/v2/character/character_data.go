@@ -282,8 +282,9 @@ func optionalResourceKey(value *coreResources.ResourceKey) *string {
 	return &result
 }
 
-// statusHaveToProto copies a held status's counts by name (Warding Flare's
-// "uses"); nil in stays nil.
+// statusHaveToProto copies a held status's counts by name (True Strike's
+// "uses"); nil in stays nil. A class pool's uses (ki, Warding Flare) are not
+// here: they are the sheet's resource rows.
 func statusHaveToProto(have map[string]int) map[string]int32 {
 	if len(have) == 0 {
 		return nil

@@ -905,7 +905,7 @@ func (s *ConvertersTestSuite) TestConvertCharacterDataToProto_ActiveConditionsAr
 	rows := []status.StatusRow{
 		{Ref: status.RefOf("raging"), Title: "Raging", Detail: "+2 melee damage", From: status.OriginOfRef(refs.Features.Rage())},
 		{Ref: status.RefOf("blessed"), Title: "Blessed", Detail: "+1d4 to attacks and saves", Giver: "caster"},
-		{Ref: status.RefOf("warding_flare"), Title: "Warding Flare", Have: map[string]int{"uses": 1}},
+		{Ref: status.RefOf("true_strike"), Title: "True Strike", Have: map[string]int{"uses": 1}},
 	}
 	result, err := ConvertCharacterDataToProto(&CharacterProtoInput{
 		Data:       &toolkitchar.Data{ID: "test-char", Name: "Ragnar", Level: 5},
@@ -929,8 +929,8 @@ func (s *ConvertersTestSuite) TestConvertCharacterDataToProto_ActiveConditionsAr
 	s.Empty(blessed.GetSource(), "no origin, no source: the giver has no home on this wire")
 	s.Empty(blessed.GetHave(), "a status keeping no count")
 
-	flare := result.GetActiveConditions()[2]
-	s.Equal(map[string]int32{"uses": 1}, flare.GetHave(), "a held status's counts, by name")
+	trueStrike := result.GetActiveConditions()[2]
+	s.Equal(map[string]int32{"uses": 1}, trueStrike.GetHave(), "a held status's counts, by name")
 }
 
 // TestConvertCharacterDataToProto_ProjectsStoredProtectionFightingStyle: a

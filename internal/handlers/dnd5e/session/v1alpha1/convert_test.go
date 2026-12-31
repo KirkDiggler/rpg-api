@@ -334,13 +334,13 @@ func TestShortfallToProto_NotInThisWorldNamesTheStatus(t *testing.T) {
 // for field, the inert word as its enum and the counts as a map.
 func TestCharacterStateToProto_StatusRows(t *testing.T) {
 	got := characterStateToProto(&sdk.CharacterState{ID: "alice", Statuses: []sdk.StatusRow{
-		{Ref: "dnd5e:statuses:warding_flare", Title: "Warding Flare", Detail: "impose disadvantage",
-			From: "ref:dnd5e:features:warding_flare", Have: map[string]int{"uses": 1}, Does: []string{"warding: disadvantage"}},
+		{Ref: "dnd5e:statuses:true_strike", Title: "True Strike", Detail: "advantage on the next attack",
+			From: "ref:dnd5e:spells:true_strike", Have: map[string]int{"uses": 1}, Does: []string{"true strike: advantage"}},
 		{Ref: "dnd5e:statuses:warmed-up", Title: "warmed-up", Giver: "cook", Inert: "gone"},
 	}})
 	require.Equal(t, []*sessionpb.StatusRow{
-		{Ref: "dnd5e:statuses:warding_flare", Title: "Warding Flare", Detail: "impose disadvantage",
-			From: "ref:dnd5e:features:warding_flare", Have: map[string]int32{"uses": 1}, Does: []string{"warding: disadvantage"}},
+		{Ref: "dnd5e:statuses:true_strike", Title: "True Strike", Detail: "advantage on the next attack",
+			From: "ref:dnd5e:spells:true_strike", Have: map[string]int32{"uses": 1}, Does: []string{"true strike: advantage"}},
 		{Ref: "dnd5e:statuses:warmed-up", Title: "warmed-up", Giver: "cook", Inert: sessionpb.StatusInert_STATUS_INERT_GONE},
 	}, got.GetStatuses())
 	require.Nil(t, characterStateToProto(&sdk.CharacterState{ID: "bob"}).GetStatuses(), "a character holding none")
