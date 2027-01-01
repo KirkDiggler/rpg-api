@@ -17,3 +17,15 @@ go test -count=1 -run '^TestAcceptance_KeyedDoorStoryByRecipient$' ./internal/in
 ## Limits
 
 This single fixture does not prove all visibility, redaction, pagination boundaries, disconnect/lag, remote transport, clients or live play. It does not establish alpha3 parity or its disclosure policy; alpha3 remains unknown until exercised on released providers. See [the slice issue](https://github.com/KirkDiggler/rpg-api/issues/1427).
+
+## Movement observations
+
+[`TestAcceptance_MovementStoryByRecipient`](../../../internal/integration/session/movement_story_acceptance_test.go) exercises the pinned alpha2 Story and real alpha1 commands in an open room. Alice's voluntary one-cell Walk reaches Alice and Bob, who can see her: `mover=alice`, the destination path, `kind=OWN`, empty cause, not forced and no `via`. The owner's live Walk matches her catch-up suffix; Bob is checked by catch-up, not live. An unmarked Walk is not by itself evidence of personal sight: the fixture separately checks Bob's view.
+
+A confirmed `SetSneaking(true)` or `SetSneaking(false)` response is a command result, not a Story delivery: both recipients' complete cursor suffixes are empty for these toggles. Movement with Sneak on and after turning it off yields the same kind and empty cause in this fixture. This is not a Stealth roll and does not establish what a roll would disclose. In a separate fight, Dash produces an Activate identifying Alice and the Dash ability for both recipients; the subsequent Walk is a separate act with kind `OWN` and empty cause. Dash and Sneak checks use catch-up only. These observations are not a general disclosure or renderer policy.
+
+The out-of-sight case is **excluded from the passing test**: the pinned alpha2 build sends an unmarked Walk even to the distant recipient under own view. The failing privacy reproduction and its limits are recorded in [the slice](https://github.com/KirkDiggler/rpg-api/issues/1430#issuecomment-8271248124); the encounter-provider adoption distinction is [independently checked](https://github.com/KirkDiggler/rpg-project/issues/2076#issuecomment-8271270883). Do not treat an unmarked delivery as proof it was personally witnessed. Alpha3 and later provider behavior remain unverified by this test.
+
+```sh
+go test -count=1 -run '^TestAcceptance_MovementStoryByRecipient$' ./internal/integration/session
+```
