@@ -10,6 +10,7 @@ import (
 	grpcstatus "google.golang.org/grpc/status"
 
 	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
+	storypb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha2"
 	"github.com/KirkDiggler/rpg-api/internal/auth"
 	sessionorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/session"
 	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter"
@@ -106,6 +107,10 @@ func TestBaneTwoGuards(t *testing.T) {
 				scripted = append(scripted, 1, 20, 2, 17, tc.concentrationRoll)
 			}
 			dice.script = scripted
+			storyBefore := storyOf(ctx, t, h.story, run, bardID)
+			if len(storyBefore) > 0 {
+				require.True(t, storyBefore[len(storyBefore)-1].GetRunEnd())
+			}
 			result, castErr := h.handler.Cast(ctx, &sessionpb.CastRequest{
 				Session: run, Member: bardID, DeclarationId: row.GetId(), Targets: []string{first, second},
 			})
@@ -123,6 +128,12 @@ func TestBaneTwoGuards(t *testing.T) {
 			require.Equal(t, 1, left, "one cast costs one slot")
 			require.NotNil(t, result.GetSaved(), "Cast reports persistence")
 			require.False(t, result.GetPaused(), "neither guard has a reaction to the save")
+			if tc.concentrationRoll != 0 {
+				story := storyOf(ctx, t, h.story, run, bardID)
+				require.Greater(t, len(story), len(storyBefore))
+				require.True(t, story[len(story)-1].GetRunEnd())
+				checkConcentrationStory(t, story[len(storyBefore):], bardID, first, second, tc.concentrationRoll, tc.breaksConcentration, tc.faces == [2]int{20, 3})
+			}
 			if tc.concentrationRoll != 0 {
 				require.Equal(t, 7, before.HitPoints-after.HitPoints, "the opening hit was committed")
 			}
@@ -249,4 +260,84 @@ func (d *baneGuardDice) Roll(_ context.Context, size int) (int, error) {
 		return face, nil
 	}
 	return size, nil
+}
+
+// checkConcentrationStory reads the recipient's delivered acts, not Record or
+// CastResponse.Saved. The guard saves belong to Cast; the bard's damage save
+// belongs to the intervening attack, even though Cast drives that attack.
+func checkConcentrationStory(t *testing.T, acts []*storypb.Act, bard, first, second string, face int, lost, split bool) {
+	t.Helper()
+	var cast, hit, save, ended, lifted *storypb.Act
+	castAt, hitAt, saveAt, endAt, liftAt := -1, -1, -1, -1, -1
+	for i, a := range acts {
+		require.False(t, a.GetRefused(), "Story entry must remain readable")
+		if c := a.GetCast(); c != nil && c.GetSpell().GetRef() == baneSpellRef {
+			require.Nil(t, cast)
+			cast, castAt = a, i
+		}
+		if x := a.GetAttack(); x != nil && x.GetBy().GetId() == first && x.GetTo().GetId() == bard {
+			require.Nil(t, hit)
+			hit, hitAt = a, i
+		}
+		if x := a.GetSave(); x != nil && x.GetSaver().GetId() == bard {
+			require.Nil(t, save)
+			save, saveAt = a, i
+		}
+		if x := a.GetState(); x != nil && x.GetParty().GetId() == bard && x.GetConcentration() != nil {
+			require.Nil(t, ended)
+			ended, endAt = a, i
+		}
+		if x := a.GetState(); x != nil && x.GetParty().GetId() == second && x.GetCondition().GetRef() == refs.Statuses.Baned().String() {
+			require.Nil(t, lifted)
+			lifted, liftAt = a, i
+		}
+	}
+	require.NotNil(t, cast)
+	require.NotNil(t, hit)
+	require.NotNil(t, save)
+	require.Less(t, castAt, hitAt)
+	require.Less(t, hitAt, saveAt)
+	require.NotEmpty(t, cast.GetAct())
+	require.NotEmpty(t, hit.GetAct())
+	require.NotEqual(t, cast.GetAct(), hit.GetAct())
+	require.Equal(t, hit.GetAct(), save.GetAct())
+	require.Equal(t, storypb.Family_FAMILY_ACT, save.GetFamily())
+	require.Equal(t, int32(2), save.GetSegment())
+	// Both-fail casts place the second target save in ActivateAct, not CastAct:
+	// https://github.com/KirkDiggler/rpg-toolkit/issues/2102
+	if split {
+		results := cast.GetCast().GetResults()
+		require.Len(t, results, 2)
+		require.Equal(t, first, results[0].GetTarget().GetId())
+		require.Equal(t, []int32{20}, results[0].GetSave().GetDice())
+		require.True(t, results[0].GetSave().GetBeaten())
+		require.Equal(t, second, results[1].GetTarget().GetId())
+		require.Equal(t, []int32{3}, results[1].GetSave().GetDice())
+		require.False(t, results[1].GetSave().GetBeaten())
+	}
+	require.Equal(t, storypb.AttackOutcome_ATTACK_OUTCOME_HIT, hit.GetAttack().GetOutcome())
+	require.Equal(t, int32(7), hit.GetAttack().GetDamage())
+	got := save.GetSave()
+	require.Equal(t, "con", got.GetAbility())
+	require.Equal(t, baneSpellRef, got.GetSource().GetRef())
+	require.NotNil(t, got.GetRoll())
+	require.Equal(t, []int32{int32(face)}, got.GetRoll().GetDice())
+	require.Equal(t, int32(face+1), got.GetRoll().GetTotal())
+	require.NotNil(t, got.GetRoll().Against)
+	require.Equal(t, int32(10), got.GetRoll().GetAgainst())
+	require.NotNil(t, got.GetRoll().Beaten)
+	require.Equal(t, !lost, got.GetRoll().GetBeaten())
+	if lost {
+		require.NotNil(t, ended)
+		require.NotNil(t, lifted)
+		require.Less(t, saveAt, endAt)
+		require.Less(t, endAt, liftAt)
+		require.Equal(t, hit.GetAct(), ended.GetAct())
+		require.Equal(t, hit.GetAct(), lifted.GetAct())
+		require.Equal(t, "damage", ended.GetState().GetConcentration().GetReason())
+		require.Equal(t, "concentration_broken", lifted.GetState().GetCondition().GetReason())
+	} else {
+		require.Nil(t, ended)
+		require.Nil(t, lifted)
+	}
 }
