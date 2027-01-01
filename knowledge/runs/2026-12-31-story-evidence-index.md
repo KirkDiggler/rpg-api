@@ -4,7 +4,7 @@ Slice [rpg-api#1432](https://github.com/KirkDiggler/rpg-api/issues/1432) of [rpg
 
 ## Shipped
 
-- Added the linked alpha2 recipient evidence index and reproduction instructions, with explicit unknowns and subtype limits — [rpg-api#1432](https://github.com/KirkDiggler/rpg-api/issues/1432).
+- Added the linked alpha2 recipient evidence index and reproduction instructions, with explicit unknowns and subtype limits — [rpg-api#1433](https://github.com/KirkDiggler/rpg-api/pull/1433).
 
 ## Decided
 
