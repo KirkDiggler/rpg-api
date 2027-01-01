@@ -20,9 +20,9 @@ import (
 	tkstatus "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
 )
 
-// Each run starts on the world clock with a fresh finalized bard and two real
-// Guard monster sheets. A failed target save must not make a valid Cast fail,
-// especially after the caster's slot has already been written.
+// A guard can break the bard's concentration during Cast, clearing the
+// application before the outer landing arms its duration. That nested clear
+// must not abort the valid cast; the controls cover world and turn clocks.
 func TestBaneTwoGuards(t *testing.T) {
 	const (
 		run        = "bane-two-guards"
