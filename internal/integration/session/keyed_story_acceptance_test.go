@@ -40,6 +40,7 @@ func TestAcceptance_KeyedDoorStoryByRecipient(t *testing.T) {
 			page, err := s.h.story.GetStory(s.ctx(member), &storypb.GetStoryRequest{Session: s.run, Member: member, AfterId: cursors[member]})
 			require.NoError(t, err)
 			require.False(t, page.GetMore())
+			require.False(t, page.GetRestarted(), "the pre-unlock cursor was honored")
 			suffix := page.GetActs()
 			require.NotEmpty(t, suffix)
 			history := storyOf(s.ctx(member), t, s.h.story, s.run, member)
@@ -56,6 +57,7 @@ func TestAcceptance_KeyedDoorStoryByRecipient(t *testing.T) {
 			var door *storypb.Act
 			var ownCells, sharedCells, ticks int
 			for i, a := range suffix {
+				require.False(t, a.GetRefused(), "the personal suffix must not contain refused acts")
 				require.Greater(t, a.GetId(), cursors[member])
 				if i > 0 {
 					require.GreaterOrEqual(t, a.GetId(), suffix[i-1].GetId())
@@ -97,6 +99,7 @@ func TestAcceptance_KeyedDoorStoryByRecipient(t *testing.T) {
 			require.True(t, last.GetRunEnd())
 			resumed, err := s.h.story.GetStory(s.ctx(member), &storypb.GetStoryRequest{Session: s.run, Member: member, AfterId: last.GetId()})
 			require.NoError(t, err)
+			require.False(t, resumed.GetRestarted(), "the last complete delivery cursor was honored")
 			require.Empty(t, resumed.GetActs())
 			require.False(t, resumed.GetMore())
 		})
