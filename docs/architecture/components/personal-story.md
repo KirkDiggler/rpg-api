@@ -1,5 +1,7 @@
 # Personal Story: keyed door baseline
 
+[Recipient evidence index](personal-story-coverage.md) — runnable alpha2 examples and explicit gaps.
+
 The `dnd5e.api.session.v1alpha2.StoryService` exposes a recipient's story through `StreamEvents` and `GetStory`. A command response is not a story delivery. The integration harness calls the real handlers without a network hop.
 
 ## One journey
