@@ -1,0 +1,252 @@
+package session_test
+
+import (
+	"context"
+	"encoding/json"
+	"sync"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+	grpcstatus "google.golang.org/grpc/status"
+
+	sessionpb "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1"
+	"github.com/KirkDiggler/rpg-api/internal/auth"
+	sessionorch "github.com/KirkDiggler/rpg-api/internal/orchestrators/session"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/encounter/dungeonspec"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/refs"
+	"github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/resources"
+	sdk "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/session"
+	tkstatus "github.com/KirkDiggler/rpg-toolkit/rulebooks/dnd5e/status"
+)
+
+// Each run starts on the world clock with a fresh finalized bard and two real
+// Guard monster sheets. A failed target save must not make a valid Cast fail,
+// especially after the caster's slot has already been written.
+func TestBaneTwoGuards(t *testing.T) {
+	const (
+		run        = "bane-two-guards"
+		bardPlayer = "toolkit-sandbox-bard"
+		first      = "guard-1"
+		second     = "guard-2"
+	)
+	for _, tc := range []struct {
+		name                string
+		faces               [2]int
+		wantSave            [2]bool
+		inFight             bool
+		concentrationRoll   int // nonzero runs the adjacent guard's opening attack
+		breaksConcentration bool
+	}{
+		{name: "both_save", faces: [2]int{20, 20}, wantSave: [2]bool{true, true}},
+		{name: "both_fail", faces: [2]int{3, 3}, wantSave: [2]bool{false, false}},
+		{name: "first_fails", faces: [2]int{3, 20}, wantSave: [2]bool{false, true}},
+		{name: "second_fails", faces: [2]int{20, 3}, wantSave: [2]bool{true, false}},
+		{name: "both_fail_in_fight", faces: [2]int{3, 3}, wantSave: [2]bool{false, false}, inFight: true},
+		{name: "split_guard_hits_concentration_held", faces: [2]int{20, 3}, wantSave: [2]bool{true, false}, concentrationRoll: 20},
+		{name: "split_guard_hits_concentration_lost", faces: [2]int{20, 3}, wantSave: [2]bool{true, false}, concentrationRoll: 1, breaksConcentration: true},
+		{name: "both_fail_guard_hits_concentration_held", faces: [2]int{3, 3}, concentrationRoll: 20},
+		{name: "both_fail_guard_hits_concentration_lost", faces: [2]int{3, 3}, concentrationRoll: 1, breaksConcentration: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dice := &baneGuardDice{}
+			h := newAcceptanceHarnessAnswering(t, dice, nil, false)
+			ctx := auth.WithPlayerID(context.Background(), bardPlayer)
+			// The default seed's bard also finalizes through these RPCs, with
+			// Cha 16 and Bane known. Use the existing Bane bard builder to
+			// avoid running the default seed's unrelated identity resets.
+			bardID := createFinalizedBaneBard(t, h, bardPlayer)
+			const guardRef = "dnd5e:monsters:guard"
+			room := withMonsters(buildOpenRoom(t, 12, 6), monsterAt(first, guardRef, 2, 1), monsterAt(second, guardRef, 3, 2))
+			// Guard is an authored template, not a rulebook monster. Use the
+			// shipped the-mad-king.yaml template without the rest of the site.
+			room.Templates = map[string]dungeonspec.TemplateSpec{"guard": {
+				Base: "dnd5e:monsters:human", Name: "Guard", HitDice: "2d8", Armor: "dnd5e:armor:chain-shirt",
+				Abilities: map[string]int{"str": 13, "con": 12, "wis": 11},
+				Skills:    []string{"perception"}, Weapons: []string{"dnd5e:weapons:spear"},
+			}}
+			const garrison = "garrison"
+			for i := range room.Monsters {
+				room.Monsters[i].Faction = garrison
+			}
+			stance := encounter.StanceNeutral
+			if tc.inFight {
+				stance = encounter.StanceHostile
+			}
+			room.Field.Factions = []encounter.FactionInput{{ID: garrison}}
+			room.Field.Dispositions = []encounter.DispositionInput{{
+				Between: [2]encounter.FactionID{garrison, encounter.FactionParty}, Stance: stance,
+			}}
+			launched := h.launch(t, run, room, seatAt(bardID, 1, 1))
+			require.Equal(t, []string{bardID, first, second}, memberIDs(launched))
+			for _, member := range launched.Members[1:] {
+				require.Equal(t, sdk.KindMonster, member.Kind, member.ID)
+			}
+			turn, err := h.handler.Turn(ctx, &sessionpb.TurnRequest{Session: run, Member: bardID})
+			require.NoError(t, err)
+			if tc.inFight {
+				require.Len(t, launched.Formed, 1)
+				require.Equal(t, sessionpb.ClockKind_CLOCK_KIND_TURN, turn.GetClock())
+				require.Equal(t, bardID, turn.GetActive())
+			} else {
+				require.Empty(t, launched.Formed)
+				require.Equal(t, sessionpb.ClockKind_CLOCK_KIND_WORLD, turn.GetClock())
+			}
+			row := castRowForSession(ctx, t, h, run, bardID, baneSpellRef)
+			require.True(t, row.GetAvailable(), "%v", row.GetWhy())
+
+			before := storedSheetOf(t, h.charRepo, bardID)
+			require.Equal(t, 2, before.Resources[resources.SpellSlotLevel1].Current)
+			scripted := tc.faces[:]
+			if tc.concentrationRoll != 0 {
+				// RecordCast forms the fight inside the cast. The first guard
+				// wins initiative and hits the adjacent bard, even if Bane
+				// subtracts a d4. Only the bard's concentration roll differs
+				// within each pair. Initiative is rolled in ID order.
+				scripted = append(scripted, 1, 20, 2, 17, tc.concentrationRoll)
+			}
+			dice.script = scripted
+			result, castErr := h.handler.Cast(ctx, &sessionpb.CastRequest{
+				Session: run, Member: bardID, DeclarationId: row.GetId(), Targets: []string{first, second},
+			})
+			// Observe durable payment even when the handler returns no result.
+			after := storedSheetOf(t, h.charRepo, bardID)
+			left := after.Resources[resources.SpellSlotLevel1].Current
+			t.Logf("caster=%s clock=%s scripted d20s=%v code=%s error=%v slots=%d->%d hp=%d->%d caster statuses before=%+v after=%+v",
+				bardID, turn.GetClock(), dice.usedRolls(), grpcstatus.Code(castErr), castErr,
+				before.Resources[resources.SpellSlotLevel1].Current, left, before.HitPoints, after.HitPoints, before.Statuses, after.Statuses)
+			require.Equal(t, scripted, dice.usedRolls(), "all scripted rolls must be reached")
+			record, err := h.manager.Manager.Record(ctx, &sdk.RecordReadInput{Session: run})
+			require.NoError(t, err)
+			// Ending a status before its timer is armed must not abort Cast.
+			require.NoError(t, castErr, "a guard breaking concentration during Cast must not abort the command")
+			require.Equal(t, 1, left, "one cast costs one slot")
+			require.NotNil(t, result.GetSaved(), "Cast reports persistence")
+			require.False(t, result.GetPaused(), "neither guard has a reaction to the save")
+			if tc.concentrationRoll != 0 {
+				require.Equal(t, 7, before.HitPoints-after.HitPoints, "the opening hit was committed")
+			}
+			concentrationEnds := 0
+			for _, event := range record.Events {
+				if event.Beat == encounter.BeatConcentrationEnded {
+					concentrationEnds++
+				}
+			}
+			if tc.breaksConcentration {
+				require.Equal(t, 1, concentrationEnds, "the failed concentration check was recorded")
+			} else {
+				require.Zero(t, concentrationEnds)
+			}
+
+			targets := []string{first, second}
+			castAct, saves := baneGuardSaves(t, record)
+			require.Len(t, saves, len(targets))
+			for i, target := range targets {
+				require.Equal(t, baneGuardSave{Saver: target, Roll: tc.faces[i], Succeeded: tc.wantSave[i]}, saves[i])
+			}
+
+			stored, err := sessionorch.NewSessionRepository(h.redis, 0).GetSession(ctx, run)
+			require.NoError(t, err)
+			world, err := sessionorch.NewEncounterRepository(h.redis, 0).GetEncounter(ctx, run)
+			require.NoError(t, err)
+			wantLink := castAct + "/application/0"
+			wantKeeper := false
+			for i, target := range targets {
+				wantBaned := !tc.wantSave[i] && !tc.breaksConcentration
+				wantKeeper = wantKeeper || wantBaned
+				found := false
+				for _, npc := range stored.NPCs {
+					if npc.ID == target {
+						found = true
+						banedID := refs.Statuses.Baned().ID
+						if wantBaned {
+							require.True(t, hasBaneApplication(npc.Statuses, banedID, wantLink), target)
+						} else {
+							require.NotContains(t, heldIDs(npc.Statuses), banedID, target)
+						}
+					}
+				}
+				require.True(t, found, "guard %s has a persisted NPC sheet", target)
+			}
+			var lapses []encounter.StatusLapseData
+			for _, lapse := range world.Lapses {
+				if lapse.Application == wantLink {
+					lapses = append(lapses, lapse)
+				}
+			}
+			if wantKeeper {
+				require.True(t, hasBaneApplication(after.Statuses, tkstatus.SpellLastingID, wantLink))
+				require.True(t, hasBaneApplication(after.Statuses, tkstatus.ConcentratingID, wantLink))
+				require.Len(t, lapses, 1)
+				require.Equal(t, encounter.MemberID(bardID), lapses[0].Member)
+				require.Equal(t, tkstatus.SpellLastingID, lapses[0].Status)
+				t.Logf("caster round count armed: %+v", lapses[0])
+			} else {
+				require.NotContains(t, heldIDs(after.Statuses), tkstatus.SpellLastingID)
+				require.NotContains(t, heldIDs(after.Statuses), tkstatus.ConcentratingID)
+				require.Empty(t, lapses, "no timer remains for a cast with no keeper")
+			}
+		})
+	}
+}
+
+type baneGuardSave struct {
+	Saver     string `json:"saver"`
+	Roll      int    `json:"roll"`
+	Succeeded bool   `json:"succeeded"`
+}
+
+// Read the encounter record rather than a recipient's Story projection:
+// the reproduction needs both saves regardless of what the caster is told.
+func baneGuardSaves(t *testing.T, record *sdk.RecordReadOutput) (string, []baneGuardSave) {
+	t.Helper()
+	var castAct string
+	var saves []baneGuardSave
+	for _, event := range record.Events {
+		switch {
+		case event.Beat == encounter.BeatCast:
+			require.Empty(t, castAct, "only one cast is committed")
+			castAct = event.Act
+		case event.Beat == encounter.BeatSaved && event.Act == castAct && castAct != "":
+			var save baneGuardSave
+			require.NoError(t, json.Unmarshal(event.Fields, &save))
+			saves = append(saves, save)
+		}
+	}
+	require.NotEmpty(t, castAct, "the cast reached the committed encounter record")
+	return castAct, saves
+}
+
+func hasBaneApplication(held []tkstatus.Data, id, link string) bool {
+	for _, status := range held {
+		if status.ID == id && status.Link == link {
+			return true
+		}
+	}
+	return false
+}
+
+// The d20 script is installed only once the cast is ready; setup and all
+// unscripted rolls stay at max.
+type baneGuardDice struct {
+	mu     sync.Mutex
+	script []int
+	next   int
+}
+
+func (d *baneGuardDice) usedRolls() []int {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return append([]int(nil), d.script[:d.next]...)
+}
+
+func (d *baneGuardDice) Roll(_ context.Context, size int) (int, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if size == 20 && d.next < len(d.script) {
+		face := d.script[d.next]
+		d.next++
+		return face, nil
+	}
+	return size, nil
+}
