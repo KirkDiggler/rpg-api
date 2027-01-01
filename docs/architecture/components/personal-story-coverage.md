@@ -8,7 +8,7 @@ Each linked test name is its Go `-run` selector; slash-separated suite selectors
 
 | Body | Recipient example, assertion and limit |
 | --- | --- |
-| walk | [`TestAcceptance_KeyedDoorStoryByRecipient`](../../../internal/integration/session/keyed_story_acceptance_test.go#L19-L27): Alice and Bob history; one-cell approach only. |
+| walk | [`TestAcceptance_MovementStoryByRecipient`](../../../internal/integration/session/movement_story_acceptance_test.go#L82-L119): Alice live and history, visible peer Bob history; one-cell voluntary Walk. The [Walk assertion](../../../internal/integration/session/movement_story_acceptance_test.go#L48-L65) checks kind, cause and path. This does not prove out-of-sight privacy. |
 | attack | [`TestAcceptance_GreatWeaponFightingRollTraceCrossesLiveAndStory`](../../../internal/integration/session/roll_trace_acceptance_test.go#L182-L184): Alice live and history; [attack fields and roll trace](../../../internal/integration/session/roll_trace_acceptance_test.go#L90-L105). |
 | cast | [`TestAcceptance_TrueStrikeDeliversAConditionWithNoRoll`](../../../internal/integration/session/cast_acceptance_test.go#L317-L329): Bella live and [history](../../../internal/integration/session/cast_acceptance_test.go#L352); True Strike, no roll. |
 | activate | [`TestAcceptance_TrueStrikeDeliversAConditionWithNoRoll`](../../../internal/integration/session/cast_acceptance_test.go#L340-L352): Bella live and history; condition result on Bella. |
@@ -48,7 +48,8 @@ Each linked test name is its Go `-run` selector; slash-separated suite selectors
 | Sense | Evidence and limit |
 | --- | --- |
 | SIGHT | [`TestAcceptance_DeliveredSightPayloadsCarryNoConditions`](../../../internal/integration/session/delivered_conditions_acceptance_test.go#L34-L62): caster live; a sighting exists and delivered acts omit conditions. |
-| HEARING, DISCOVERY | Unknown: no positive recipient assertion identified. Absence of retired voice sounds is not positive hearing evidence. |
+| HEARING | [`TestAcceptance_AShoutIsHeardUnseen`](../../../internal/integration/session/gate_shout_acceptance_test.go#L101-L123): Bob live hears the words in a `Speech` with `Perceived.senses` set to HEARING; speaker and addressee are absent. This is provenance on Speech, not a standalone `Perception` hearing body, whose recipient proof remains unknown. |
+| DISCOVERY | Unknown: no qualifying recipient assertion identified. |
 | REVEAL | [`TestAcceptance_OpeningAConcealedDoorRevealsTheRoomOnTheWire`](../../../internal/integration/session/concealed_reveal_acceptance_test.go#L201-L219): Alice history; one named secret. |
 | CELLS | [`TestAcceptance_KeyedDoorStoryByRecipient`](../../../internal/integration/session/keyed_story_acceptance_test.go#L35-L82): Alice live and history; Bob history; own and shared cells after opening. |
 
