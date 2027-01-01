@@ -12,7 +12,7 @@
 ## Found
 
 - Alice and Bob both received the RestAct and its same-ID condition removal; Bob also received Alice's balances in this fixture, not a disclosure requirement — [slice](https://github.com/KirkDiggler/rpg-api/issues/1434).
-- In both-fail controls the first guard save is in CastAct and the second guard save appears in the same cast's following ActivateAct; both are delivered, so the two-CastResult check is limited to the split case while concentration checks cover both — [slice](https://github.com/KirkDiggler/rpg-api/issues/1434).
+- In both-fail controls the first guard save is in CastAct and the second guard save appears in the same cast's following ActivateAct; both are delivered, so the two-CastResult check is limited to the split case while concentration checks cover both — [existing provider issue](https://github.com/KirkDiggler/rpg-toolkit/issues/2102).
 - Temporary filtered-delivery mutations independently removed the cast, standalone save, concentration end, Baned removal, RestAct and rested removal; each made its scoped acceptance test fail — [slice](https://github.com/KirkDiggler/rpg-api/issues/1434).
 
 ## Mistaken

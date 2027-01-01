@@ -303,6 +303,8 @@ func checkConcentrationStory(t *testing.T, acts []*storypb.Act, bard, first, sec
 	require.Equal(t, hit.GetAct(), save.GetAct())
 	require.Equal(t, storypb.Family_FAMILY_ACT, save.GetFamily())
 	require.Equal(t, int32(2), save.GetSegment())
+	// Both-fail casts place the second target save in ActivateAct, not CastAct:
+	// https://github.com/KirkDiggler/rpg-toolkit/issues/2102
 	if split {
 		results := cast.GetCast().GetResults()
 		require.Len(t, results, 2)
