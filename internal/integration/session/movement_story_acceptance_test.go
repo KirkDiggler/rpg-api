@@ -64,6 +64,11 @@ func movementWalk(t *testing.T, acts []*storypb.Act, x, y float64) {
 	require.Equal(t, x, w.GetPath()[0].GetCell().GetX())
 	require.Equal(t, y, w.GetPath()[0].GetCell().GetY())
 }
+
+// TestAcceptance_MovementStoryByRecipient characterizes the owner and a
+// GetView-confirmed visible peer. Only the owner's voluntary Walk is checked
+// live; Sneak and Dash are checked by catch-up. The distant recipient case is
+// excluded; see rpg-api#1430 and rpg-project#2076.
 func TestAcceptance_MovementStoryByRecipient(t *testing.T) {
 	a := auth.WithPlayerID(context.Background(), "player-alice")
 	b := auth.WithPlayerID(context.Background(), "player-bob")
