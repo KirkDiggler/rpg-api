@@ -86,14 +86,60 @@ func TestAcceptance_AnIgnoredStatusSecondTonicIsRefusedWithItsSentence(t *testin
 // Test 3. A short rest ends the status once, told by its own name with the
 // reason "rested".
 func TestAcceptance_AShortRestTellsTheEndedStatusOnceByItsName(t *testing.T) {
-	s := newStatusScene(t, doseSite, []string{"alice"})
+	s := newStatusScene(t, doseSite, []string{"alice", "bob"})
 	s.say("alice", "bull-me")
 	require.Len(t, s.held("alice", bullStrength), 1, "a line gave the status")
+	before := map[string]int{}
+	for _, member := range []string{"alice", "bob"} {
+		story := storyOf(s.ctx(member), t, s.h.story, statusRun, member)
+		if len(story) > 0 {
+			require.True(t, story[len(story)-1].GetRunEnd())
+		}
+		before[member] = len(story)
+	}
 
 	_, err := s.h.handler.Rest(s.ctx("alice"), &sessionpb.RestRequest{
 		Session: statusRun, Member: "alice", Kind: sessionpb.RestKind_REST_KIND_SHORT,
 	})
 	require.NoError(t, err)
+	for _, member := range []string{"alice", "bob"} {
+		story := storyOf(s.ctx(member), t, s.h.story, statusRun, member)
+		require.Greater(t, len(story), before[member])
+		require.True(t, story[len(story)-1].GetRunEnd())
+		var rest, removal *storypb.Act
+		restAt, removalAt := -1, -1
+		for i, a := range story[before[member]:] {
+			require.False(t, a.GetRefused())
+			if a.GetRest() != nil {
+				require.Nil(t, rest)
+				rest, restAt = a, i
+			}
+			if c := a.GetState().GetCondition(); c != nil && c.GetName() == bullStrength {
+				require.Nil(t, removal)
+				removal, removalAt = a, i
+			}
+		}
+		require.NotNil(t, rest, member)
+		require.NotNil(t, removal, member)
+		require.Less(t, restAt, removalAt)
+		require.Equal(t, "alice", rest.GetRest().GetBy().GetId())
+		require.Equal(t, "short", rest.GetRest().GetKind())
+		require.Equal(t, rest.GetId(), removal.GetId())
+		require.Equal(t, rest.GetAct(), removal.GetAct())
+		require.False(t, rest.GetRunEnd())
+		require.True(t, removal.GetRunEnd())
+		require.Equal(t, "alice", removal.GetState().GetParty().GetId())
+		require.Equal(t, "rested", removal.GetState().GetCondition().GetReason())
+		if member == "alice" {
+			require.Equal(t, int32(40), rest.GetRest().GetHitPoints())
+			require.Zero(t, rest.GetRest().GetHitPointsRestored())
+			require.Zero(t, rest.GetRest().GetHitDiceSpent())
+			require.Zero(t, rest.GetRest().GetHitDiceReturned())
+			require.Equal(t, int32(3), rest.GetRest().GetHitDiceRemaining())
+			require.Empty(t, rest.GetRest().GetResourcesRefilled())
+			require.Nil(t, rest.GetRest().GetRoll())
+		}
+	}
 
 	var lifted []*storypb.ConditionLifted
 	for _, a := range storyOf(s.ctx("alice"), t, s.h.story, statusRun, "alice") {
